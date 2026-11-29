@@ -1,5 +1,128 @@
 # Morgonfix-logg
 
+## 2026-11-29
+
+**Veckan (söndag):** sju nätter (11-22 till 11-28) - 6 KOLLA, 1 LARM
+(11-23, bagagesvepet stilla två nätter; falskt larm, fixat samma vecka i
+PR #85 "Bagagelarmet 11-22/11-23 var falskt: omprövningar räknas för
+sig" och bekräftat lugnt sedan), 1 GRONT (11-28). Inga reverter på master
+(`git log origin/master` - inga "Revert morgonfix"-commits). Köbeslut
+veckan (ur `/api/admin/morgonfix-atgarder`, 11-21 till 11-28): 14
+parkera, 3 slapp, 2 radera, 0 dolj - inget "FEL" eller "ej raderad".
+Regeländringar i docs/nattrutin.md: rutinen själv gjorde 1 ändring
+(f4d881f, 11-27, mätfälla om veteranvaktens syskonrader). Användaren
+gjorde därutöver 3 egna ändringar i samma fil (be64943 bagagelarm-
+förklaring, c883add Allt om Elbil borttagen, 2b62cfe veteranSyskon-fixet)
+- inga av rutinens egna regeländringar rörde ramarna eller vidgade något
+tak. Inget väntar på dig - ingen fast PR, inget olöst LARM.
+
+**DOM: GRONT** - grundkollen, Groq, vPIC, drivmedel, kategorivakten, bagaget,
+kommandevakten och kontrollräkningen är alla gröna och stämmer mot
+baslinjen. Nattens 2 nya rader krävde inget beslut, ingen ny köruta var
+olåst och inga dolda rader fanns att radera - därav GRONT i stället för
+KOLLA.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-11-29 00:26:05 (inom väntat
+fönster vintertid 00:15-00:50), status OK, databasen OK, deployad commit
+6960619 matchar origin/master. uptimeSeconds 52649 (~14,6 h) - ingen
+omstart under natten, men appen startade om sedan gårdagens baslinjemätning
+(se nedan om kategoriskiftet).
+
+**Nattens körning:** ev-specs **uppdaterade 7, nya 0** (kollisioner 172,
+under 290-varningen; varav pris 2, räckvidd 6, batteri 1, dc 2, ac 0) -
+inom 0-25. cargo-specs gav **1 nytt bilnamn, 0 av 3 bagagevolymer (2
+omprövningar), 0 av 0 generationsår**. web-insights gav **2 nya rader**:
+CarUp 2 av 12 lästa, övriga 0 (normalt tysta källor denna natt).
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensen
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** cargo total 1875→**1876** (+1, matchar 1 nytt bilnamn),
+utanVolym 812→813 (+1), **medVolym 1063→1063 (still), bagageMissar
+857→858 (+1)** - enligt 3f: still + VUXIT = VÄNTAT (KB 3, O 2 omprövningar,
+jobbet betade av det enda nya namnet). evPowers 562 (still, väntat).
+iceGenerations 291/missar 19 (310, stämmer), forsöktDag 2026-11-20 på alla
+19 (nästa fönster 2026-12-20). Kö 67 rader / 35 bilar, oförändrat mot
+baslinjen - inga nya köträder i natt. Kontrollräkning: 1876+671+960=
+**3507**=variants (3507) - går ihop. models 2362→2363, insights 1895→1897
+(+2, matchar newInsights). hogstaInsiktsId 2381→**2383**.
+
+**vPIC-vakten:** 291/0/275, OK 126, INGEN_DATA 165, **AVVIKER 0** - exakt
+referensen.
+
+**Drivmedelsräknaren:** 527/440/87/16, identiskt med referensen, ingen
+flip bland de 16 manuella raderna.
+
+**Kategorivakten:** totalt 0, iBufferten 0 (uptime ~14,6 h) - inga utslag
+sedan senaste omstarten. **Kategoritalen flyttade sig ändå**: suv 847→849
+(+2, matchar nattens två nya rader, båda suv), men familjebil 341→340 (-1)
+och tom 210→211 (+1) utan att en enda ny rad orsakar det. Spårat till en
+känd, redan dokumenterad orsak: 2b62cfe ("Veteranvakten: syskonrader ur
+samma artikel ärver flaggan", 2026-11-28, användarens egen commit på
+master) och den tillhörande PATCH:en på insikt 2368 (Saab 900) som
+nattrutin.md redan beskriver under "LAGAT 11-28" i avsnitt 6 - 2368 bar
+tidigare kategori familjebil + fuel bensin, är nu tom/null (kontrollerat
+direkt mot /api/admin/insights). Ingen avvikelse, bara en känd
+bakgrundsreklassificering (samma mönster som familjebil-skiftet 11-10).
+
+**Nattens nya rader (2382-2383, 2 st):** Volvo EX40 (CarUp): 2382 specfakta
+(motor >400 hk, 200 kW DC, laddtid 28 min 10-80 %, 2017-plattform/400V) -
+laddeffekten stämmer mot ev_spec (207 kW, avrundat till 200), 2383
+testomdöme (lättkörd, välbyggd, men teknisk ålder och pris ~610 000 kr
+kritiseras - priset är högre än ev_spec-radens 540 000 kr, vilket stämmer
+med att insikten beskriver fyrhjulsdrift/>400 hk, dvs en dyrare Twin
+Motor-variant än ev_spec:s enkelmotorsrad). Inga kategorifel, ingen
+PROMPTMISS, ingen namnlös tvilling till en kö-kandidat. **2 av 2
+godtagbara.**
+
+**Övriga rader i fönstret (2334-2381, 48 st):** redan bedömda i
+föregående nattrapporter - inget nytt vid omläsning. Inga nya
+skatterad-, specialutgåve- eller renoveringsobjekt-rader.
+
+**Tre regler: skatter, renoveringsobjekt, avvecklade modeller:** inget
+nytt underlag i natt.
+
+**Värdeminskning:** 0 rader i natt. Letat efter motsatsen (utländsk siffra
+utan marknad) - ingen ny sådan.
+
+**Kommandevakten:** 67 rader / 35 bilar, oförändrat mot baslinjen. Ad-check:
+**0 LARM, 10 GRANSKA, 0 ANNAN_DRIVLINA, 25 INGA_ANNONSER** - samma mönster
+som tidigare, alla kända avgjorda ärenden. Inga nya köträder i natt, så
+ingen tvillingkontroll behövdes.
+
+**Marknadsregeln:** inget nytt fynd - Volvo EX40 säljs etablerat i
+Sverige.
+
+**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+exitkod 0, "Dom: splasharna stämmer"). Bara väntade INFO-rader hos
+Elbilsladdning, inga nya VARNING.
+
+**Laddtips i natt: 1.** `ev-fact-candidates` (60 granskade): **2382 (Volvo
+EX40, laddtid)** - ny kandidat, poäng 4, verifierad mot /api/ev-spec
+(207 kW DC, 79 kWh - stämmer med insiktens 200 kW), ingen dubblett i
+laddtips.json eller ev-app.js staticFacts. Skrivet. 2348 (VW ID. Cross)
+och 2329 (Mercedes GLA 250+) redan skrivna sedan tidigare (dubbletter),
+2351 (Puma Gen-E) saknar en konkret siffra, 2324 (Hyundai Inster) fel
+tema. `LaddtipsServiceTest.verkligaFilenArGiltig` grönt.
+
+**Köbeslut i natt:** inga. `atgarder.json` oförändrad (inga nya olåsta
+köträder, 0 LARM i annonskollen). `/dolda` gav 0 - inga
+raderingskandidater.
+
+**Baslinjen:** ny baslinje skriven (`node scripts/mat-baslinje.js`,
+kontrollräkning 3507/3507 går ihop). Mätt commit 6960619, hogstaInsiktsId
+2383.
+
+**Bygg- och provresultat:** inget fullt Maven-bygge körs (GRONT-undantaget
+i avsnitt 9) - ingen kodfix gjordes i natt. `mvn -q test
+-Dtest=LaddtipsServiceTest` grönt (exit 0) för laddtipset.
+
+**Över taket - kvar till i morgon:** inget.
+
+Drift: 6960619 = origin/master, inga reverts i de senaste 15 commits,
+ingen öppen morgonfix-PR att flytta (grenen fanns inte innan den här
+körningen), inga andra öppna PR:ar.
+
 ## 2026-11-28
 
 **DOM: GRONT** - grundkollen, Groq, vPIC, drivmedel, kategorivakten, bagaget
