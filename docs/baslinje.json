@@ -1,11 +1,11 @@
 {
   "_om": "Nattrutinens baslinje. Rutinen skriver in nattens uppmatta tal har varje natt (utom vid LARM) - se docs/nattrutin.md avsnitt BASLINJEN. Talen i sjalva rutintexten ar historik; DENNA fil galler.",
-  "matt": "2026-11-29T00:52:58.994Z",
-  "commit": "6960619",
+  "matt": "2026-11-30T00:52:29.569Z",
+  "commit": "7a33afd",
   "stats": {
     "models": 2363,
     "variants": 3507,
-    "insights": 1897
+    "insights": 1901
   },
   "kontrollrakning": {
     "cargoTotal": 1876,
@@ -19,8 +19,8 @@
   "iceConsumption": 960,
   "cargo": {
     "medVolym": 1063,
-    "total": 1876,
     "utanVolym": 813,
+    "total": 1876,
     "iceGenerations": 291,
     "evPowers": 562,
     "bagageMissar": 858
@@ -49,11 +49,11 @@
       "INGEN_DATA": 165
     }
   },
-  "insiktsraderLasta": 1897,
-  "hogstaInsiktsId": 2383,
+  "insiktsraderLasta": 1901,
+  "hogstaInsiktsId": 2387,
   "kategorier": {
-    "suv": 849,
-    "smaabil": 299,
+    "smaabil": 300,
+    "suv": 852,
     "tom": 211,
     "familjebil": 340,
     "elbil": 185,

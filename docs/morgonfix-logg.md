@@ -1,5 +1,109 @@
 # Morgonfix-logg
 
+## 2026-11-30
+
+**DOM: GRONT** - grundkollen, Groq, vPIC, drivmedelsräknaren, kategorivakten,
+bagagelarmet, kommandevakten och kontrollräkningen är alla gröna och stämmer
+mot baslinjen. Ingen av nattens 4 nya rader krävde ett beslut, ingen ny
+köruta var olåst och inga dolda rader hade nått 7 dygn - därav GRONT i
+stället för KOLLA.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-11-30 00:26:31 (inom väntat fönster
+vintertid 00:15-00:50), status OK, databasen OK, deployad commit 7a33afd
+matchar origin/master (användarens direkta ändring i docs/nattrutin.md,
+inga reverts). uptimeSeconds 35597 (~9,9 h) - ingen omstart under natten.
+
+**Nattens körning:** ev-specs **uppdaterade 7, nya 0** (kollisioner 172,
+under 290-varningen; varav pris 2, räckvidd 6, batteri 1, dc 2, ac 0) - inom
+0-25. cargo-specs gav **0 nya bilnamn, 0 av 3 bagagevolymer (3
+omprövningar), 0 av 0 generationsår** - KB=3, O=3 omprövningar ≈ KB, fronten
+avbetad. web-insights gav **4 nya rader**: CarUp 4 av 12 lästa, övriga 0
+(normalt tysta källor denna natt).
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensen
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** cargo total 1876 (still), utanVolym 813 (still),
+**medVolym 1063 (still) / bagageMissar 858 (still)** - enligt 3f med
+omprövningsundantaget (O≈KB): still+oförändrat är OK, inte avvikelse.
+evPowers 562 (still, väntat - följer evSpecs som också står still). Kö 67
+rader / 35 bilar, oförändrat mot baslinjen. Kontrollräkning: 1876+671+960=
+**3507**=variants (3507) - går ihop. models 2363 (still), insights
+1897→**1901** (+4, matchar newInsights). hogstaInsiktsId 2383→**2387**.
+
+**Generationsåren:** total 291 (still), missar 19 (still), 310 stämmer.
+Stillestånd väntat - ingen avvikelse (ingen fall under 291, ingen tillväxt
+i missar).
+
+**vPIC-vakten:** 291/0/275, OK 126, INGEN_DATA 165, **AVVIKER 0** - exakt
+referensen.
+
+**Drivmedelsräknaren:** 527/440/87/16, identiskt med baslinjen, ingen flip
+bland de 16 manuella raderna.
+
+**Kategorivakten:** totalt 0, iBufferten 0 (uptime ~9,9 h) - inga utslag
+sedan senaste omstarten. Kategoritalen rörde sig inte i natt.
+
+**Nattens nya rader (2384-2387, 4 st):** 2384 Volvo XC60 och 2385 VW
+Tiguan och 2386 Tesla Model Y (alla CarUp) - vaga pris-/värdejämförelser
+mellan utföranden av samma modell utan konkret siffra, tunna men inte
+felaktiga (rätt kategori, inget PROMPTMISS). 2387 BMW i3 (CarUp): konkret
+12V-batterifel-anekdot, rätt kategori (småbil) och drivmedel (elbil). **1
+av 4 godtagbar utan reservation, 3 tunna.** Ingen av de fyra är en
+namnlös tvilling till en kö-kandidat (alla säljs redan i Sverige).
+
+**Övriga rader i fönstret (2338-2383, 46 st):** redan bedömda i
+föregående nattrapporter - inget nytt vid omläsning.
+
+**Tre regler: skatter, renoveringsobjekt, avvecklade modeller:** inget
+nytt underlag i natt.
+
+**Värdeminskning:** 0 renodlade rader i natt (de tre tunna CarUp-raderna
+är prisjämförelser mellan utföranden, inte marknadsstudier om restvärde).
+Ingen ny utländsk siffra utan marknad.
+
+**Kommandevakten:** 67 rader / 35 bilar, oförändrat mot baslinjen. Ad-check:
+**0 LARM, 10 GRANSKA, 0 ANNAN_DRIVLINA, 25 INGA_ANNONSER** - samma mönster
+som 11-29, alla kända avgjorda/låsta ärenden. Inga nya köträder i natt, så
+ingen tvillingkontroll behövdes.
+
+**Marknadsregeln:** inget nytt fynd - nattens fyra rader gäller bilar som
+säljs etablerat i Sverige.
+
+**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+exitkod 0, "Dom: splasharna stämmer"). Bara väntade INFO-rader hos
+Elbilsladdning, inga nya VARNING.
+
+**Laddtips i natt: 0.** `ev-fact-candidates` (60 granskade, upp till id
+2387): bästa kandidaten 2382 redan skriven 11-29, 2348 och 2329 redan
+skrivna sedan tidigare, 2351 (Puma Gen-E) saknar konkret siffra. Inget av
+nattens fyra nya rader kvalificerade (ingen laddkoppling).
+
+**Laddpriser (måndag):** 5 nätverk kontrollerade mot egna prissidor.
+ionity ~6,09 kr/kWh, allego ~6,30 kr/kWh, circle k/circlek ~6,69 kr/kWh -
+alla oförändrade, nytt kontrollerad-datum 2026-11-30. **lidl ~5,80 →
+~4,40 kr/kWh** (FAQ "Finns det gratis laddning i några butiker?": "du
+betalar 2,95kr/kw för AC och 4,4kr/kw för DC" - minskning 24 %, inom
+60 %-taket). mer.eco gav HTTP 403 (blockerad) - hoppades över, reserven
+(~5,10 kr/kWh, kontrollerad 2026-11-16) står kvar orörd. 1 av 10
+prisändringar denna måndag.
+
+**Köbeslut i natt:** inga. `atgarder.json` orörd (ingen ny olåst köträda,
+0 LARM i annonskollen). `/dolda` gav 0 - inga raderingskandidater.
+
+**Baslinjen:** ny baslinje skriven (`node scripts/mat-baslinje.js`,
+kontrollräkning 3507/3507 går ihop). Mätt commit 7a33afd, hogstaInsiktsId
+2387.
+
+**Bygg- och provresultat:** inget fullt Maven-bygge körs (GRONT-undantaget
+i avsnitt 9) - ingen kodfix gjordes i natt.
+
+**Över taket - kvar till i morgon:** inget.
+
+Drift: 7a33afd = origin/master, inga reverts i de senaste commits, ingen
+öppen morgonfix-PR att flytta (grenen fanns inte innan den här körningen),
+inga andra öppna PR:ar.
+
 ## 2026-11-29
 
 **Veckan (söndag):** sju nätter (11-22 till 11-28) - 6 KOLLA, 1 LARM
