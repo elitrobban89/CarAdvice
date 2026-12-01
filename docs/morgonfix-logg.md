@@ -1,5 +1,144 @@
 # Morgonfix-logg
 
+## 2026-12-01
+
+**DOM: KOLLA** - allt tekniskt är grönt (grundkollen, Groq, vPIC,
+drivmedelsräknaren, kontrollräkningen), men natten lämnar två öppna frågor
+som användaren ska avgöra (två räckviddssiffror som inte stämmer mot
+ev_spec) och en ny olåst köträda (BYD Shark 6) som parkerats i natt -
+därav KOLLA, inte GRONT.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-01 00:32:03 (inom väntat
+fönster vintertid 00:15-00:50), status OK, databasen OK, deployad commit
+9c187cf matchar origin/master. uptimeSeconds 85466 (~23,7 h) - ingen
+omstart under natten.
+
+**Nattens körning:** ev-specs **uppdaterade 7, nya 0** (kollisioner 172,
+under 290-varningen; varav pris 2, räckvidd 6, batteri 1, dc 2, ac 0) -
+inom 0-25. cargo-specs gav **0 nya bilnamn, 0 av 1 bagagevolymer (1
+omprövning), 0 av 0 generationsår** - KB=1, O=1 omprövning ≈ KB, fronten
+i det närmaste helt avbetad. web-insights gav **7 nya rader**: Vi
+Bilägare 1 av 10, M3 4 av 5, Auto Motor & Sport 1 av 5, CarUp 1 av 12
+lästa, övriga tysta (normalt).
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensen
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** cargo total 1876 (still), utanVolym 813 (still),
+**medVolym 1063 (still) / bagageMissar 858 (still)** - enligt 3f med
+omprövningsundantaget (O≈KB=1): still+oförändrat är OK, inte avvikelse.
+evPowers 562 (still, väntat). Kö **68 rader / 36 bilar** (67/35 i
+baslinjen) - en ny köträda i natt (BYD Shark 6, se Kommandevakten).
+Kontrollräkning: 1876+671+960=**3507**=variants (3507) - går ihop. models
+2363 (still), insights 1901→**1908** (+7, matchar newInsights).
+hogstaInsiktsId 2387→**2394**.
+
+**Generationsåren:** total 291 (still), missar 19 (still), 310 stämmer.
+Stillestånd väntat.
+
+**vPIC-vakten:** 291/0/275, OK 126, INGEN_DATA 165, **AVVIKER 0** - exakt
+referensen.
+
+**Drivmedelsräknaren:** 527/440/87/16, identiskt med baslinjen. De 11
+el-raderna och de 5 handsatta ice-raderna oförändrade, ingen flip.
+
+**Kategorivakten:** totalt 1, iBufferten 1 (uptime ~23,7 h) - veteranvakten
+tömde kategori+drivmedel på 2394 (Volvo 240 Turbo, 1982, "gömd"-text) -
+vakten gjorde sitt jobb, inget hål.
+
+**Nattens nya rader (2388-2394, 7 st):** 2388 Vi Bilägare, BYD Shark 6
+(säkerhetsbrist i infotainment, ingen påverkan på gas/broms) - saklig,
+tom kategori rimlig (ovanlig pickup-PHEV, se Kommandevakten). 2389-2392 M3,
+VW ID. Polo (testomdöme, 4 rader: förbrukning/räckvidd, vägljud, kupéutrymme,
+förarassistans) - **2389:s egna räckviddssiffra (WLTP 452 km) stämmer INTE
+mot ev_spec (334 km, 37,5 kWh) - se fynd nedan, ANVÄNDAREN BESLUTAR.**
+2393 Auto Motor & Sport, VW Golf GTE (elektrisk räckvidd 131 km WLTP) -
+**PROMPTMISS: kategoriserad smaabil, trots att Golf är C-segment/"Golf-
+klass" (STORA_MODELLER-kommentarerna har länge sagt det utan att listan
+bar golf-strängen) - kodat i natt, se Fixar.** Samma rads egen räckvidds-
+siffra (131 km) stämmer heller INTE mot ev_spec (70 km, 13 kWh) - andra
+fyndet, ANVÄNDAREN BESLUTAR. 2394 CarUp, Volvo 240 Turbo (veteranbil,
+auktion) - korrekt tömd av veteranvakten (se Kategorivakten). **1 av 7
+rena, 2 kräver ett användarbeslut om siffror, 1 kodfix.**
+
+**Fynd - ANVÄNDAREN BESLUTAR (MATFALLA 11-06, rör inte raderna):**
+- **Id 2389** (M3, VW ID. Polo): texten anger "WLTP-specifikationen anger
+  452 km", men `/api/ev-spec?car=Volkswagen ID. Polo` ger 334 km / 37,5
+  kWh. Möjlig förklaring: ev_spec har bara basversionen (Pure) och testet
+  gäller en större batterivariant (samma mönster som ID.3/ID.3 GTI
+  2026-11-17) - men siffran går inte att belägga härifrån.
+- **Id 2393** (Auto Motor & Sport, VW Golf GTE): texten anger "elektrisk
+  räckvidd på 131 kilometer enligt WLTP-test", men `/api/ev-spec?car=
+  Volkswagen Golf GTE` ger 70 km / 13,0 kWh (ett äldre, mindre batteri).
+  Troligen en uppdaterad/senare Golf GTE-generation med större batteri som
+  ev-database inte har ännu - obelagt härifrån.
+
+**Övriga rader i fönstret (2338-2387, 50 st):** redan bedömda i
+föregående nattrapporter - inget nytt vid omläsning.
+
+**Tre regler: skatter, renoveringsobjekt, avvecklade modeller:** inget
+nytt underlag i natt.
+
+**Värdeminskning:** 0 renodlade rader i natt. Ingen ny utländsk siffra
+utan marknad.
+
+**Kommandevakten:** 68 rader / 36 bilar (67/35 i baslinjen). Ad-check:
+**0 LARM, 10 GRANSKA, 0 ANNAN_DRIVLINA, 26 INGA_ANNONSER.** Alla GRANSKA-
+och INGA_ANNONSER-rader utom en var redan låsta beslut (`raderBeslutade`
+matchar `rader`) - samma kända ärenden som tidigare nätter. **Ny olåst
+köträda: id 2388 (BYD Shark 6, Vi Bilägare)** - INGA_ANNONSER (0
+Blocket-annonser), car_model rättstavat. BYD Shark 6 säljs inte i Sverige
+ännu (global PHEV-pickup, ingen svensk lanseringsdatum funnen) →
+**parkerad** i `atgarder.json` i natt. Ingen namnlös tvilling till den
+hittades bland nattens övriga rader.
+
+**Marknadsregeln:** inget nytt fynd - nattens övriga rader gäller bilar
+som säljs etablerat i Sverige.
+
+**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+exitkod 0, "Dom: splasharna stämmer"). Bara väntade INFO-rader hos
+Elbilsladdning, inga nya VARNING.
+
+**Versionskollen (1:a i månaden):** 12 projekt, **15 beroenden efter (0
+major, 10 minor, 5 patch)**. Ingen uppgradering gjord (ramarna rad 10).
+spring-boot-starter-parent 4.1.2→4.2.0 (minor) i 6 projekt - context7 inte
+tillgängligt i sessionen, släppsidan på GitHub lästes istället: inga
+uttalade brytande ändringar, men "forwarded headers" i reaktiva appar
+ändrat beteende (#52800) och Apache Pulsar-stödet avvecklat (#52752).
+CarAdvice är inte reaktiv (Spring MVC) och använder inte Pulsar - **ej
+påverkat**. Övriga elva repon: ej kontrollerat härifrån.
+
+**Laddtips i natt: 0.** `ev-fact-candidates` (60 granskade, upp till id
+2394, 4 kandidater): 2382 (Volvo EX40, laddtid) redan skriven 2026-11-29 -
+dubblett, skrivs inte igen. 2389 (VW ID. Polo) och 2348 (VW ID. Cross
+R-Line, "Toppversionen" 52 kWh/428 km mot ev_specs 37,5 kWh/324 km för
+samma biltitel) har båda en egen siffra som inte går att belägga mot
+ev_spec just nu - strykta ur kandidatlistan, skrivs inte som tips. 2351
+(Ford Puma Gen-E) saknar en konkret siffra att belägga. Ingen kandidat
+klarade kraven i natt.
+
+**Köbeslut i natt:** 1 parkera (id 2388, BYD Shark 6 - se Kommandevakten).
+`/dolda` gav 0 - inga raderingskandidater (ingen rad dold ≥7 dygn).
+
+**Fixar (1 kodfil + 1 testfil, 0 datarader, inom taket 5/12):**
+- `src/main/java/com/caradvice/model/InsightTaxonomy.java`: lade "golf" i
+  `STORA_MODELLER` (hål i kategorivakten, se PROMPTMISS på id 2393 ovan).
+  Prov: `InsightTaxonomyTest.volkswagenGolfArIngenSmaabil` - rött före
+  fixen (`kategoriMotsagelse("smaabil","Volkswagen","Golf GTE")` gav
+  `null`), grönt efter. Hela testsviten (`mvn test`) grön efter fixen.
+
+**Över taket - kvar till i morgon:** inget.
+
+**Baslinjen:** ny baslinje skriven (`node scripts/mat-baslinje.js`,
+kontrollräkning 3507/3507 går ihop). Mätt commit 9c187cf, hogstaInsiktsId
+2394.
+
+**Bygg- och provresultat:** `mvn test` (hela sviten) - grönt, exitkod 0.
+
+Drift: 9c187cf = origin/master, inga reverts i de senaste commits, ingen
+öppen morgonfix-PR att flytta (grenen fanns inte innan den här körningen),
+inga andra öppna PR:ar.
+
 ## 2026-11-30
 
 **DOM: GRONT** - grundkollen, Groq, vPIC, drivmedelsräknaren, kategorivakten,

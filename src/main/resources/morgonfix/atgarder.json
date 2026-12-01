@@ -1,6 +1,6 @@
 {
   "_om": "Nattrutinens köbeslut. Appen utför varje rad EN gång vid uppstart (MorgonfixAtgarder). Typer: slapp, parkera, dolj, radera. Högst 12 nya slapp/parkera/dolj och högst 20 radera per fil. Skriv över listan varje natt - utförda rader minns appen själv.",
   "atgarder": [
-    {"datum": "2026-11-27", "typ": "slapp", "id": 2353, "skal": "ARSMODELLSREGELN/TESTBEVISREGELN: annonskollen gav GRANSKA men 50 Blocket-annonser visar riktiga priser och leasing (bl.a. 5690 kr/mån, 259800 kr och 279900 kr) på Dacia Bigster modellår 2025/2026 - bilen går redan att köpa i Sverige, raden gäller bara ett testomdöme om dess hybriddrivlina."}
+    {"datum": "2026-12-01", "typ": "parkera", "id": 2388, "skal": "INGA_ANNONSER: BYD Shark 6 (Vi Bilägare, säkerhetsbrist i infotainmentsystemet) gav 0 Blocket-annonser i annonskollen - bilen går inte att köpa i Sverige än, ny kömedlem i natt."}
   ]
 }
