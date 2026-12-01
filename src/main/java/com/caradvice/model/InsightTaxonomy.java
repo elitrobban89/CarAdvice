@@ -180,12 +180,18 @@ public final class InsightTaxonomy {
      * <p><b>{@code atto 3} tillkom 2026-11-17</b> efter id 2244 (M3, "BYD Atto 3 Evo") kom in
      * som {@code smaabil}; id 2111 (CarUp, Atto 3) låg redan så. Atto 3 är en kompakt SUV på
      * ca 4,45 m. Lillasyster Atto 2 (ca 4,3 m) lämnas utanför och får stå kvar som småbil.
+     *
+     * <p><b>{@code golf} tillkom 2026-12-01</b> efter id 2393 (Auto Motor & Sport, "Volkswagen
+     * Golf GTE") kom in som {@code smaabil}. Golf är själva C-segmentsreferensen som
+     * {@code ceed}/{@code born}/{@code focus} ovan redan mäts mot - kommentarerna här har länge
+     * sagt "Golf-klassen och uppåt", men listan bar aldrig golf-strängen själv. Samma hål som
+     * id 1234 (Golf GTI) rättades för hand för innan listan fanns.
      */
     public static final List<String> STORA_MODELLER = List.of(
             "model 3", "model s", "model x", "model y", "id.3", "id3", "id.7", "polestar 2",
             "polestar 3", "polestar 4", "saab 9-3", "saab 9-5", "cadillac bls", "jogger",
             "duster", "yaris cross", "passat", "octavia", "superb", "insignia", "mondeo",
-            "ceed", "born", "focus", "byd seal", "cascada", "atto 3");
+            "ceed", "born", "focus", "byd seal", "cascada", "atto 3", "golf");
 
     /**
      * Lyxbilar och sportbilar — modeller som ALDRIG får bära {@code smaabil} eller {@code familjebil}.

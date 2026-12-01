@@ -263,6 +263,21 @@ class InsightTaxonomyTest {
     }
 
     @Test
+    void volkswagenGolfArIngenSmaabil() {
+        // Natten mot 2026-12-01: id 2393 (Auto Motor & Sport, "Volkswagen Golf GTE") kom in som
+        // smaabil. Golf är C-segment, samma hylla som id.3/octavia/ceed/born/focus i
+        // STORA_MODELLER - kommentaren däruppe sa redan "Golf-klassen och uppåt" men bar aldrig
+        // själva golf-strängen. Träffar alla trimnivåer (GTI, GTE, Alltrack) eftersom markören
+        // bara läser modellnamnet.
+        assertThat(InsightTaxonomy.kategoriMotsagelse("smaabil", "Volkswagen", "Golf GTE"))
+                .isEqualTo("volkswagen golf gte är ingen småbil");
+        assertThat(InsightTaxonomy.kategoriMotsagelse("smaabil", "Volkswagen", "Golf GTI"))
+                .isEqualTo("volkswagen golf gti är ingen småbil");
+        assertThat(InsightTaxonomy.canonicalCategory("familjebil", "Volkswagen", "Golf Alltrack"))
+                .isEqualTo("familjebil");
+    }
+
+    @Test
     void bydSeal6ArIngenSuv() {
         // Natten mot 2026-11-17: id 2243 (M3, "Seal 6 DM-i Touring") kom in som suv. Seal 6 är
         // sedan/kombi. SUV:arna Seal U och Sealion 6/7 får INTE träffas av markören.
