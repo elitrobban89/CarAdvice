@@ -1,5 +1,145 @@
 # Morgonfix-logg
 
+## 2026-12-02
+
+**DOM: KOLLA** - allt tekniskt är grönt och stämmer exakt mot baslinjen
+(grundkollen, Groq, vPIC, drivmedelsräknaren, kategorivakten, bagagelarmet,
+kommandevakten, kontrollräkningen). KOLLA i stället för GRONT på grund av
+**en ny öppen räckviddssiffra (Volvo XC60 T8) som inte stämmer mot ev_spec**
+och de två öppna frågorna från 2026-12-01 (VW ID. Polo, VW Golf GTE) som
+fortfarande väntar på ett användarbeslut.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-02 00:31:57 (inom väntat
+fönster vintertid 00:15-00:50), status OK, databasen OK, deployad commit
+89b410e matchar origin/master (inga reverts - PR #95 i drift, därefter en
+manuell Spring Boot 4.2.0-uppgradering på master, utanför rutinen).
+uptimeSeconds 39396 (~10,9 h) - ingen omstart under natten.
+
+**Nattens körning:** ev-specs **uppdaterade 7, nya 0** (kollisioner 172,
+långt under 290-varningen; varav pris 2, räckvidd 6, batteri 1, dc 2,
+ac 0) - inom väntat 0-25. cargo-specs gav **1 nytt bilnamn, 0 av 1
+bagagevolymer (0 omprövningar), 0 av 0 generationsår**. web-insights gav
+**11 nya rader**: Teknikens Värld 5 av 1 lästa (normalt, en artikel ger
+flera insikter), Vi Bilägare 1 av 10, CarUp 5 av 12, M3 0 av 3, Auto
+Motor & Sport 0 av 5 (ingen ny trots lästa artiklar - en natt, inget
+mönster), M Sverige/Folksam tysta (normalt).
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensen
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** cargo total 1876→**1877** (+1, matchar nya bilnamn),
+utanVolym 813→**814** (+1), **medVolym 1063 (still) / bagageMissar
+858→859 (+1)** - enligt 3f: medVolym still + bagageMissar VUXIT är
+VANTAT, inte avvikelse (en bil parkerad utan volym). evPowers 562
+(still, väntat - evSpecs 671 also still). Kö **68 rader / 36 bilar**,
+oförändrat mot baslinjen - inga nya köträder i natt. Kontrollräkning:
+1877+671+960=**3508**=variants (3508) - går ihop. models 2363→**2364**
+(+1), insights 1908→**1919** (+11, matchar newInsights). hogstaInsiktsId
+2394→**2405**.
+
+**Generationsåren:** total 291 (still), missar 19 (still), 310 stämmer.
+Stillestånd väntat (fönstret stängde 09-20, nästa 2026-12-20).
+
+**vPIC-vakten:** 291/0/275, OK 126, INGEN_DATA 165, **AVVIKER 0** - exakt
+referensen.
+
+**Drivmedelsräknaren:** 527/440/87/16, identiskt med baslinjen. De elva
+el-raderna och de fem handsatta ice-raderna oförändrade, ingen flip.
+
+**Kategorivakten:** totalt 2, iBufferten 2 (uptime ~10,9 h) - vakten
+tömde kategori+drivmedel på **Cupra Born** ("cupra born är ingen
+småbil") och kategorin på **Volvo S80** ("volvo s80 är en lyx- eller
+sportbil") i natt. Vakten gjorde sitt jobb, inget hål.
+
+**Nattens nya rader (2395-2405, 11 st):**
+- **2395-2399** (Teknikens Värld, Volvo XC60 T8, 5 rader ur samma test -
+  olika fakta, ingen dubblett): kupé-/viktkommentarer (2398, 2399) är
+  kvalitativa och korrekta (suv/laddhybrid). **2397** anger
+  systemeffekt 461 hk av "bensin 250 hk + elmotor 177 hk" (427 hk
+  summerat) - troligen inte additivt (vanligt för PHEV-system), ingen
+  åtgärd. **2395/2396 - FYND, ANVÄNDAREN BESLUTAR (matfälla 11-06):**
+  texten anger batteri ~2,6x större kapacitet, räckvidd 18,5-20 mil och
+  laddeffekt höjd till 11 kW, men `/api/ev-spec?car=Volvo XC60 T8` ger
+  fortfarande 18,8 kWh / 76 km (7,6 mil) / 7 kW AC. Troligen en
+  uppdaterad/senare XC60 T8-generation som ev-database/DataLoader inte
+  har ännu - går inte att belägga härifrån, ingen rad ändrad.
+- **2400** (Vi Bilägare, Volvo EX40): "mest sålda modellen bland
+  privatköpare under 2026, 4 800 nyregistreringar" - UTMARKELSEUNDANTAGET
+  bedöms uppfyllt (förstaplats, svensk kontext, siffra från i år) -
+  korrekt behållen, ingen åtgärd.
+- **2401** (CarUp, Volvo S80): verkstadsanekdot (spridarfel, 5 700 kr
+  mot 60 000 kr hos auktoriserad verkstad) - saklig tillförlitlighets-
+  fakta, tom kategori korrekt (se Kategorivakten).
+- **2402-2405** (CarUp, Renault Zoe/Cupra Born/MG ZS/Volvo EX40):
+  Blocket-säljtidsstatistik (dagar till sälj, andel med sänkt pris) -
+  sakliga, rätt kategori/drivmedel (Born tom, se Kategorivakten).
+
+**7 av 11 rena, 2 kräver ett nytt användarbeslut om siffror (2395/2396),
+2 utan anmärkning men värda att nämna (2397 additiv-effekt, 2400
+superlativ).**
+
+**Fynd - ANVÄNDAREN BESLUTAR (matfälla 11-06, rör inte raderna):**
+- **Id 2395/2396** (Teknikens Värld, Volvo XC60 T8): se ovan.
+- **Fortfarande öppna sedan 2026-12-01:** id 2389 (M3, VW ID. Polo,
+  WLTP 452 km mot ev_spec 334 km/37,5 kWh) och id 2393 (Auto Motor &
+  Sport, VW Golf GTE, räckvidd 131 km mot ev_spec 70 km/13,0 kWh) -
+  inget nytt underlag i natt, ligger kvar obelagda.
+
+**Övriga rader i fönstret (2338-2394, 57 st):** redan bedömda i
+föregående nattrapporter - inget nytt vid omläsning (bl.a. Saab 900-
+tvillingarna 2367-2369 enligt matfälla 11-27, Volvo 240 Turbo 2394
+tömd av veteranvakten).
+
+**Tre regler: skatter, renoveringsobjekt, avvecklade modeller:** inget
+nytt underlag i natt.
+
+**Värdeminskning:** 0 rader i natt om värdeminskning/restvärde/
+tillförlitlighet/livslängd/skrotålder (2401:s verkstadsanekdot gäller
+en reparationskostnad, inte en marknadsstudie). Ingen ny utländsk
+siffra utan marknad hittad.
+
+**Kommandevakten:** 68 rader / 36 bilar, oförändrat mot baslinjen.
+Ad-check: **0 LARM, 10 GRANSKA, 0 ANNAN_DRIVLINA, 26 INGA_ANNONSER.**
+Alla rader redan `raderBeslutade`-låsta (kända avgjorda ärenden: Tucson
+gen 5, Mazda 6e, Range Rover/Range Rover Sport, Bayon, Pajero, Santa Fe,
+Dacia Sandero, Polestar 2/7, BMW i3 Touring, BYD Shark 6 m.fl.) - noll
+olåsta nya rader, inga köbeslut krävdes i natt. Ingen av nattens 11 rader
+rör en kommande-kandidat, så ingen tvillingkontroll behövdes.
+
+**Marknadsregeln:** inget nytt fynd - nattens märken (Volvo, MG, Cupra,
+Renault) säljs alla etablerat i Sverige.
+
+**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+exitkod 0, "Dom: splasharna stämmer"). Bara väntade INFO-rader hos
+Elbilsladdning, inga nya VARNING.
+
+**Laddtips i natt: 0.** `ev-fact-candidates` (60 granskade, upp till id
+2405, 6 kandidater): **2396/2395** (Volvo XC60 T8) har samma obelagda
+siffror som ovan - strykta, skrivs inte. **2389** (VW ID. Polo) - samma
+obelagda siffra som 2026-12-01, kvar struken. **2382** (Volvo EX40,
+laddtid) redan skrivet 2026-11-29 - dubblett. **2348** (VW ID. Cross)
+redan struket 2026-12-01 (obelagd siffra). **2351** (Ford Puma Gen-E)
+saknar konkret siffra. Ingen kandidat klarade kraven i natt.
+
+**Köbeslut i natt:** inga - `atgarder.json` skrivs över med en tom lista
+(`"atgarder": []`), inga olåsta rader krävde beslut. `/dolda` gav 0 -
+inga raderingskandidater.
+
+**Baslinjen:** ny baslinje skriven (`node scripts/mat-baslinje.js`,
+kontrollräkning 3508/3508 går ihop). Mätt commit 89b410e, hogstaInsiktsId
+2405.
+
+**Bygg- och provresultat:** `mvn -q -DskipTests package` grönt (exit 0).
+`mvn -q test` (hela sviten) grönt (exit 0, inga testfel). Ingen kodfix
+gjordes i natt - inget entydigt kodfel hittades (XC60-räckviddsfrågan
+saknar en namngiven facit-källa att belägga mot).
+
+**Över taket - kvar till i morgon:** inget.
+
+Drift: 89b410e = origin/master, inga reverts i de senaste commits,
+ingen öppen morgonfix-PR att flytta (grenen fanns inte innan den här
+körningen - PR #95 redan mergad och grenen borttagen).
+
 ## 2026-12-01
 
 **DOM: KOLLA** - allt tekniskt är grönt (grundkollen, Groq, vPIC,
