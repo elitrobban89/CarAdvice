@@ -1,5 +1,83 @@
 # Morgonfix-logg
 
+## 2026-12-03
+
+**DOM: KOLLA** - alla mätvärden stämmer exakt mot baslinjen och ingen
+larmtröskel är nådd, men **JDK 27 saknas i molnmiljön igen**
+(`/opt/jdk-27/bin/java` finns inte, `java -version` ger OpenJDK
+21.0.13.1 trots `JAVA_HOME=/opt/jdk-27`) - miljöfel, inget kodfel.
+Ingen Maven-byggd/testad fil (atgärder.json, laddtips.json) kunde
+därför valideras lokalt i natt, så kobeslutet och laddtips-kandidaten
+nedan lämnas som förslag i rapporten i stället för att committas.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-03 00:27:14 (inom väntat
+fönster vintertid 00:15-00:50), status OK, databasen OK, deployad
+commit 75b5d5b matchar origin/master exakt. uptimeSeconds 63161
+(~17,5 h) - ingen omstart under natten.
+
+**Nattens körning:** ev-specs **uppdaterade 7, nya 0** (kollisioner 172,
+varav pris 2, räckvidd 6, batteri 1, dc 2, ac 0) - inom väntat 0-25.
+cargo-specs gav **1 nytt bilnamn, 0 av 3 bagagevolymer (2 omprövningar),
+0 av 0 generationsår**. web-insights gav **6 nya rader**: CarUp 5 av 12
+lästa, Vi Bilägare 1 av 10, övriga tysta (normalt).
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensen
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** cargo total 1877→**1878** (+1, matchar nya bilnamn),
+utanVolym 814→**815** (+1), **medVolym 1063 (still) / bagageMissar
+859→860** (+1) - enligt 3f: medVolym still + bagageMissar VUXIT är
+VÄNTAT, inte avvikelse. evPowers 562 (still, väntat - evSpecs 671 också
+still). Kö **68→69 rader / 36→37 bilar** (+1, ny rad 2408, se
+Kommandevakten). Kontrollräkning: 1878+671+960=**3509**=variants
+(3509) - går ihop. models 2364→**2365** (+1), insights 1919→**1925**
+(+6, matchar newInsights). hogstaInsiktsId 2405→**2411**.
+
+**Generationsåren:** total 291 (still), missar 19 (still), 310 stämmer
+- fönstret är stängt sedan 10-20, stillestånd väntat.
+
+**vPIC-vakten:** kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, **AVVIKER 0** - exakt referensen.
+
+**Drivmedelsräknaren:** total 527 / el 440 / ice 87 / manuella 16 -
+oförändrat mot referensen, inga flippar bland de 16 handsatta raderna.
+
+**Kategorivakten:** totalt 0, iBufferten 0 (uptime ~17,5 h täcker hela
+natten - inga utslag sedan senaste omstarten, inte ett tecken på att
+vakten är trasig).
+
+**Splashvakten:** `node scripts/splash-vakt.js` - alla sju appar OK,
+inga LARM/VARNING, bara de kända INFO-raderna för Elbilsladdnings
+dolda prisreserver. Dom: splasharna stämmer.
+
+**Kobeslut (förslag, ej committat pga JDK-felet):** ny könrad 2408
+(Lucid Gravity Grand Touring, CarUp) - webbsökning (insideevs.com,
+eletric-vehicles.com, dec 2026) visar att Lucid i Europa bara säljs i
+Tyskland, Nederländerna, Schweiz och Norge, inte Sverige; annonskollen
+gav INGA_ANNONSER. Förslag: `parkera` med skäl "säljs bara i DE/NL/CH/NO,
+inte Sverige ännu".
+
+**Laddtips (kandidat, ej committad pga JDK-felet):** insikt 2389 (M3,
+VW ID. Polo, 52 kWh-versionen, ~20 kWh/100 km → ~26 mil, WLTP 452 km)
+- siffrorna är internt konsekventa (20×26/10≈52 kWh) och redan
+sakgranskade i AVGJORDA 12-02. Kandidaterna om Volvo XC60 T8
+(id 2395/2396) lämnas orörda - den nya lång räckviddsversionen är
+ännu inte bekräftat beställningsbar i Sverige (ev_spec visar
+fortfarande föregående generation).
+
+**Fynd, ingen åtgärd:** **BMW M140i (id 2407)** fick kategorin
+familjebil trots att det är en prestandavariant av 1-serien (jfr
+Golf GTI/RS5 Avant som har tom kategori) - möjligt hål i
+InsightTaxonomy.STORA_MODELLER, för osäkert för mig att avgöra
+ensam ikväll. **Insikt 2411** (Volvo V70, 9 900 kr, "508 15 mil") är
+mest annonsdetaljer utan egen bedömning - tunn, men matchar ingen
+namngiven döljregel, så den lämnas.
+
+**Över taket - kvar till i morgon:** inget, inget tak nåddes.
+
+**Vad jag inte rörde:** docs/nattrutin.md, docs/nattrutin-ramar.md,
+scripts/, .github/, pom.xml, Dockerfile, render.yaml - enligt ramarna.
+
 ## 2026-12-02
 
 **DOM: KOLLA** - allt tekniskt är grönt och stämmer exakt mot baslinjen
