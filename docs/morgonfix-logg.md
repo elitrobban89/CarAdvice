@@ -158,7 +158,7 @@ oförändrat mot referensen, inga flippar bland de 16 handsatta raderna.
 natten - inga utslag sedan senaste omstarten, inte ett tecken på att
 vakten är trasig).
 
-**Splashvakten:** `node scripts/splash-vakt.js` - alla sju appar OK,
+**Splashvakten:** `node scripts/splash-vakt.js` - alla sex appar OK,
 inga LARM/VARNING, bara de kända INFO-raderna för Elbilsladdnings
 dolda prisreserver. Dom: splasharna stämmer.
 
@@ -299,7 +299,7 @@ rör en kommande-kandidat, så ingen tvillingkontroll behövdes.
 **Marknadsregeln:** inget nytt fynd - nattens märken (Volvo, MG, Cupra,
 Renault) säljs alla etablerat i Sverige.
 
-**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+**Splashvakten:** grönt i alla sex appar (`node scripts/splash-vakt.js`,
 exitkod 0, "Dom: splasharna stämmer"). Bara väntade INFO-rader hos
 Elbilsladdning, inga nya VARNING.
 
@@ -425,7 +425,7 @@ hittades bland nattens övriga rader.
 **Marknadsregeln:** inget nytt fynd - nattens övriga rader gäller bilar
 som säljs etablerat i Sverige.
 
-**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+**Splashvakten:** grönt i alla sex appar (`node scripts/splash-vakt.js`,
 exitkod 0, "Dom: splasharna stämmer"). Bara väntade INFO-rader hos
 Elbilsladdning, inga nya VARNING.
 
@@ -539,7 +539,7 @@ ingen tvillingkontroll behövdes.
 **Marknadsregeln:** inget nytt fynd - nattens fyra rader gäller bilar som
 säljs etablerat i Sverige.
 
-**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+**Splashvakten:** grönt i alla sex appar (`node scripts/splash-vakt.js`,
 exitkod 0, "Dom: splasharna stämmer"). Bara väntade INFO-rader hos
 Elbilsladdning, inga nya VARNING.
 
@@ -666,7 +666,7 @@ ingen tvillingkontroll behövdes.
 **Marknadsregeln:** inget nytt fynd - Volvo EX40 säljs etablerat i
 Sverige.
 
-**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+**Splashvakten:** grönt i alla sex appar (`node scripts/splash-vakt.js`,
 exitkod 0, "Dom: splasharna stämmer"). Bara väntade INFO-rader hos
 Elbilsladdning, inga nya VARNING.
 
@@ -765,7 +765,7 @@ namnlös tvilling - ingen hittad.
 **Marknadsregeln:** inget nytt fynd - alla nattens märken säljs etablerat i
 Sverige.
 
-**Splashvakten:** grönt i alla sju appar ("Dom: splasharna stämmer"), bara
+**Splashvakten:** grönt i alla sex appar ("Dom: splasharna stämmer"), bara
 väntade INFO-rader hos Elbilsladdning.
 
 **Laddtips i natt: 0.** Samma 4 kandidater som i går (`ev-fact-candidates`,
@@ -918,7 +918,7 @@ osedda kommande-signaler, ingen tvilling hittad.
 Peugeot, Range Rover, Ford, Opel, BMW, Mazda, Land Rover, Mercedes,
 Volkswagen, Saab) säljs eller har sålts etablerat i Sverige.
 
-**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+**Splashvakten:** grönt i alla sex appar (`node scripts/splash-vakt.js`,
 exitkod 0, "Dom: splasharna stämmer"). Bara väntade INFO-rader i
 Elbilsladdning (samma som tidigare nätter), inga nya VARNING.
 
@@ -1038,7 +1038,7 @@ igenom nattens 6 rader efter en namnlös tvilling till en kommande-kandidat
 **Marknadsregeln:** inget nytt fynd - alla nattens märken (Volvo, MG,
 Volkswagen) säljs etablerat i Sverige.
 
-**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+**Splashvakten:** grönt i alla sex appar (`node scripts/splash-vakt.js`,
 exitkod 0, "Dom: splasharna stämmer"). Bara väntade INFO-rader i
 Elbilsladdning, inga nya VARNING.
 
@@ -1154,7 +1154,7 @@ natten rör en kommande bil.
 **Marknadsregeln:** inget nytt fynd - alla nattens märken (Honda,
 Mercedes, Volkswagen, Volvo) säljs etablerat i Sverige.
 
-**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+**Splashvakten:** grönt i alla sex appar (`node scripts/splash-vakt.js`,
 exitkod 0, "Dom: splasharna stämmer"). Bara väntade INFO-rader i
 Elbilsladdning, inga nya VARNING.
 
@@ -1289,7 +1289,7 @@ raderna är de enda raderna om respektive bil i natt.
 Polestar, Volvo, Audi, Hyundai, Mercedes, Skoda, Renault, Ford, Fiat) säljs
 etablerat i Sverige.
 
-**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+**Splashvakten:** grönt i alla sex appar (`node scripts/splash-vakt.js`,
 exitkod 0, "Dom: splasharna stämmer"). Bara väntade INFO-rader i
 Elbilsladdning, inga nya VARNING.
 
@@ -1418,7 +1418,7 @@ användarens linje - en synlig rad om en säljbar bil är bättre än en dold.
 **Marknadsregeln:** inget nytt fynd (Hongqi 2291 bekräftar själv 12
 registrerade exemplar i Sverige 2026 - säljs redan, ingen marknadsfråga).
 
-**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+**Splashvakten:** grönt i alla sex appar (`node scripts/splash-vakt.js`,
 exitkod 0). Bara väntade INFO-rader i Elbilsladdning, inga nya VARNING.
 
 **Laddtips i natt: 0.** Samma tre kandidater som tidigare nätter
@@ -1551,7 +1551,7 @@ köbeslut krävdes i natt.**
 
 **Marknadsregeln:** inget nytt fynd.
 
-**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+**Splashvakten:** grönt i alla sex appar (`node scripts/splash-vakt.js`,
 exitkod 0) - Bränslekostnad (LARM 2026-11-18, Node.js-version) är nu grön
 sedan ett annat repos fix. Bara väntade INFO-rader i Elbilsladdning, inga
 nya VARNING.
@@ -1664,7 +1664,7 @@ halvåret 2027, men det är ännu oklart om den kommer till Sverige") - alla
 
 **Marknadsregeln:** inget nytt fynd.
 
-**Splashvakten:** grönt i alla sju appar (`node scripts/splash-vakt.js`,
+**Splashvakten:** grönt i alla sex appar (`node scripts/splash-vakt.js`,
 exitkod 0). Bara väntade INFO-rader i Elbilsladdning, inga nya VARNING.
 
 **Laddtips i natt: 0.** Enda kandidaten (Volvo XC60 Laddhybrid, 2265) är
