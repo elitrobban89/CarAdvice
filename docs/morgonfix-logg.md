@@ -1,5 +1,79 @@
 # Morgonfix-logg
 
+## 2026-12-04 (eftermiddagsuppföljning, 14:37 UTC)
+
+**DOM: GRONT** - en andra granskning samma dag, efter att användaren själv
+deployat flera commits (sist 858a642, 14:35 UTC). Allt mätt stämmer mot
+morgonens baslinje eller mot ett dokumenterat väntat utfall; inget larm,
+inga köbeslut krävdes.
+
+**Grundkollen:** lastScrapeFinishedAt oförändrat (00:27:48, natten är
+redan granskad i morgonens rapport nedan). Deployad commit **858a642**
+matchar origin/main - skiljer sig från morgonens baslinje (865ea2b) men
+är en notis, inte ett larm: differensen är användarens egna commits från
+eftermiddagen (13:36-14:35 UTC, bl.a. "Elbilsandelen: egen plats under
+taket, novemberrapporten hittas"), inte nattrutinens verk. Databasen OK.
+**uptimeSeconds 62 vid första avläsningen** - en omstart skedde i samma
+minut som deployen (väntat, ingen datapåverkan - Postgres är separat).
+Detta nollställde kategorivaktens och loggbufferten, se nedan.
+
+**Vad som hänt sedan morgonens rapport:** `jobs['mobility-stats']` kördes
+**en gång till** kl 14:43:33 UTC (utanför nattkedjan, troligen startad av
+eftermiddagens deploy/fix för novemberrapporten) och ersatte morgonens
+tre rader (2418-2420, som felaktigt visade jan-okt-data trots att det var
+dagens 4:e-körning) med korrekta **jan-nov**-rader: **2421** (Volvo XC60,
+"Sveriges mest registrerade bil ... 12 621"), **2422** (Volvo EX40,
+"Sveriges mest registrerade elbil ... 10 917"), **2423** (Volvo EX40,
+"Månadens mest registrerade bil ... november: 1 165"). Alla tre är äkta
+förstaplatser, svensk marknad, senaste året - UTMÄRKELSEUNDANTAGET,
+behålls, ingen kategorifel (suv för båda modellerna, stämmer mot
+kategoritabellen). Nettoeffekt på insights **0** (ersättning, inte
+tillägg) - `/api/stats` visar fortfarande **1931**, kontrollräkningen
+1879+671+960=3510=variants går ihop. hogstaInsiktsId **2420 → 2423**.
+Manadssiffrorna (avsnitt 16, dag 04): Studio Esses novembervideo
+(I6hfOqnkhwA, publicerad 2026-12-03) är nu korrekt markerad
+`forsaljning:true` i Elbilsladdning, och `/api/vroom-top-cars` visar
+"november 2026" - det var exakt detta eftermiddagens deploy rättade.
+
+**Oförändrat sedan morgonens rapport** (full genomgång gjordes då, se
+nedan): Groq (OK, 3 referensmodeller), cargo-coverage
+(medVolym 1064/utanVolym 815/total 1879/evPowers 562/bagageMissar 860),
+ice-generations (291/19), vPIC (291 kontrollerade/0 hoppade/275 anrop/
+126 OK/165 INGEN_DATA/**0 AVVIKER**), drivmedelsräknaren (el 440/ice 87/
+manuella 16, inga flippar bland de 16 handsatta), kön (69 rader/37 bilar,
+oförändrad), annonskollen (0 LARM/10 GRANSKA/0 ANNAN_DRIVLINA/
+27 INGA_ANNONSER - samma utfall som i morse, inga nya köbeslut),
+morgonfix-atgärder (147 utförda, inget "FEL", inget nytt sedan 12-03),
+dolda rader (0 - inget att radera). Splashvakten: `node
+scripts/splash-vakt.js` exitkod 0, alla sex appar OK (CarAdvice visar nu
+autodeploy 858a642, dagens topp av main - väntat).
+
+**Kategorivakten och loggbufferten:** `totalt 0, iBufferten 0` respektive
+`count 0 (ERROR), 24 rader (WARN+ERROR)` - **nollställda av eftermiddagens
+omstart (uptimeSeconds 62 vid första avläsningen)**, inte ett tecken på
+en tyst natt. De 24 WARN-raderna i bufferten är `VpicYearCheckService`
+"vPIC svarade 404" från min egen vPIC-körning (INGEN_DATA, normalt) -
+inget nytt att agera på.
+
+**Morgonfixen (datafiler):** Ingen kodfix behövdes (DOM GRONT).
+`auto/morgonfix` skapad från origin/main (ingen gren låg kvar sedan
+tidigare). Körde `node scripts/mat-baslinje.js docs/baslinje.json` -
+`kontrollrakning GAR IHOP 3510/3510`; enda ändringarna mot morgonens fil
+är `matt`, `commit` (858a642) och `hogstaInsiktsId` (2423) - allt annat
+identiskt, vilket bekräftar att inget annat flyttat sig. **Laddtips.json:**
+lade till två nya `marknad`-rader (🏆 EX40 10 917 st jan-nov, 🥇 XC60
+12 621 st jan-nov, insikter 2422/2421) och tog bort de två döda
+2026-11-04-raderna vars insikter (2138/2139) redan är raderade ur
+databasen (bekräftat: saknas i `/api/admin/insights?limit=500&page=0`
+och i `/api/admin/insights/raderade`) - de visades redan inte i
+`/api/laddtips` av samma skäl. `mvn -q test -Dtest=LaddtipsServiceTest`
+→ exitkod 0 (grönt; WARN-raderna i utskriften kommer från testets egna
+syntetiska ogiltiga fixtures, inte från min ändring). Inga köbeslut i
+natt (kön oförändrad) - `atgarder.json` orörd. Inga kodfixar, inga
+laddpriser (inte måndag), inga manadssiffror-larm (dag 04, se ovan - OK).
+
+---
+
 ## 2026-12-04
 
 **DOM: GRONT** - allt mätt stämmer mot baslinjen eller mot ett dokumenterat
