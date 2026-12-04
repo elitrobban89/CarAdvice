@@ -1,5 +1,117 @@
 # Morgonfix-logg
 
+## 2026-12-04
+
+**DOM: GRONT** - allt mätt stämmer mot baslinjen eller mot ett dokumenterat
+väntat utfall, inget larm nått, inga köbeslut krävdes.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-04 00:27:48 (inom väntat
+fönster vintertid 00:15-00:50), status OK, databasen OK, deployad commit
+865ea2b matchar origin/master exakt. uptimeSeconds 60387 (~16,8 h) - ingen
+omstart under natten.
+
+**Nattens körning:** ev-specs **uppdaterade 7, nya 0** (kollisioner 172,
+varav pris 2, räckvidd 6, batteri 1, dc 2, ac 0) - inom väntat 0-25.
+cargo-specs gav **1 nytt bilnamn, 1 av 1 bagagevolymer (0 omprövningar),
+0 av 0 generationsår**. web-insights gav **6 nya rader**: CarUp 2 av 12
+lästa, Vi Bilägare 4 av 10, M3 0 av 4, Auto Motor & Sport 0 av 1, övriga
+tysta (normalt). mobility-stats (den 4:e) gav 3 rader - se mätfällan nedan.
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensen
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** cargo total 1878→**1879** (+1, matchar nya bilnamn),
+utanVolym 815 (still, nattens enda nya namn fylldes samma natt),
+**medVolym 1063→1064 / bagageMissar 860 (still)** - enligt 3f: medVolym
+UPPÅT är bra oavsett bagageMissar. evPowers 562 (still, väntat - evSpecs
+671 också still). Kö **69 rader / 37 bilar, OFÖRÄNDRAD** - inga nya
+körader i natt. Kontrollräkning: 1879+671+960=**3510**=variants (3510,
+/api/stats) - går ihop. models 2365→**2366** (+1), apiCars 2152→**2153**
+(+1). hogstaInsiktsId **2411→2420** (+9: 2412-2417 web-insights,
+2418-2420 mobility-stats).
+
+**Generationsåren:** total 291 (still), missar 19 (still), 310 stämmer -
+fönstret är stängt sedan 10-20, stillestånd väntat.
+
+**vPIC-vakten:** kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, **AVVIKER 0** - exakt referensen.
+
+**Drivmedelsräknaren:** total 527 / el 440 / ice 87 / manuella 16 -
+oförändrat mot referensen, inga flippar bland de 16 handsatta raderna.
+
+**Kategorivakten:** totalt 0, iBufferten 0 (uptime ~16,8 h täcker hela
+natten - inga utslag sedan senaste omstarten, inte ett tecken på att
+vakten är trasig).
+
+**Nattens nya rader (2412-2420), alla bra:** 2412-2415 Euro NCAP-betyg
+(Nissan Micra 82 %, Toyota Yaris 83 %, Renault Clio 81 %, alla "bra") -
+bilens eget testresultat, relevant. 2413 Volvo XC60 "Årets Långtestbil
+2026" (Motortidningen) - äkta utmärkelse, släpps igenom enligt
+UTMÄRKELSEUNDANTAGET. 2416/2417 Volvo V60 Recharge / XC40 om B-läges
+regenerering vid motorbromsning - bilens egen teknik, relevant, ingen
+kategorifel (familjebil/suv, laddhybrid/elbil - allt stämmer).
+2418-2420 Mobility Sweden månadsläget (XC60 flest registrerade jan-okt,
+EX40 flest registrerade elbil jan-okt, EX40 flest registrerade i
+oktober) - alla äkta förstaplatser, svensk marknad, senaste året -
+UTMÄRKELSEUNDANTAGET, behålls. Ingen kategorifel, ingen veteranbil,
+inga specialutgåvor, 0 rader om värdeminskning/restvärde/
+tillförlitlighet/livslängd/skrotålder i natt (normalt). Kategorierna
+(familjebil 343 oförändrad, suv 863→865, smaabil 306→309, tom 215→216,
+elbil/laddhybrid oförändrade) summerar exakt till 1931 = insights - går
+ihop med 2412/2414/2415 (+3 smaabil), 2413/2417 (+2 suv, mobilityradernas
+ersättning av gamla suv-rader nollar sig själv), och tom +1 är **2407
+(BMW M140i) från AVGJORDA 12-03-patchen** som syns först i dagens
+mätning (baslinjen 12-03 togs före PATCH:en samma morgon).
+
+**MÄTFÄLLA UPPTÄCKT I NATT (tillagd i docs/nattrutin.md, se nedan):**
+insights steg bara +6 i /api/stats (1925→1931) trots att både
+web-insights (+6) och mobility-stats (newInsights:3) borde ge +9.
+Sökning på expert "Mobility Sweden månadsläget" gav bara **tre** rader
+totalt (2418-2420, inga äldre kvar) - jobbet ERSÄTTER föregående månads
+tre månadsläges-rader i stället för att lägga till nya, så nettot blir
+0 för mobility-stats trots newInsights:3. hogstaInsiktsId stiger ändå
+med hela 9, eftersom gamla id:n inte återanvänds. Kontrollräkningen
+(1879+671+960=3510=variants) går ihop oavsett, så inga rader är
+tappade - bara en skenbar avvikelse i insights-deltat. Dokumenterat som
+ny underrubrik 1e i nattrutin.md så nästa natt inte läser +9 som ett
+tapp på -3.
+
+**Tre regler (skatter, renoveringsobjekt, avvecklade modeller):** inga
+nya rader av något av de tre slagen i natt - underlaget är tunt, inget
+att bedöma.
+
+**Kommandevakten:** annonskollen (69 rader/37 bilar, oförändrat):
+**0 LARM**, 10 GRANSKA, 0 ANNAN_DRIVLINA, 27 INGA_ANNONSER - alla
+tidigare avgjorda (Polestar 2/7, Dacia Sandero, Volvo XC70/XC100,
+Hyundai Bayon/Tucson/Santa Fe/Ioniq 4/7, Range Rover/Sport/Sport
+Electric, Mazda 6e, Mitsubishi Pajero, BMW i3 Touring/7-serie/iX5
+Hydrogen, Mercedes C-klass/C-klass Electric, BYD Shark 6/Atto 8,
+Lucid Gravity Grand Touring, Kia EV1/PV7, Xpeng L05, Peugeot E-208
+GTi, Yangwang Altior, VW ID.Unyx 09/ID.3 GTI, Chery Lepas L6/L8, BYD
+Seagull, MG Go!, Honda 0 Alpha, Lynk & Co 10, Nissan Kicks). Inga nya
+könrader i natt (69/37 oförändrat) - **inga nya beslut att fatta.**
+
+**Marknadsregeln:** inget nytt misstänkt märke dök upp i natt - ingen
+Blocket-kontroll gjord.
+
+**Splashvakten:** `node scripts/splash-vakt.js`, exitkod 0 - alla sju
+appar OK (MiniPrisTåget, Bankomat 2.0, Elbilsladdning, CarAdvice,
+VäderKläder, Bränslekostnad), inga LARM/VARNING, bara kända INFO-rader
+för Elbilsladdnings dolda prisreserver.
+
+**Avslutning:** 6 av 6 nya rader bra, inga föreslagna raderingar,
+inga dolda eller raderade rader i natt (GET .../insights/dolda gav
+count 0). Högsta id i fönstret: **2420**.
+
+**Morgonfixen:** DOM GRONT, ingen kodfix behövdes. Datafiler förda
+fram enligt 9: baslinje.json uppdaterad (se commit), ingen måndag
+(laddpriser hoppas över), ingen ny laddtips-kandidat i natt (kollade
+`ev-fact-candidates` - 2395/2396 XC60 T8 fortsatt orörda enligt
+AVGJORDA 12-02, övriga redan skrivna som tips tidigare). En liten,
+tillåten regelförbättring (ramarna rad 11, ny mätfälla) i
+docs/nattrutin.md - under 40-raders-taket, ingen larmtröskel sänkt,
+inget tak höjt.
+
 ## 2026-12-03
 
 **DOM: KOLLA** - alla mätvärden stämmer exakt mot baslinjen och ingen

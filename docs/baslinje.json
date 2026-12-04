@@ -1,26 +1,26 @@
 {
   "_om": "Nattrutinens baslinje. Rutinen skriver in nattens uppmatta tal har varje natt (utom vid LARM) - se docs/nattrutin.md avsnitt BASLINJEN. Talen i sjalva rutintexten ar historik; DENNA fil galler.",
-  "matt": "2026-12-03T00:58:47.862Z",
-  "commit": "75b5d5b",
+  "matt": "2026-12-04T00:54:26.223Z",
+  "commit": "865ea2b",
   "stats": {
-    "models": 2365,
-    "variants": 3509,
-    "insights": 1925
+    "models": 2366,
+    "variants": 3510,
+    "insights": 1931
   },
   "kontrollrakning": {
-    "cargoTotal": 1878,
+    "cargoTotal": 1879,
     "evSpecs": 671,
     "iceConsumption": 960,
-    "summa": 3509,
-    "variants": 3509
+    "summa": 3510,
+    "variants": 3510
   },
   "evSpecs": 671,
-  "apiCars": 2152,
+  "apiCars": 2153,
   "iceConsumption": 960,
   "cargo": {
-    "total": 1878,
-    "medVolym": 1063,
     "utanVolym": 815,
+    "medVolym": 1064,
+    "total": 1879,
     "iceGenerations": 291,
     "evPowers": 562,
     "bagageMissar": 860
@@ -49,13 +49,13 @@
       "INGEN_DATA": 165
     }
   },
-  "insiktsraderLasta": 1925,
-  "hogstaInsiktsId": 2411,
+  "insiktsraderLasta": 1931,
+  "hogstaInsiktsId": 2420,
   "kategorier": {
+    "suv": 865,
     "familjebil": 343,
-    "suv": 863,
-    "tom": 215,
-    "smaabil": 306,
+    "smaabil": 309,
+    "tom": 216,
     "elbil": 185,
     "laddhybrid": 13
   }
