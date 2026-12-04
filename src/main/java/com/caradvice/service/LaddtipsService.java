@@ -96,35 +96,55 @@ public class LaddtipsService {
         }
     }
 
-    /** Tipsen som ska visas just nu, nyast först, högst {@value #MAX_VISADE}. */
+    /**
+     * Tipsen som ska visas just nu, nyast först, högst {@value #MAX_VISADE}.
+     *
+     * <p><b>Månadens elbilsandel har en egen plats under taket (2026-12-04).</b> Den dateras den
+     * 1:a i månaden efter rapportmånaden och sorterades förut bland filens tips: när tolv nyare
+     * laddtips skrivits (från 11-15) föll oktoberandelen bort och karusellen saknade den helt. Nu
+     * räknas den alltid med, och det är de ÄLDSTA laddtipsen som får ge vika när ett nytt kommer
+     * in. Raden står kvar på sin datumplats i ordningen; en ny månadsrapport ersätter den gamla.
+     */
     public List<Map<String, Object>> aktuella() {
         LocalDate idag = LocalDate.now(klocka);
         Set<Long> kommande = kon.hiddenIds();
         Set<Long> dolda = kon.doldaIds();
-        List<Map<String, Object>> ut = new ArrayList<>();
-        List<Tips> alla = new ArrayList<>(giltiga());
+        Tips lage = null;
         try {
-            Tips lage = manadslage.get();
+            Tips hamtad = manadslage.get();
             // Samma krav som filens rader: en trasig rapport får inte ge en konstig rad.
-            String fel = lage == null ? null : fel(json.valueToTree(lage));
-            if (fel != null) log.warn("Månadens elbilsandel underkänd ({}), visas inte: {}", fel, lage);
-            else if (lage != null) alla.add(lage);
+            String fel = hamtad == null ? null : fel(json.valueToTree(hamtad));
+            if (fel != null) log.warn("Månadens elbilsandel underkänd ({}), visas inte: {}", fel, hamtad);
+            else if (hamtad != null && !forGammal(hamtad, idag)) lage = hamtad;
         } catch (Exception e) {
             log.warn("Månadens elbilsandel kunde inte läggas till: {}", e.toString());
         }
-        for (Tips t : alla.stream().sorted(Comparator.comparing(Tips::datum).reversed()).toList()) {
-            if (LocalDate.parse(t.datum()).isBefore(idag.minusDays(MAX_ALDER_DAGAR))) continue;
+
+        int platserForFilen = MAX_VISADE - (lage == null ? 0 : 1);
+        List<Tips> visade = new ArrayList<>();
+        for (Tips t : giltiga().stream().sorted(Comparator.comparing(Tips::datum).reversed()).toList()) {
+            if (visade.size() >= platserForFilen) break;
+            if (forGammal(t, idag)) continue;
             if (t.insikter().stream().anyMatch(id -> kommande.contains(id) || (dolda != null && dolda.contains(id))
                     || !insikter.exists(id))) continue;
+            visade.add(t);
+        }
+        if (lage != null) visade.add(lage);
+
+        List<Map<String, Object>> ut = new ArrayList<>();
+        for (Tips t : visade.stream().sorted(Comparator.comparing(Tips::datum).reversed()).toList()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("ikon", t.ikon());
             m.put("text", t.text());
             m.put("kalla", t.kalla());
             m.put("datum", t.datum());
             ut.add(m);
-            if (ut.size() >= MAX_VISADE) break;
         }
         return ut;
+    }
+
+    private static boolean forGammal(Tips t, LocalDate idag) {
+        return LocalDate.parse(t.datum()).isBefore(idag.minusDays(MAX_ALDER_DAGAR));
     }
 
     /** Filens tips som klarar kraven. Ogiltiga hoppas över och loggas - de visas aldrig. */

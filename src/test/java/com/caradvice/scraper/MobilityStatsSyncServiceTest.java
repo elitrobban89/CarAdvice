@@ -227,6 +227,50 @@ class MobilityStatsSyncServiceTest {
         assertThat(MobilityStatsSyncService.extractXlsxUrl("<a href=\"/x.pdf\">bara pdf</a>")).isNull();
     }
 
+    @Test
+    void filnamnetsManadLasesMedFullaOchKortaManadsnamn() {
+        String nov = "https://mobilitysweden.se/storage/x/xlsx/media/y/M%C3%A5nadsrapport%20Nyregistreringar%20nov%202026.xlsx";
+        String okt = "https://mobilitysweden.se/storage/x/xlsx/media/y/M%C3%A5nadsrapport%20Nyregistreringar%20oktober%202026.xlsx";
+        String dec = "https://mobilitysweden.se/storage/x/xlsx/media/y/M%C3%A5nadsrapport%20Nyregistreringar%20december%202025.xlsx";
+        assertThat(MobilityStatsSyncService.rapportManad(nov)).isGreaterThan(MobilityStatsSyncService.rapportManad(okt));
+        assertThat(MobilityStatsSyncService.rapportManad(okt)).isGreaterThan(MobilityStatsSyncService.rapportManad(dec));
+        assertThat(MobilityStatsSyncService.rapportManad("https://mobilitysweden.se/rapport.xlsx")).isEqualTo(Integer.MIN_VALUE);
+    }
+
+    @Test
+    void novemberrapportenPaOversiktssidanVinnerFastArssidanBaraHarOktober() throws Exception {
+        // Läget 2026-12-04: "elbilsrekord-i-november" (12-01) fanns på översiktssidan men inte på årssidan.
+        String bas = "https://mobilitysweden.se/statistik/Nyregistreringar_per_manad_1";
+        String ar = "/nyregistreringar-" + java.time.LocalDate.now(java.time.ZoneId.of("Europe/Stockholm")).getYear();
+        String artikelNov = bas + ar + "/elbilsrekord-i-november";
+        String artikelOkt = bas + ar + "/tydligt-skifte-fran-laddhybrider-till-elbilar-i-oktober";
+        Map<String, String> sidor = Map.of(
+                bas, "<a href=\"" + artikelNov + "\">nov</a><a href=\"" + artikelOkt + "\">okt</a>",
+                bas + ar, "<a href=\"" + artikelOkt + "\">okt</a>",
+                artikelNov, "<a href=\"/storage/a/xlsx/media/b/M%C3%A5nadsrapport%20Nyregistreringar%20nov%202026.xlsx\">x</a>",
+                artikelOkt, "<a href=\"/storage/a/xlsx/media/c/M%C3%A5nadsrapport%20Nyregistreringar%20okt%202026.xlsx\">x</a>");
+        MobilityStatsSyncService s = new MobilityStatsSyncService(insightService, mock(JobStatusService.class)) {
+            @Override String fetchHtml(String url) { return sidor.getOrDefault(url, ""); }
+        };
+        assertThat(s.findLatestReportUrl()).endsWith("nov%202026.xlsx");
+    }
+
+    @Test
+    void oversiktssidanNereGerArssidansRapport() throws Exception {
+        String bas = "https://mobilitysweden.se/statistik/Nyregistreringar_per_manad_1";
+        String ar = "/nyregistreringar-" + java.time.LocalDate.now(java.time.ZoneId.of("Europe/Stockholm")).getYear();
+        String artikelOkt = bas + ar + "/oktober";
+        MobilityStatsSyncService s = new MobilityStatsSyncService(insightService, mock(JobStatusService.class)) {
+            @Override String fetchHtml(String url) throws Exception {
+                if (url.equals(bas)) throw new IllegalStateException("HTTP 503");
+                if (url.equals(bas + ar)) return "<a href=\"" + artikelOkt + "\">okt</a>";
+                if (url.equals(artikelOkt)) return "<a href=\"/storage/a/xlsx/media/c/Nyregistreringar%20okt%202026.xlsx\">x</a>";
+                return "";
+            }
+        };
+        assertThat(s.findLatestReportUrl()).endsWith("okt%202026.xlsx");
+    }
+
     // ── syncNow (nät stubbas via överlagring) ──
 
     private MobilityStatsSyncService stubbed(byte[] xlsx) {

@@ -141,18 +141,63 @@ public class MobilityStatsSyncService {
 
     // ── Upptäckt ──────────────────────────────────────────────────────────────
 
-    /** Årssidan listar pressmeddelanden äldst först — leta xlsx bakifrån. I januari kan
-     *  årets sida sakna rapporter (decemberrapporten släpps i januari på fjolårssidan). */
+    /**
+     * Översiktssidan över alla år. Den listar nyast först och fick novemberrapporten 2026
+     * (publicerad 12-01) — årssidan hade den inte ens 12-04, så jobbet den 4:e läste oktober en
+     * gång till och karusellens elbilsandel och ranking stod kvar på oktober.
+     */
+    private static final String OVERSIKT_URL = SITE + "/statistik/Nyregistreringar_per_manad_1";
+
+    /**
+     * Senaste månadsrapporten. Kandidaterna är de tre första artiklarna på översiktssidan (nyast
+     * först) och de tre sista på årssidan (äldst först), och den vars xlsx-namn säger den senaste
+     * månaden vinner — ingen av sidorna får ensam avgöra vad som är nyast. I januari kan årets
+     * sidor sakna rapporter (decemberrapporten släpps i januari under fjolåret).
+     */
     String findLatestReportUrl() throws Exception {
         int year = LocalDate.now(ZoneId.of("Europe/Stockholm")).getYear();
+        String oversikt = null;
+        try {
+            oversikt = fetchHtml(OVERSIKT_URL);
+        } catch (Exception e) {
+            log.warn("Mobility Swedens översiktssida gick inte att läsa, bara årssidan provas: {}", e.toString());
+        }
         for (int y : new int[]{year, year - 1}) {
+            LinkedHashSet<String> kandidater = new LinkedHashSet<>();
+            if (oversikt != null) kandidater.addAll(extractArticleUrls(oversikt, y).stream().limit(3).toList());
             List<String> articles = extractArticleUrls(fetchHtml(LISTING_URL_PREFIX + y), y);
-            for (int i = articles.size() - 1; i >= 0 && i >= articles.size() - 3; i--) {
-                String xlsx = extractXlsxUrl(fetchHtml(articles.get(i)));
-                if (xlsx != null) return xlsx;
+            for (int i = articles.size() - 1; i >= 0 && i >= articles.size() - 3; i--) kandidater.add(articles.get(i));
+
+            String basta = null;
+            int bastaManad = Integer.MIN_VALUE;
+            for (String artikel : kandidater) {
+                String xlsx = extractXlsxUrl(fetchHtml(artikel));
+                if (xlsx == null) continue;
+                int manad = rapportManad(xlsx);
+                if (basta == null || manad > bastaManad) {
+                    basta = xlsx;
+                    bastaManad = manad;
+                }
             }
+            if (basta != null) return basta;
         }
         return null;
+    }
+
+    private static final Pattern FILNAMNETS_MANAD = Pattern.compile(
+            "(jan|feb|mar|apr|maj|jun|jul|aug|sep|okt|nov|dec)\\p{L}*\\.?\\s+(20\\d{2})\\.xlsx$");
+    private static final List<String> MANADSFORKORTNINGAR = List.of(
+            "jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec");
+
+    /**
+     * "Månadsrapport Nyregistreringar nov 2026.xlsx" → 2026*12 + 10. Okänt namn ger
+     * {@link Integer#MIN_VALUE}, så att en läsbar period alltid vinner över en oläsbar.
+     */
+    static int rapportManad(String xlsxUrl) {
+        String namn = URLDecoder.decode(xlsxUrl, StandardCharsets.UTF_8).toLowerCase();
+        Matcher m = FILNAMNETS_MANAD.matcher(namn);
+        if (!m.find()) return Integer.MIN_VALUE;
+        return Integer.parseInt(m.group(2)) * 12 + MANADSFORKORTNINGAR.indexOf(m.group(1));
     }
 
     static List<String> extractArticleUrls(String listingHtml, int year) {

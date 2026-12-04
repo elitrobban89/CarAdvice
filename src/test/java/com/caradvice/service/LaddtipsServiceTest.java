@@ -128,6 +128,21 @@ class LaddtipsServiceTest {
     }
 
     @Test
+    void elbilsandelenTrangsInteUtAvTaketDetArDeAldstaTipsenSomGarUt() {
+        // Läget 2026-12-04: tolv laddtips nyare än 11-01 trängde ut oktoberandelen helt.
+        String[] alla = new String[LaddtipsService.MAX_VISADE + 2];
+        for (int i = 0; i < alla.length; i++) alla[i] = tips(String.format("2026-11-%02d", i + 2), BRA, i + 1);
+        var ut = medLage(() -> LaddtipsService.manadslageTips(OKTOBER), alla).aktuella();
+
+        assertThat(ut).hasSize(LaddtipsService.MAX_VISADE);
+        assertThat(ut).anySatisfy(m -> assertThat(m).containsEntry("kalla", "Mobility Sweden"));
+        assertThat(ut.getLast()).containsEntry("datum", "2026-11-01");
+        // Tre äldsta laddtipsen (11-02, 11-03, 11-04) gav plats: elva av fjorton ryms bredvid andelen.
+        assertThat(ut).noneSatisfy(m -> assertThat(m.get("datum")).isIn("2026-11-02", "2026-11-03", "2026-11-04"));
+        assertThat(ut.getFirst()).containsEntry("datum", String.format("2026-11-%02d", alla.length + 1));
+    }
+
+    @Test
     void utanHamtadRapportVisasBaraFilensRader() {
         var ut = medLage(() -> null, tips("2026-11-07", BRA, 1)).aktuella();
         assertThat(ut).hasSize(1);
