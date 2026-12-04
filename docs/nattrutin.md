@@ -246,6 +246,10 @@ Kolla ocksa: tomt carMake eller carModel, och om rating fortfarande ar null pa a
 - Egen rubrik **Versionskollen** enligt avsnitt 15 (bara dag 01 och 15), med context7-genomgangen och splashen mot senaste versionen.
 - Egen rubrik **Manadssiffrorna** enligt avsnitt 16 (bara dag 01-10).
 - Egen rubrik **Farskheten** enligt avsnitt 17 (bara mandagar).
+- Egen rubrik **CI pa main** enligt avsnitt 18 (bara mandagar).
+- Stycket **Sakerhetshal (OSV)** under Versionskollen enligt avsnitt 19 (dag 01 och 15).
+- Egen rubrik **Datakallorna** enligt avsnitt 20 (bara dag 08).
+- Egen rubrik **elitrobban.se** enligt avsnitt 21 (bara dag 22).
 - Avslutning: N av M bra for nattens rader och for hela fonstret, samlad lista over foreslagna raderingar, och hogsta id i fonstret.
 - **Sist: rubriken Morgonfixen enligt avsnitt 9** - den skrivs EFTER att resten star fardig, aldrig i stallet for nagon del av den.
 
@@ -388,5 +392,41 @@ Robert vill att elbilsappen alltid visar farskt innehall: **karusellen fornyas v
 - **NYHETERNA (minst tva ganger i manaden):** `GET https://elbilsladdning.onrender.com/api/vroom-news` - nyaste `nyheter[].datum` hogst 16 dagar gammalt, och ingen nyhet aldre an 45 dagar ska visas (de gamla ska ha bytts ut). `GET .../api/carla-index` - efter den 5:e ska `manad` vara forra manaden. Bryts nagot: KOLLA med datumet och `kalla`/`kallLank` ordagrant. Laga ALDRIG har - tolkningen ligger i Elbilsladdning (`VroomNewsService`, `CarlaIndexService`), ett annat repo.
 - **BIL-LISTAN (nya modeller):** jamfor `carName` i `GET https://caradvice.onrender.com/api/ev-consumption` med `name` i `GET https://elbilsladdning.onrender.com/api/cars`. Laddhybrider (PHEV, Plug-in, T6/T8, GTE, iV, e-Hybrid, 330e o.s.v.) ska INTE finnas i elbilsappen - rakna bort dem. Varje ren elbil som finns i CarAdvice men saknas i elbilsappen: KOLLA med namnen (2026-12-04: 0 saknades, 622 i appen). Lagg aldrig in dem sjalv - importen (`POST /api/admin/import/ev-specs` i Elbilsladdning) gar till "Vantar pa dig".
 - **RAPPORTERA** under egen rubrik **Farskheten**: tre rader - "Karusellen: nyaste tips <datum>, nyaste video <datum>", "Nyheterna: nyaste <datum>, Carla <manad>", "Bil-listan: N elbilar, M saknas". Samma rader i loggboken.
+
+=== 18. CI PA MAIN I ALLA REPON - varje MANDAG (sedan 2026-12-04) ===
+12-04 var BensinKostnads Build & Test rott pa main i en timme utan att nagot fangade det - Robert sag det i ett mejl. Bara natter da `date` ger mandag.
+- **KOR (bara GET):** for varje repo i PROJEKT-listan i `scripts/versionskoll.js`: `curl -s "https://api.github.com/repos/<repo>/actions/runs?branch=main&per_page=1"` (satt `-H "Authorization: Bearer $GITHUB_TOKEN"` om variabeln finns; utan den racker GitHubs 60 anrop/timme). `total_count: 0` = repot har inget CI, skriv "inget CI" och ga vidare.
+- **DOM:** `conclusion` "failure", "cancelled" eller "timed_out" = KOLLA med repo, `display_title`, `head_sha` (7 tecken) och `html_url`. Ar samma repo rott aven forra mandagen (loggboken): LARM. "success" eller "skipped" = OK. `status` != "completed" = korningen pagar, skriv det och doma inte.
+- **LAGA ALDRIG** ett annat repos CI - skriv det under "Vantar pa dig". `ithsjava26/grupp8-fangdjupet` ar klassens repo: rapportera, men skriv uttryckligen att det ar gruppens.
+- **RAPPORTERA** under egen rubrik **CI pa main**: "N repon grona, M utan CI" plus en rad per rott.
+
+=== 19. SAKERHETSHAL I BEROENDENA (OSV) - dag 01 och 15, samma natter som versionskollen (sedan 2026-12-04) ===
+Versionskollen visar vad som ar gammalt, inte vad som ar farligt. OSV.dev (oppen sarbarhetsdatabas, ingen nyckel) svarar per paket och EXAKT version.
+- **VERSIONERNA:** ta dem ur byggfilerna som versionskollen redan last (raw.githubusercontent.com, gren main). Beroenden utan egen version i en Spring Boot-app styrs av BOM:en: hamta `https://repo1.maven.org/maven2/org/springframework/boot/spring-boot-dependencies/<parent-version>/spring-boot-dependencies-<parent-version>.pom` och las versionen dar - den star som egenskap, t.ex. `<spring-framework.version>7.1.0`, `<tomcat.version>`, `<postgresql.version>`, `<jackson-bom.version>` (Jackson 3 = groupId `tools.jackson.core`), `<spring-security.version>`, `<thymeleaf.version>`. Fraga alltid minst: `org.springframework.boot:spring-boot`, `org.springframework:spring-core`, `org.springframework:spring-webmvc`, `org.apache.tomcat.embed:tomcat-embed-core`, `tools.jackson.core:jackson-databind` (finns den inte i BOM:en: `com.fasterxml.jackson.core:jackson-databind`), `org.postgresql:postgresql` (appar med databas), `org.springframework.security:spring-security-core` (BiltUthyrning), `org.thymeleaf:thymeleaf` (MiniPrisTaget, Bankomat 2.0, BiltUthyrning), `org.xerial:sqlite-jdbc` (Bankomat 2.0), `org.jsoup:jsoup`, plus varje beroende med egen version i byggfilen. npm: varje beroende i package.json (Branslekostnad), version utan ^/~.
+- **KOR:** EN batchfraga: `curl -s -X POST https://api.osv.dev/v1/querybatch -d '{"queries":[{"package":{"ecosystem":"Maven","name":"<groupId>:<artifactId>"},"version":"<v>"}, ...]}'` (ecosystem "npm" for npm-paket). Ett tomt objekt `{}` = inga kanda hal. For varje id: `curl -s https://api.osv.dev/v1/vulns/<id>` - las `summary`, `database_specific.severity` och `affected[].ranges` (kontrollera att VAR version faktiskt ligger i intervallet, och ta "fixed"-versionen).
+- **DOM:** CRITICAL eller HIGH som traffar var version = LARM overst under "Vantar pa dig": app, paket, var version, id, summary, fixad version. MODERATE/LOW = KOLLA, en rad var. Inga traffar = "OSV: inga kanda sakerhetshal i N paket".
+- **UPPGRADERA ALDRIG** (ramarna rad 10) - inte ens for ett sakerhetshal. Skriv fixad version och lat Robert gora det.
+- **RAPPORTERA** under rubriken **Versionskollen**, i ett eget stycke "Sakerhetshal (OSV)". Nas api.osv.dev inte: skriv det och HTTP-koden, inget mer.
+
+=== 20. AVVECKLINGAR HOS DATAKALLORNA - dag 08 varje manad (sedan 2026-12-04) ===
+Apparna lever pa andras API:er, och de avvecklar med nagra manaders varsel. 12-04 hittade Robert sjalv Trafikverkets besked om att TravelTime (Road.TrafficInfo, DATEX II traveltime) avvecklas 2027 - MiniPrisTaget anvande det inte, men det var tur och ingen kontroll. Bara natten da `date` ger dag 08.
+- **KALLORNA och vem som anvander vad:**
+  · Trafikverket: `https://data.trafikverket.se/news` - MiniPrisTaget (`TrainAnnouncement` namespace rail.trafficinfo schemaversion 2.0, `TrainStation` schemaversion 1). Sidan ritas med JavaScript och kan vara tom for WebFetch - anvand da WebSearch `site:data.trafikverket.se decommission OR avveckling` och WebFetch varje traff fran senaste 60 dagarna.
+  · Groq: `https://console.groq.com/docs/deprecations` - CarAdvice, Elbilsladdning, VaderKlader, MiniPrisTaget. Jamfor med modellerna i varje apps application.properties (raw.githubusercontent.com, main) - avsnitt 1d ser bara CarAdvice och bara nar modellen redan ar borta.
+  · MET Norway: `https://developer.yr.no/news/` - VaderKlader (locationforecast).
+  · Open-Meteo: `https://github.com/open-meteo/open-meteo/releases` - VaderKlader.
+  · Open Charge Map: `https://openchargemap.org/site/develop/api` - Elbilsladdning.
+  · Nominatim: `https://operations.osmfoundation.org/policies/nominatim/` - Branslekostnad och Elbilsladdning (andringar i anvandarpolicyn: User-Agent, anropstak).
+- **LETA EFTER** "decommission", "deprecat", "sunset", "shutdown", "end of life", "discontinu", "avveckl", "upphor", "breaking" i poster fran senaste 60 dagarna. Kontrollera sedan med grep (CarAdvice) eller raw.githubusercontent.com (ovriga) om just den datamangden, versionen, modellen eller endpointen faktiskt anvands.
+- **DOM:** anvands och avvecklas inom 90 dagar = LARM. Anvands men senare = KOLLA med datum och vad som ska bytas till. Anvands inte = en rad "berors inte" (sa syns det att du kontrollerat). Gar en kalla inte att lasa: skriv HTTP-koden, inget LARM.
+- **RAPPORTERA** under egen rubrik **Datakallorna**: en rad per kalla.
+
+=== 21. ELITROBBAN.SE MOT VERKLIGHETEN - dag 22 varje manad (sedan 2026-12-04) ===
+Portfoljen pa elitrobban.se ar det rekryterare ser. 12-04 hittades for hand flera texter som halkat efter (Spring Boot 4.1 mot 4.2, "1 700+ tester/expertinsikter" nar det var 1 800+/1 900+). Bara natten da `date` ger dag 22.
+- **SIDORNA:** `https://elitrobban.se/` och varje projektsida den lankar till (2026-12-04: /bilradgivning/, /elbilsladdning/, /minipristaget/, /bankomat-2-0/, /biluthyrning/, /branslekostnad-berakning/, /fangdjupet-java-cli-spel/, /bibliotekshanteraren-och-budgethanteraren/). Hamta varje sida med curl (WordPress, statisk HTML). Kommer en ny projektsida till ska den med.
+- **LANKARNA:** varje lank och skript pa sidorna till *.onrender.com och github.com/elitrobban89 ska svara 200 (onrender-tjanster kan behova en minut att vakna - upp till tre forsok, 20 s isar). 404 eller 5xx efter tre forsok = KOLLA med sida och lank.
+- **SIFFRORNA:** ta bort HTML-taggar och `&nbsp;`/`&#8239;` och leta efter tal foljda av tester, insikter/expertinsikter, bilmodeller, elbilar, tjanster, Java NN, Spring Boot X.Y. Jamfor med det som kor: insikter och bilmodeller mot `GET https://caradvice.onrender.com/api/stats` (`insights`, `models`), elbilar mot antalet i `GET https://elbilsladdning.onrender.com/api/cars`, Java/Spring Boot mot splashvakten (avsnitt 14). Ett "N+" ar ratt om verkligheten ar minst N och mindre an N + 200 (1 900+ ar ratt for 1 931, fel for 2 150 och fel for 1 850). Tester har ingen live-kalla - rakna ihop proven i README:erna och skriv bara om skillnaden ar over 10 %.
+- **DOM:** fel siffra eller dod lank = KOLLA, en rad var: sida, texten ordagrant, vad den borde saga. Siten andras aldrig av rutinen - allt gar till "Vantar pa dig". Bilder (som portfoljbilden) kan inte lasas; skriv "N bilder inte kontrollerade".
+- **RAPPORTERA** under egen rubrik **elitrobban.se**: "N sidor, M lankar OK, K siffror stammer" plus en rad per fel.
 
 === SLUT PA NATTRUTINEN ===
