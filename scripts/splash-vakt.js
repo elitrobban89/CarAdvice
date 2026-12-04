@@ -12,7 +12,7 @@
 // det var därför inte TALEN utan KOPPLINGEN mellan kod och skärm:
 //   1. Java      — kör tjänsten den Java som pom.xml säger? (en uppgradering som inte deployats)
 //   2. Databas   — får splashen ett riktigt PostgreSQL-svar, eller tomt / H2 i drift?
-//   3. Deploy    — är det toppen av master/main som kör? (en autodeploy som fastnat)
+//   3. Deploy    — är det toppen av main som kör? (en autodeploy som fastnat)
 //   4. Siffror   — är live-talen på plats, eller har en källa slutat svara?
 //   5. Integrationer — varje extern API-värd i koden ska synas i splashen. En NY värd som
 //      ingen skrivit en rad för flaggas, så en ny integration aldrig glöms bort på skärmen.
