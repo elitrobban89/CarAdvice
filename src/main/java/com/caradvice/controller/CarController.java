@@ -869,7 +869,10 @@ public class CarController {
             .filter(e -> e.getBatteryKwh() != null && e.getRangeKm() != null && e.getRangeKm() > 0)
             .map(e -> {
                 double kwhPerMil = Math.round((e.getBatteryKwh() * 10.0 / e.getRangeKm()) * 100.0) / 100.0;
-                return Map.<String, Object>of("carName", e.getCarName(), "kwhPerMil", kwhPerMil);
+                // rangeKm (WLTP) sedan 2026-12-04: Bränslekalkylatorn planerar laddstopp på den
+                // valda bilens räckvidd i stället för en generisk elbil med 40 mil.
+                return Map.<String, Object>of("carName", e.getCarName(), "kwhPerMil", kwhPerMil,
+                        "rangeKm", e.getRangeKm());
             })
             .collect(java.util.stream.Collectors.toList());
         return ResponseEntity.ok(result);

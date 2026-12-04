@@ -728,7 +728,11 @@ function bcSetFuelMode(mode) {
 }
 
 // ── Ladda EV-förbrukning dynamiskt från CarAdvice ────────────────
-var BC_EV_CACHE_KEY = 'bc_ev_cache';
+// v2 (2026-12-04): svaret bär rangeKm — en gammal cache utan räckvidd läses inte.
+var BC_EV_CACHE_KEY = 'bc_ev_cache_v2';
+// WLTP-räckvidd (km) per märke och modellnyckel ur CarAdvice. Laddstoppen planeras på den
+// valda bilens räckvidd; saknas den (statisk fallback-bil) gäller BC_STOPS_RANGE_KM.
+var BC_EV_RANGE = {};
 var BC_EV_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 timmar
 
 function bcLoadEvConsumption() {
@@ -804,6 +808,11 @@ function bcApplyEvData(list) {
     // MG-modeller heter "MG ..." i den statiska databasen ("MG ZS EV", "MG4 EV") —
     // normalisera API-namnen likadant så listan inte blandar "IM5..." och "MG..."
     if (brand === 'MG' && model.indexOf('MG') !== 0) model = 'MG ' + model;
+    // Räckvidden sparas även när förbrukningen redan fanns i den statiska basen
+    if (entry.rangeKm > 0) {
+      if (!BC_EV_RANGE[brand]) BC_EV_RANGE[brand] = {};
+      BC_EV_RANGE[brand][model] = entry.rangeKm;
+    }
     if (!BC_CAR_DB[brand]) BC_CAR_DB[brand] = {};
     if (!BC_CAR_DB[brand][model]) { BC_CAR_DB[brand][model] = entry.kwhPerMil; added++; }
   });
@@ -2728,39 +2737,60 @@ function bcUpdateExtras() {
 }
 
 // ── Laddstopp längs rutten (elläge) ──────────────────────────────
-// Elbilsladdning-backendens ruttplanering: generisk elbil med 40 mil räckvidd
-// (75 % utnyttjas per etapp), bästa station per stopp från Open Charge Map.
+// Elbilsladdning-backendens ruttplanering (75 % av räckvidden utnyttjas per etapp), bästa
+// station per stopp från Open Charge Map. Räckvidden är den valda bilens WLTP-värde ur
+// CarAdvice (2026-12-04); bara när bilen saknar ett värde gäller en generisk elbil med 40 mil.
 var BC_ROUTE_API = 'https://elbilsladdning.onrender.com/api/route-stations';
 var BC_STOPS_RANGE_KM = 400;
-var bcStopsCache = {}; // per rutt i minnet — varje anrop kostar OCM-sökningar
+var BC_STOPS_ETAPP = 0.75;
+var bcStopsCache = {}; // per rutt och räckvidd i minnet — varje anrop kostar OCM-sökningar
+
+/** Den valda elbilens räckvidd: { km, bil } eller null när den inte är känd. */
+function bcValdRackvidd() {
+  var b = document.getElementById('bc-brand'), m = document.getElementById('bc-model');
+  if (!b || !m || !b.value || !m.value) return null;
+  var km = BC_EV_RANGE[b.value] && BC_EV_RANGE[b.value][m.value];
+  if (!(km > 0)) return null;
+  return { km: km, bil: b.value + ' ' + String(m.value).replace(/\s*\(el\)\s*$/i, '') };
+}
 
 function bcFetchChargeStops() {
   var box = document.getElementById('bc-chargeStops');
   var destEl = document.getElementById('bc-dest');
   var milOneWay = parseFloat(document.getElementById('bc-km') ? document.getElementById('bc-km').value : '');
-  // Bara elläge + känd rutt + resa lång nog att ens kunna kräva stopp (hopp = 300 km)
+  var vald = bcValdRackvidd();
+  var rangeKm = vald ? vald.km : BC_STOPS_RANGE_KM;
+  // Bara elläge + känd rutt + resa lång nog att ens kunna kräva stopp. Ett hopp är 75 % av
+  // räckvidden; en kortdistansbil kan alltså behöva stopp redan under 25 mil.
+  var minKm = Math.min(250, Math.round(rangeKm * BC_STOPS_ETAPP));
   if (!bcIsElectric || bcRouteStartLat === null || bcRouteEndLat === null ||
-      !destEl || !destEl.value.trim() || isNaN(milOneWay) || milOneWay * 10 < 250) {
+      !destEl || !destEl.value.trim() || isNaN(milOneWay) || milOneWay * 10 < minKm) {
     if (box) box.style.display = 'none';
     return;
   }
   var key = [bcRouteStartLat.toFixed(2), bcRouteStartLon.toFixed(2),
-             bcRouteEndLat.toFixed(2), bcRouteEndLon.toFixed(2)].join('_');
-  if (bcStopsCache[key]) { bcRenderChargeStops(bcStopsCache[key]); return; }
+             bcRouteEndLat.toFixed(2), bcRouteEndLon.toFixed(2), rangeKm].join('_');
+  if (bcStopsCache[key]) { bcRenderChargeStops(bcStopsCache[key], vald); return; }
   fetch(BC_ROUTE_API + '?startLat=' + bcRouteStartLat + '&startLon=' + bcRouteStartLon +
-        '&endLat=' + bcRouteEndLat + '&endLon=' + bcRouteEndLon + '&rangeKm=' + BC_STOPS_RANGE_KM)
+        '&endLat=' + bcRouteEndLat + '&endLon=' + bcRouteEndLon + '&rangeKm=' + rangeKm)
     .then(function(r) {
       if (!r.ok) throw new Error('no data');
       return r.json();
     })
     .then(function(data) {
       bcStopsCache[key] = data;
-      bcRenderChargeStops(data);
+      bcRenderChargeStops(data, vald);
     })
     .catch(function() { if (box) box.style.display = 'none'; });
 }
 
-function bcRenderChargeStops(data) {
+/** Avståndet i mil med en decimal bara när den behövs: 255 km → "25,5 mil", 400 km → "40 mil". */
+function bcMilText(km) {
+  var mil = Math.round(km) / 10;
+  return (mil % 1 === 0 ? String(mil) : mil.toFixed(1).replace('.', ',')) + ' mil';
+}
+
+function bcRenderChargeStops(data, vald) {
   bcInjectExtrasStyles();
   var results = document.getElementById('bc-results');
   if (!results) return;
@@ -2789,7 +2819,10 @@ function bcRenderChargeStops(data) {
       bcEsc(st.name) + '</strong> · ' + Math.round(st.maxEffKw) + ' kW' +
       (st.chargepricePerKwh ? ' · ' + bcEsc(st.chargepricePerKwh) : '') + '</div>';
   });
-  html += '<div class="bc-stops-note">Beräknat på 40 mil räckvidd · stationer från Open Charge Map · priser ungefärliga — verifiera i operatörens app</div>';
+  var grund = vald
+    ? 'Beräknat på ' + bcEsc(vald.bil) + 's räckvidd, ' + bcMilText(vald.km) + ' (WLTP), med 75 % per etapp'
+    : 'Beräknat på en generisk elbil med ' + bcMilText(BC_STOPS_RANGE_KM) + ' räckvidd';
+  html += '<div class="bc-stops-note">' + grund + ' · stationer från Open Charge Map · priser ungefärliga — verifiera i operatörens app</div>';
   box.innerHTML = html;
   box.style.display = 'block';
   // ⚡-markörer på kartan för varje stopp
