@@ -421,7 +421,7 @@ Bagagevolymerna (cargo-specs-ledet, 150 försök per natt med 30 dagars missminn
 |-----|-----------|
 | Backend | Java 27, Spring Boot 4.2.0 |
 | AI | Groq API (`openai/gpt-oss-120b` rekommendationer, `openai/gpt-oss-20b` chatt/fallback, `qwen/qwen3.8-27b` reserv) |
-| HTML-parsning | Jsoup 1.17 (EV-skraparen) |
+| HTML-parsning | Jsoup 1.24.1 (EV-skraparen) |
 | Databas | PostgreSQL (Render) / H2 in-memory (lokal dev) |
 | ORM | Spring Data JPA / Hibernate |
 | Autentisering | spring-security-crypto (BCrypt), opaka sessionstoken |
