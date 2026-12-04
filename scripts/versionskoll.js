@@ -122,14 +122,14 @@ async function granska(projekt) {
   for (const fil of projekt.filer) {
     let text;
     try { text = await hamta(`https://raw.githubusercontent.com/${projekt.repo}/${projekt.gren}/${fil}`); }
-    catch (e) { fel.push(`${fil}: ${e.message}`); continue; }
+    catch (e) { fel.push(`${projekt.namn} (${projekt.gren}:${fil}): ${e.message}`); continue; }
     const las = fil.endsWith('.json') ? lasPackage(text) : lasPom(text);
     java = java || las.java || las.node;
     for (const b of las.beroenden) {
       try {
         const senast = b.typ === 'npm' ? await senasteNpm(b.a) : await senasteMaven(b.g, b.a);
         if (senast && jamfor(senast, b.v) > 0) rader.push({ fil, namn: b.a, nu: b.v, senast, steg: steg(b.v, senast) });
-      } catch (e) { fel.push(`${b.a}: ${e.message}`); }
+      } catch (e) { fel.push(`${projekt.namn} ${b.a}: ${e.message}`); }
     }
   }
   return { projekt: projekt.namn, java, efter: rader, fel };
