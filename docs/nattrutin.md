@@ -76,6 +76,17 @@ Publik endpoint, ingen nyckel. Den jamfor appens KONFIGURERADE modeller mot Groq
 - **Larma at BADA hallen.** Fler an tre modeller ar inget fel men skriv ut listan. **Farre an tre ar en avvikelse aven om status sager OK** - da har en modell fallit ur kedjan och kapaciteten per minut med den. Kedjan ska vara 120b -> 20b -> qwen3.8; fjarde platsen ar TOM sedan 09-17.
 - **Svarar endpointen inte alls** (timeout, HTTP 000, tomt svar): rapportera som OKANT, aldrig som friskt.
 
+=== 1e. MOBILITY-STATS-JOBBET (jobs['mobility-stats'], den 4:e varje manad) ===
+MATFALLA funnen 12-04: **newInsights ar INTE nettotillvaxt i insights.** Jobbet ERSATTER
+foregaende manads tre "Mobility Sweden manadslaget"-rader (flest registrerade bil/elbil
+totalt, flest registrerad i manaden) i stallet for att lagga till nya - en sokning pa
+expert "Mobility Sweden manadslaget" ger alltid BARA de tre senaste. Natten mot 12-04 gav
+web-insights +6 och mobility-stats newInsights:3, men /api/stats insights steg bara +6 -
+nettot for mobility-stats ar 0. **hogstaInsiktsId stiger anda med HELA newInsights-summan**
+(gamla id:n ateranvands inte), sa en diff dar id-okningen ar storre an insights-okningen ar
+INTE ett tapp sa lange kontrollrakningen (3) gar ihop. Stam av mobility-stats mot en sokning
+pa expertnamnet, aldrig mot insights-deltat.
+
 === 2. RADERNA ===
 curl -s -H "X-Admin-Key: $ADMIN_KEY" "https://caradvice.onrender.com/api/admin/insights?limit=50"
 Varje rad: id, expert, carMake, carModel, category, insight, rating. Tabellen saknar tidsstampel - id vaxer monotont, sa nattens rader ar de med hogst id och antalet framgar av newInsights.
