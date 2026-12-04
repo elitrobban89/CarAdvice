@@ -4,7 +4,7 @@ name: Morgonfix auto-merge
 # väntade på en människa - i drift nådde ingenting fram förrän någon klickade merge. Nu mergas
 # den här när "Build & Test" gått grönt på exakt den commit som ligger överst i PR:en.
 #
-# Workflow_run körs alltid från master-versionen av den här filen, så en ändring på grenen kan
+# Workflow_run körs alltid från main-versionen av den här filen, så en ändring på grenen kan
 # inte ändra reglerna för sin egen merge. Vakten nedan stoppar ändå en PR som rör workflows,
 # Claude-inställningar, byggfilerna eller rutinens egna regler - de ska granskas av en människa.
 # Efter merge väntar den på deployen och gör en revert-commit om tjänsten inte kommer upp.
@@ -34,7 +34,7 @@ jobs:
       - name: Hitta PR:en
         id: pr
         run: |
-          nr=$(gh pr list -R "$REPO" --head auto/morgonfix --base master --state open --json number -q '.[0].number')
+          nr=$(gh pr list -R "$REPO" --head auto/morgonfix --base main --state open --json number -q '.[0].number')
           if [ -z "$nr" ]; then echo "Ingen öppen morgonfix-PR"; exit 0; fi
           echo "nr=$nr" >> "$GITHUB_OUTPUT"
 
@@ -117,5 +117,5 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git revert --no-edit -m 1 "$MERGE"
           git commit --amend -q -m "Revert morgonfix $(echo $MERGE | cut -c1-7): deployen höll inte" -m "Automatisk revert från morgonfix-automerge.yml - tjänsten kom inte upp eller /api/health var inte OK efter merge. Nattrutinen ser reverten nästa natt och ska läsa Render-loggen i stället för att laga om samma sak."
-          git push origin HEAD:master
+          git push origin HEAD:main
           echo "::warning::Morgonfixen revertad - se commit $(git rev-parse --short HEAD)"

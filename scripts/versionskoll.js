@@ -16,17 +16,17 @@
 // register-värd gick att nå, för då säger rapporten ingenting.
 
 const PROJEKT = [
-  { namn: 'CarAdvice', repo: 'elitrobban89/CarAdvice', gren: 'master', filer: ['pom.xml'] },
-  { namn: 'MiniPrisTåget', repo: 'elitrobban89/Tag', gren: 'master', filer: ['backend/pom.xml'] },
+  { namn: 'CarAdvice', repo: 'elitrobban89/CarAdvice', gren: 'main', filer: ['pom.xml'] },
+  { namn: 'MiniPrisTåget', repo: 'elitrobban89/Tag', gren: 'main', filer: ['backend/pom.xml'] },
   { namn: 'Elbilsladdning', repo: 'elitrobban89/Elbilsladdning', gren: 'main', filer: ['backend/pom.xml'] },
   { namn: 'VäderKläder', repo: 'elitrobban89/VaderKlader', gren: 'main', filer: ['pom.xml'] },
   { namn: 'BiltUthyrning', repo: 'elitrobban89/BiltUthyrning', gren: 'main', filer: ['pom.xml'] },
-  { namn: 'Bankomat 2.0', repo: 'elitrobban89/Bankomat2.0', gren: 'master', filer: ['pom.xml', 'web/pom.xml'] },
+  { namn: 'Bankomat 2.0', repo: 'elitrobban89/Bankomat2.0', gren: 'main', filer: ['pom.xml', 'web/pom.xml'] },
   { namn: 'Bränslekostnad', repo: 'elitrobban89/BensinKostnad', gren: 'main', filer: ['package.json'] },
   { namn: 'Java-labbar', repo: 'elitrobban89/Java-labbar', gren: 'main', filer: ['pom.xml'] },
   { namn: 'Fångdjupet web', repo: 'elitrobban89/fangdjupet-web', gren: 'main', filer: ['pom.xml'] },
   { namn: 'Fångdjupet (grupp 8)', repo: 'ithsjava26/grupp8-fangdjupet', gren: 'main', filer: ['pom.xml'] },
-  { namn: 'Bibliotekshanteraren', repo: 'elitrobban89/Laboration-1-Bibliotekshanteraren', gren: 'master', filer: ['pom.xml'] },
+  { namn: 'Bibliotekshanteraren', repo: 'elitrobban89/Laboration-1-Bibliotekshanteraren', gren: 'main', filer: ['pom.xml'] },
   { namn: 'Budgethanteraren', repo: 'elitrobban89/Laboration-2-Budgethanteraren', gren: 'main', filer: ['pom.xml'] },
 ];
 

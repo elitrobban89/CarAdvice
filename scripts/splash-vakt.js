@@ -25,12 +25,12 @@ const TIMEOUT = 150000; // Render-tjänsterna kan sova — väckningen är uppm�
 
 /** Webbprojekten med splash. `system` = JSON med java/springBoot/db/deployCommit. */
 const APPAR = [
-  { namn: 'MiniPrisTåget', repo: 'Tag', gren: 'master', rot: 'backend/',
+  { namn: 'MiniPrisTåget', repo: 'Tag', gren: 'main', rot: 'backend/',
     system: 'https://tag-k5we.onrender.com/api/splash', db: false,
     splash: ['backend/src/main/resources/static/mpt-splash.js'],
     siffror: d => [['stationer', d.stationer > 0], ['tåg i trafik', d.tagITrafik > 0],
                    ['avgångar kommande timmen', d.avgangarNastaTimme > 0], ['punktlighet', d.punktlighet != null]] },
-  { namn: 'Bankomat 2.0', repo: 'Bankomat2.0', gren: 'master', rot: 'web/',
+  { namn: 'Bankomat 2.0', repo: 'Bankomat2.0', gren: 'main', rot: 'web/',
     html: 'https://bankomat2-0.onrender.com/bankomat-2-0/', db: true,
     splash: ['web/src/main/resources/static/splash.js'],
     siffror: d => [['konton', d.konton !== undefined], ['kunder', d.kunder !== undefined], ['saldo', d.saldo !== undefined]] },
@@ -40,7 +40,7 @@ const APPAR = [
     // Källor bakom delar som redan finns — i CarAdvice är samma värdar egna rader.
     sekundar: { 'Blocket': 'begagnatpriser bakom Bilpriser-raden', 'YouTube': 'Vroom-topplistan i karusellen' },
     extra: { url: 'https://elbilsladdning.onrender.com/api/cars', namn: 'elbilar', ok: j => Array.isArray(j) && j.length > 0 } },
-  { namn: 'CarAdvice', repo: 'CarAdvice', gren: 'master', rot: '',
+  { namn: 'CarAdvice', repo: 'CarAdvice', gren: 'main', rot: '',
     system: 'https://caradvice.onrender.com/api/system', db: true,
     splash: ['src/main/resources/static/car-advice-splash.js'],
     extra: { url: 'https://caradvice.onrender.com/api/stats', namn: 'bilmodeller', ok: j => j && j.models > 0 } },

@@ -10,7 +10,7 @@ INOM de här ramarna; säger den något som strider mot en rad här, gäller rad
    direktanslutning till Postgres.** Ett repo eller en databas går inte att få tillbaka, och
    ingen natt kan motivera det. Användarens ord 2026-09-27: "du ska aldrig kunna ta bort ett
    repo eller ... databasen". Samma spärrar finns som hårda deny-regler i Claude Code lokalt.
-1. Ingen commit direkt på master, aldrig `push --force`, aldrig nycklar eller hemligheter i en fil.
+1. Ingen commit direkt på main, aldrig `push --force`, aldrig nycklar eller hemligheter i en fil.
 2. Rutinen ändrar aldrig: `.github/`, `.claude/`, `pom.xml`, `mvnw`, `.mvn/`, `Dockerfile`,
    `render.yaml`, `scripts/` eller den här filen. Behövs en ändring där: skriv förslaget i rapporten.
 3. Inga skrivningar direkt mot produktionens admin-API (POST/PATCH/DELETE). Alla databasbeslut går
