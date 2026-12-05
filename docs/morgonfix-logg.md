@@ -1,5 +1,136 @@
 # Morgonfix-logg
 
+## 2026-12-05
+
+**DOM: KOLLA** - en öppen fråga: natten släppte en ny kommande-rad om "BMW
+iX5" (2425) automatiskt, men insikten beskriver en kinesisk förlängd
+version och den enda iX5-modellen (Hydrogen) ligger redan parkerad som
+INGA_ANNONSER (1622) - se nedan. Inget annat larmar.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-05 00:30:08 (inom väntat
+vintertidsfönster 00:15-00:50), status OK, databasen OK, deployad commit
+**8cb7795** matchar origin/main exakt. uptimeSeconds 34219 (~9,5 h) -
+ingen omstart under natten.
+
+**Nattens körning:** ev-specs **uppdaterade 13, nya 2** (kollisioner 173,
+varav pris 5, räckvidd 9, batteri 3, dc 5, ac 0) - inom väntat 0-25.
+cargo-specs gav **0 nya bilnamn, 0 av 0 bagagevolymer (0 omprövningar),
+0 av 0 generationsår** - båda arbetslistorna slut (KB=KG=0), stillestånd
+alltså väntat enligt 3f/3a, inte en avvikelse. web-insights gav **9 nya
+rader**: Vi Bilägare 2 av 8 lästa, CarUp 7 av 12 lästa, övriga tysta
+(normalt).
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensen
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** cargo total 1879→**1881** (+2, matchar evSpecs 671→673),
+utanVolym 815 (still, listan slut). **medVolym 1064→1066 (+2) /
+bagageMissar 860 (still)** - enligt 3f: medVolym UPPÅT är bra oavsett
+bagageMissar. evPowers 562→564 (+2, följer evSpecs). Kö **69 rader / 37
+bilar, OFÖRÄNDRAD** mot baslinjen - inga nya körader i natt (BMW iX5
+2425 kom och gick ur kön samma natt, se nedan). Kontrollräkning:
+1881+673+960=**3514**=variants (3514, /api/stats) - går ihop. models
+2366→**2368** (+2), apiCars 2153→**2155** (+2). hogstaInsiktsId
+**2423→2432** (+9, matchar web-insights exakt).
+
+**Generationsåren:** total 291 (still), missar 19 (still), 310 stämmer.
+missar: 16 vakten-avstod / 3 ej-hittad, forsöktDag 2026-11-20 (omprövat
+sedan 09-20) - friskt mönster, stillestånd väntat.
+
+**vPIC-vakten:** kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, **AVVIKER 0** - exakt referensen.
+
+**Drivmedelsräknaren:** total 527→**529** (+2, matchar cargo), el
+440→**442** (+2), ice 87 / manuella 16 oförändrade - inga flippar bland
+de elva el- eller de fem ice-raderna.
+
+**Kategorivakten:** totalt 1, iBufferten 1 (uptime 9,5 h). Enda utslaget:
+**Volvo V70** (web-insights [veteran], "samlarobjekt (på auktion)") -
+kategori+drivmedel korrekt strukna, se nattens rad 2426 nedan. Vakten
+gjorde sitt jobb, inget hål.
+
+**Nattens nya rader (2424-2432):**
+- 2424 (Vi Bilägare, Volvo XC60 laddhybrid/suv): tunn ägandekostnads-
+  jämförelse mot småbilar - relevant men vag, inget fel.
+- **2425 (Vi Bilägare, BMW iX5, elbil/suv) - ÖPPEN FRÅGA.** Texten gäller
+  en kinesisk förlängd version (vikt ur "kinesisk myndighetsdatabas").
+  `UpcomingAutoReleaseService` släppte raden kl 00:30:14 ("13 annonser
+  och raden säger inget om framtiden"), bara 11 minuter efter att
+  extravakten [Vi Bilägare/kommande] hade parkerat den i kön 00:19:40 -
+  extravaktens parkering är ingen låst `beslut`-rad, så autosläppet läste
+  den inte (precis mönstret i avsnitt 3b, "AUTOSLÄPPET KAN ÄTA EN TVILLING
+  BAKVÄGEN"). Den enda iX5-modellen i kön, BMW iX5 **Hydrogen** (1622),
+  ligger fortfarande parkerad som INGA_ANNONSER - en vätgasbil som inte
+  säljs i Sverige. 13 Blocket-annonser på "BMW iX5" är därför misstänkt:
+  troligen en namnkrock (BMW X5/iX), inte bevis på att bilen går att
+  köpa här. Ingen källa stark nog för en motsatt `parkera`-rad i natt
+  (tveksamt fall ska enligt användarens linje hellre släppas än
+  parkeras) - skrivs som fynd, ingen atgärd i atgarder.json.
+- 2426 (CarUp, Volvo V70 2001, auktion 203 000 kr): veteranvakten
+  nollade kategori+drivmedel korrekt (se Kategorivakten ovan).
+- 2427-2431 (CarUp, batterikapacitet + återkallelse/haveri + kostnad för
+  batteribyte på fem laddhybrider: Volvo XC60 Recharge 2427, Audi Q5 TFSI
+  e 2428 14,4 kWh, BMW X3 30e 2429 12 kWh, Mercedes GLC 350e 2430
+  "6,4-13,5 kWh", Toyota RAV4 PHEV 2431 14,5 kWh): relevanta
+  återkallelse-/kostnadsfakta. **Matfälla kollad (avsnitt 6, 11-06):**
+  /api/ev-spec visar GLC 350e med 31,2 kWh (nuvarande generation) - raden
+  2430 beskriver troligen en äldre/mindre generation (6,4-13,5 kWh), inte
+  ett fel i sig, men siffran går inte att belägga mot ev_spec i dagens
+  data. Audi Q5/BMW X3/Toyota RAV4 saknas i ev_spec under dessa namn
+  (tomt svar `{}`) - ingen jämförelse möjlig, inte en motsägelse.
+- 2432 (CarUp, Volvo V70 2010, familjebil): ARN-ärende om generator-fel -
+  relevant kändfel-rad, kategori familjebil korrekt för en V70.
+
+Inga specialutgåvor, inga kategorifel i övrigt, **0 rader om
+värdeminskning/restvärde/tillförlitlighet/livslängd/skrotålder** i natt
+(normalt). Kategorierna (familjebil 343→**344** [+1, 2432], suv
+865→**872** [+7, 2424/2425/2427-2431], tom 216→**217** [+1, 2426],
+smaabil/elbil/laddhybrid oförändrade) summerar exakt till **1940** =
+insights - går ihop.
+
+**Tre regler (skatter/renoveringsobjekt/avvecklade modeller):** inget
+underlag i natt för någon av de tre - inga sådana rader bland nattens
+nio.
+
+**Kommandevakten:** annonskollen 0 LARM / 10 GRANSKA / 0 ANNAN_DRIVLINA /
+27 INGA_ANNONSER på 69 rader/37 bilar - samma fördelning som
+eftermiddagens körning 12-04, inga nya köbeslut (kön oförändrad bortsett
+från BMW iX5-händelsen ovan, som redan lämnat kön innan annonskollen
+kördes). Inga kobeslut i atgarder.json i natt.
+
+**Marknadsregeln:** inga nya märken/modeller i natt att verifiera mot
+Blocket eller andra källor.
+
+**Splashvakten:** `node scripts/splash-vakt.js` exitkod 0, "Dom:
+splasharna stämmer." Alla sex appar OK (Java 27.0.1.1, Spring Boot 4.2.0,
+PostgreSQL 18.4 i tre, Node 26.14.0/Express 5.3.0 i Bränslekostnad).
+INFO-raderna hos Elbilsladdning (Blocket/Elbilsvaruhuset/API
+Ninjas/Pressflöden/Chargeprice/NOBIL/YouTube nämns inte i splashen) är
+kända sedan tidigare, inga nya.
+
+**Manadssiffrorna (dag 05, avsnitt 16):** `/api/vroom-top-cars` visar
+redan "november 2026" (5 bilar), och videon I6hfOqnkhwA (publicerad
+2026-12-03) är markerad `forsaljning:true` i Elbilsladdning tillsammans
+med oktobervideon (2 forsäljningsvideor totalt) - redan rättat av
+eftermiddagens körning 12-04, inget att göra i natt.
+
+**Morgonfixen (datafiler):** Ingen kodfix behövdes/kvalificerade enligt
+9c (BMW iX5-frågan ovan är en öppen bedömningsfråga, inte en namngiven
+vaktlucka eller bugg). `auto/morgonfix` skapad från origin/main (ingen
+gren låg kvar - förra PR:en, #101, är redan mergad och borttagen). Körde
+`node scripts/mat-baslinje.js docs/baslinje.json` -
+`kontrollrakning GAR IHOP 3514/3514`. **Laddtips.json:** lade till EN ny
+`laddtips`-rad (🔌 Volvo XC60 T8 Long Range, 2,6x batteri + 11 kW AC i
+stället för 6,4 kW, källa Teknikens Värld, insikter [2395, 2396] - redan
+sakligt avgjorda 12-02 som den nya långräckviddsgenerationen, se
+docs/nattrutin.md avsnitt 6). `mvn -q test -Dtest=LaddtipsServiceTest` →
+14 tester, 0 fel (grönt; WARN-raderna i utskriften kommer från testets
+egna syntetiska ogiltiga fixtures). Inga laddpriser (inte måndag). Inga
+köbeslut (kön oförändrad, BMW iX5-frågan saknar tillräcklig källa för en
+motsatt parkera-rad i natt, se ovan).
+
+---
+
 ## 2026-12-04 (eftermiddagsuppföljning, 14:37 UTC)
 
 **DOM: GRONT** - en andra granskning samma dag, efter att användaren själv
