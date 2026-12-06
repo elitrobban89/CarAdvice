@@ -1,5 +1,117 @@
 # Morgonfix-logg
 
+## 2026-12-06
+
+**DOM: GRONT** - allt mätt stämmer mot baslinjen eller mot ett dokumenterat
+väntat utfall, inget larmar, ingen öppen fråga kräver ett beslut i natt.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-06 00:26:28 (inom väntat
+fönster vintertid 00:15-00:50), status OK, databasen OK, deployad commit
+**677a3db** matchar origin/main exakt. uptimeSeconds 85312 (~23,7 h) -
+ingen omstart under natten.
+
+**Nattens körning:** ev-specs **uppdaterade 7, nya 0** (kollisioner 173,
+varav pris 2, räckvidd 6, batteri 1, dc 2, ac 0) - inom väntat 0-25.
+cargo-specs gav **0 nya bilnamn, 0 av 1 bagagevolymer (1 omprövning),
+0 av 0 generationsår** - KB=1, O=1 omprövning ≈ KB, fronten i det
+närmaste helt avbetad (/api/admin/cargo-specs/missar: 860 rader, max
+provadDag 2026-12-05 (UTC-datum för nattens körning), 1 rad med det
+datumet - matchar O=1, ingen ny miss utan spår). web-insights gav **3 nya
+rader**: CarUp 3 av 12 lästa, övriga tysta (normalt för en söndagsnatt).
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensen
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** cargo total 1881 (still, väntat - 0 nya bilnamn),
+utanVolym 815 (still). **medVolym 1066 (still) / bagageMissar 860
+(still)** - enligt 3f med omprövningsundantaget (O≈KB=1): still+oförändrat
+är OK, inte avvikelse. evPowers 564 (still, följer evSpecs 673 som också
+stod still). Kö **69 rader / 37 bilar, OFÖRÄNDRAD** mot baslinjen - inga
+nya körader i natt. Kontrollräkning: 1881+673+960=**3514**=variants
+(3514) - går ihop. models 2368 (still), apiCars 2155 (still, väntat).
+hogstaInsiktsId **2432→2435** (+3, matchar web-insights exakt).
+
+**Generationsåren:** total 291 (still), missar 19 (still), 310 stämmer
+(16 vakten-avstod / 3 ej-hittad). Stillestånd väntat - fönstret stängt
+sedan 09-20, nästa omprövning 30 dagar efter det.
+
+**vPIC-vakten:** kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, **AVVIKER 0** - exakt referensen.
+
+**Drivmedelsräknaren:** 529/442/87/16, identiskt med baslinjen. De elva
+el-raderna och de fem handsatta ice-raderna oförändrade, ingen flip.
+
+**Kategorivakten:** totalt 0, iBufferten 0 (uptime 23,7 h) - inga utslag
+sedan senaste omstarten.
+
+**Nattens nya rader (2433-2435, 3 st, alla CarUp):**
+- 2433 (Mercedes S 500, år 2000, såld begagnad för 69 900 kr ≈ 7 % av
+  nypris): värdeminskningsfakta om bilens eget pris - behöver ingen
+  marknadsangivelse (gäller bilens egna mätvärden). Tom kategori rimlig
+  (sedan, ingen familjebil/suv/småbil-match). Inte veteran (26 år, under
+  30-årsgränsen).
+- 2434 (samma bil, teknisk historik: 5,0 l V8 utan turbo, 306 hk/460 Nm,
+  cylinderavstängning): saklig teknikhistoria, tom kategori rimlig.
+- 2435 (Volkswagen ID.4, suv/elbil, defekt battericell i en begagnad
+  2022-bil, reparation ≈85 000 kr ≈60 % av inköpspris): kostnadsfakta om
+  en känd EV-batterrisk, samma mönster som natten mot 12-05:s
+  återkallelse-/batteribytesrader (2427-2431) - relevant, inte anekdot.
+  Siffran (85 000 kr) går inte att belägga mot ev_spec (ingen
+  reparationskostnad där) - skrivs inte som laddtips i natt (se nedan).
+
+**1 rad om värdeminskning/restvärde i natt** (2433, S 500:s andrahandsvärde)
+- normalt, ingen marknadsangivelse krävs (bilens eget pris).
+
+**Tre regler (skatter/renoveringsobjekt/avvecklade modeller):** inget
+underlag i natt för någon av de tre bland nattens tre rader.
+
+**Kommandevakten:** 69 rader / 37 bilar (oförändrat mot baslinjen).
+Ad-check: **0 LARM, 10 GRANSKA, 0 ANNAN_DRIVLINA, 27 INGA_ANNONSER** -
+exakt samma fördelning som senaste körningen 12-05, inga nya olåsta
+körader. Inga kobeslut i atgarder.json i natt (`/dolda` gav 0 - inga
+raderingskandidater).
+
+**Marknadsregeln:** inga nya märken eller modeller i natt att verifiera
+mot Blocket eller andra källor (VW och Mercedes, etablerade på
+marknaden).
+
+**Splashvakten:** `node scripts/splash-vakt.js` exitkod 0, "Dom:
+splasharna stämmer." Alla sex appar OK (Java 27.0.1.1, Spring Boot 4.2.0,
+PostgreSQL 18.4 i tre, Node 26.14.0/Express 5.3.0 i Bränslekostnad).
+Samma kända INFO-rader hos Elbilsladdning som tidigare, inga nya.
+
+**Manadssiffrorna (dag 06, avsnitt 16):** `/api/vroom-top-cars` visar
+redan "november 2026" (5 bilar), video I6hfOqnkhwA (publicerad 2026-12-03)
+markerad `forsaljning:true` tillsammans med oktobervideon (2
+försäljningsvideor totalt) - redan rättat sedan 12-03/12-04, inget att
+göra i natt.
+
+**Laddtips i natt: 0.** `ev-fact-candidates` (6 kandidater, topp:
+2396/2395 redan skrivna 12-05, 2389 redan skriven 12-03, 2382 redan
+skriven 11-29 - alla dubbletter). 2435 (ID.4 batterikostnad) har en
+reparationssiffra som inte går att belägga mot ev_spec (ingen sådan
+kostnadsspec där) - skrivs inte. 2410 (Tesla Model Y) saknar en konkret
+siffra att belägga. Ingen kandidat klarade kraven i natt.
+
+**Köbeslut i natt:** 0 (kön oförändrad, inga nya olåsta rader).
+
+**Morgonfixen:** DOM GRONT, ingen kodfix behövdes. `auto/morgonfix`
+skapad från origin/main (ingen gren låg kvar - förra PR:en, #102, är
+redan mergad och borttagen). Körde `node scripts/mat-baslinje.js
+docs/baslinje.json` - `kontrollrakning GAR IHOP 3514/3514`. Inga
+laddpriser (inte måndag). Inga nya laddtips (se ovan). Inga köbeslut.
+
+**Baslinjen:** ny baslinje skriven. Mätt commit 677a3db, hogstaInsiktsId
+2435. Kategorier: suv 872→**873** (+1, 2435), tom 217→**219** (+2,
+2433/2434), familjebil/smaabil/elbil/laddhybrid oförändrade. Summa
+344+873+219+309+185+13=**1943**=insights - går ihop.
+
+Drift: 677a3db = origin/main, inga reverts i de senaste commits, ingen
+öppen morgonfix-PR att flytta (grenen fanns inte innan den här
+körningen).
+
+---
+
 ## 2026-12-05
 
 **DOM: KOLLA** - en öppen fråga: natten släppte en ny kommande-rad om "BMW
