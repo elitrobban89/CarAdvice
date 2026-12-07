@@ -140,6 +140,10 @@ kunde inte kontrolleras i natt, reserven (~5,10 kr/kWh) står kvar.
 "Höglast, ordinarie pris vid högst efterfrågan, kl 07-11 & 16-20: Från
 5,10 kr/kWh" (natt 3,40, låglast 4,68). Oförändrat, `kontrollerad` satt
 till 2026-12-07.
+**BMW iX5 (2425), öppna frågan från 12-05:** avgjord av användaren -
+SLÄPP. `slapp 2425` i atgarder.json (raden är redan ute ur kön, så
+utfallet blir "låg inte i kön", men beslutet är nu låst). Ta inte upp
+den igen.
 
 Drift: dc70629 = origin/main, inga reverts i de senaste commits, ingen
 öppen morgonfix-PR att flytta (grenen fanns inte innan den här körningen).

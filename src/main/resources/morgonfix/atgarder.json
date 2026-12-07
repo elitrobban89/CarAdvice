@@ -2,6 +2,7 @@
   "_om": "Nattrutinens köbeslut. Appen utför varje rad EN gång vid uppstart (MorgonfixAtgarder). Typer: slapp, parkera, dolj, radera. Högst 12 nya slapp/parkera/dolj och högst 20 radera per fil. Skriv över listan varje natt - utförda rader minns appen själv.",
   "atgarder": [
     {"datum": "2026-12-07", "typ": "parkera", "id": 2436, "skal": "GRANSKA: Nästa generations Hyundai Santa Fe (M3, omdesignad kaross, spionbilder) - ej officiellt visad eller beställningsbar i Sverige. Sibling 1368 redan parkerad (EREV, lansering H1 2027, oklart om Sverige)."},
-    {"datum": "2026-12-07", "typ": "parkera", "id": 2437, "skal": "GRANSKA: Samma kommande Santa Fe-generation som 2436 (M3, Pleos Connect via spionbilder) - ej officiellt visad eller beställningsbar."}
+    {"datum": "2026-12-07", "typ": "parkera", "id": 2437, "skal": "GRANSKA: Samma kommande Santa Fe-generation som 2436 (M3, Pleos Connect via spionbilder) - ej officiellt visad eller beställningsbar."},
+    {"datum": "2026-12-07", "typ": "slapp", "id": 2425, "skal": "Användarens beslut: BMW iX5 släpps. Säljs i Sverige (ev_spec 1 215 000 kr, Blocket-annonser, jfr slapp 1788 i oktober). Den kinesiska förlängda versionen gör inte raden till en kommande modell. Stänger öppna frågan från 12-05."}
   ]
 }
