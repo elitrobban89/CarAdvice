@@ -1,6 +1,7 @@
 {
   "_om": "Nattrutinens köbeslut. Appen utför varje rad EN gång vid uppstart (MorgonfixAtgarder). Typer: slapp, parkera, dolj, radera. Högst 12 nya slapp/parkera/dolj och högst 20 radera per fil. Skriv över listan varje natt - utförda rader minns appen själv.",
   "atgarder": [
-    {"datum": "2026-12-03", "typ": "parkera", "id": 2408, "skal": "INGA_ANNONSER: Lucid Gravity Grand Touring (CarUp, räckviddsrekord) - Lucid säljs i Europa bara i Tyskland, Nederländerna, Schweiz och Norge, inte i Sverige ännu. Föreslogs av nattrutinen 12-03 men committades inte (JDK 27 saknades i molnet)."}
+    {"datum": "2026-12-07", "typ": "parkera", "id": 2436, "skal": "GRANSKA: Nästa generations Hyundai Santa Fe (M3, omdesignad kaross, spionbilder) - ej officiellt visad eller beställningsbar i Sverige. Sibling 1368 redan parkerad (EREV, lansering H1 2027, oklart om Sverige)."},
+    {"datum": "2026-12-07", "typ": "parkera", "id": 2437, "skal": "GRANSKA: Samma kommande Santa Fe-generation som 2436 (M3, Pleos Connect via spionbilder) - ej officiellt visad eller beställningsbar."}
   ]
 }

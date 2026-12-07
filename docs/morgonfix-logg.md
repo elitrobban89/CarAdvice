@@ -1,5 +1,147 @@
 # Morgonfix-logg
 
+## 2026-12-07
+
+**DOM: KOLLA** - inget är trasigt eller har fallit, men natten lade två
+olåsta köer-rader (nästa generations Hyundai Santa Fe) som krävde ett
+parkera-beslut, och ett verkligt laddpris (Lidl) hade ändrats sedan 11-30.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-07 00:26:32 (inom väntat
+fönster vintertid 00:15-00:50), status OK, databasen OK, deployad commit
+**dc70629** matchar origin/main exakt. uptimeSeconds 85514 (~23,75 h) -
+ingen omstart under natten.
+
+**Nattens körning:** newInsights 4. perSource: Teknikens Värld 0/0, Vi
+Bilägare 0 av 1 läst, M Sverige 0/0, M3 2 av 1 läst, Auto Motor & Sport
+0/0, CarUp 2 av 12 lästa, Folksam 0. ev-specs **uppdaterade 7, nya 0**
+(kollisioner 173, varav pris 2, räckvidd 6, batteri 1, dc 2, ac 0) - inom
+väntat 0-25. cargo-specs gav **0 nya bilnamn, 0 av 1 bagagevolymer
+(1 omprövning), 0 av 0 generationsår** - KB=1, O=1 ≈ KB, fronten avbetad
+enligt omprövningsundantaget (3f) - still+oförändrat är OK, inte avvikelse.
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensen
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** cargo total 1881 (still, väntat), utanVolym 815 (still),
+**medVolym 1066 (still) / bagageMissar 860 (still)** - OK enligt 3f.
+evPowers 564 (still, följer evSpecs 673 som också stod still). Kö
+**69→71 rader / 37 bilar** (+2 rader, 0 nya bilar - Santa Fe fanns redan).
+Kontrollräkning: 1881+673+960=**3514**=variants (3514) - går ihop. models
+2368 (still), apiCars 2155 (ej omkontrollerad, ingen anledning att
+förvänta rörelse). hogstaInsiktsId **2435→2439** (+4, matchar nattens
+newInsights).
+
+**Generationsåren:** total 291 (still), missar 19 (still), 310 stämmer
+(16 vakten-avstod / 3 ej-hittad). Stillestånd väntat - fönstret stängt
+sedan 09-20.
+
+**vPIC-vakten:** kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, **AVVIKER 0** - exakt referensen.
+
+**Drivmedelsräknaren:** total 529, el 442, ice 87, manuella 16 -
+oförändrat mot gårdagen. De elva el-raderna och de fem handsatta
+ice-raderna är alla fortfarande rätt sida - inga flippar.
+
+**Kategorivakten:** totalt 2, iBufferten 2 (uptime 23,75 h) - vakten gjorde
+sitt jobb på nattens två veteranrader (Saab 96 V4 2438, Renault 5 2439),
+inga nya hål.
+
+**Nattens nya rader (2436-2439):**
+- **2438** (CarUp, Saab 96 V4, fabriksny 1979, 42 år i lada, auktion) och
+  **2439** (CarUp, Renault 5, fabriksny 1982, 44 år i lada, auktion) -
+  äkta veteranbilar, veteranvakten tömde kategori+drivmedel korrekt. OK.
+- **2436** (M3, Hyundai Santa Fe: omdesignad kaross, liknar Tucson) och
+  **2437** (M3, Hyundai Santa Fe: Pleos Connect via spionbilder) -
+  beskriver uttryckligen NÄSTA generation, inte den nu sålda Santa Fe -
+  se Kommandevakten nedan. Kategori suv korrekt satt av vakten, ingen
+  kategorifel.
+
+**Övriga rader i fönstret:** inga nya fynd - resten av 50-radersfönstret
+är sedan tidigare avgjort (XC60 T8 long range, Golf GTE facelift, ID.
+Polo-versioner, M140i tom kategori, V70 50 815 mil m.fl.), ingen
+regression.
+
+**Tre regler (skatter/renoveringsobjekt/avvecklade modeller):** inget
+underlag i natt bland nattens fyra rader för någon av de tre.
+
+**Värdeminskning:** 0 rader i natt om värdeminskning/restvärde/
+tillförlitlighet/livslängd/skrotålder.
+
+**Kommandevakten:** Kö 71 rader/37 bilar (+2 mot gårdagen).
+Annonskollen: **0 LARM, 10 GRANSKA, 0 ANNAN_DRIVLINA, 27 INGA_ANNONSER**
+på 71 rader/37 bilar - alla gamla kluster ligger redan låsta
+(`raderBeslutade`) sedan tidigare beslut. Enda olåsta/nya posten:
+**Hyundai Santa Fe (2436, 2437)**, GRANSKA, sibling 1368 redan parkerad
+(EREV, lansering H1 2027, oklart om Sverige). **Beslut i natt: PARKERA
+2436 och 2437** (se atgarder.json) - texterna beskriver uttryckligen en
+kommande generation (spionbilder, ej officiellt visad), samma mönster
+som Tucson gen 5.
+
+**Marknadsregeln:** inga nya märken eller modeller i natt att verifiera.
+
+**Splashvakten:** `node scripts/splash-vakt.js` exitkod 0. Alla sex appar
+OK (Java 27.0.1.1, Spring Boot 4.2.0, PostgreSQL 18.4 i tre, Node
+26.14.0/Express 5.3.0 i Bränslekostnad). Inga nya INFO-rader.
+
+**Månadssiffrorna (dag 07):** `/api/vroom-top-cars` visar redan
+"november 2026" (5 bilar), video I6hfOqnkhwA (2026-12-03) markerad
+`forsaljning:true` - redan rättat sedan 12-03/12-04, inget att göra i natt.
+
+**Färskheten (måndag):** Karusellen: nyaste laddtips 2026-12-05 (2 dagar),
+nyaste `utvald:false`-video 2026-12-06 - båda inom 7 dagar. Nyheterna:
+`vroom-news` nyaste 2026-12-01 (6 dagar), `carla-index` "november 2026"
+(2026-12-02) - båda OK. Bil-listan: 579 rena elbilar i CarAdvice, **0
+saknas** i Elbilsladdnings 624 bilar.
+
+**CI på main (måndag):** 8 repon gröna, 4 utan synligt CI (inget rött).
+CarAdvice #786, MiniPrisTåget #62, Elbilsladdning #135, VäderKläder #43,
+BiltUthyrning #28, Bankomat 2.0 #47, Bränslekostnad #72 - alla success.
+`ithsjava26/grupp8-fangdjupet` (gruppens repo) success 2026-11-05.
+
+**Morgonfixen:** `auto/morgonfix` skapad från origin/main (ingen gren låg
+kvar - förra PR:en, #103, är redan mergad och borttagen). Ingen kodfix
+kvalificerade enligt 9c - inget namngivet vakthål eller bugg denna natt.
+
+**Köbeslut (2 parkera):** skrev `atgarder.json` med BARA nattens beslut:
+`{"typ":"parkera","id":2436,...}` och `{"typ":"parkera","id":2437,...}`
+(ersätter gårdagens kvarvarande 2026-12-03-rad om 2408, som redan är
+utförd sedan 12-03 - se `/api/admin/morgonfix-atgarder`, nyckel
+`2026-12-03|parkera|2408`, utfall "parkerad"). `mvn -q test
+-Dtest=MorgonfixAtgarderTest` → grönt (WARN-raderna i utskriften kommer
+från testets egna syntetiska ogiltiga fixtures).
+
+**Laddpriser (måndag):** 4 kontrollerade mot nätverkens egna prissidor
+(ionity 6,09 kr/kWh oförändrat, allego 6,30 kr/kWh oförändrat, circle
+k/circlek 6,69 kr/kWh oförändrat, lidl **4,40→5,80 kr/kWh**, +31,8 %,
+källa lidl.se/c/ladda-hos-lidl/s10018428 "DC - 5,8 SEK per kWh" under
+"Via smartphone"). Mer nås inte (se se.mer.eco/laddstationer/priser/ gav
+HTTP 403 i molnet) - reserven (~5,10 kr/kWh) står kvar, under "Vantar på
+dig" nedan.
+
+**Laddtips:** inga nya kandidater i natt - `ev-fact-candidates` gav bara
+tidigare skrivna/redan avgjorda rader (2396/2395, 2389) plus två som
+saknar belägg (2435 ID.4-batterikostnad, 2410 Tesla Model Y utan
+konkret siffra). Inget nytt tips skrivet.
+
+**Bygg- och provresultat:** `mvn -q -DskipTests package` → grönt.
+`mvn -q test` (hela sviten) → grönt, exitkod 0 (WARN/ERROR-raderna i
+utskriften är testens egna syntetiska fixtures för ogiltig indata, inte
+fel i min ändring).
+
+**Baslinjen:** ny baslinje skriven. Mätt commit dc70629, hogstaInsiktsId
+2439. Kategorier: suv 873→**875** (+2, 2436/2437), tom 219→**221** (+2,
+2438/2439), familjebil/smaabil/elbil/laddhybrid oförändrade. Summa
+344+875+221+309+185+13=**1947**=insights - går ihop. Kö 69→71 (2 rader,
+0 nya bilar).
+
+**Vantar på dig:** se.mer.eco nås inte från molnet (HTTP 403) - Mer-priset
+kunde inte kontrolleras i natt, reserven (~5,10 kr/kWh) står kvar.
+
+Drift: dc70629 = origin/main, inga reverts i de senaste commits, ingen
+öppen morgonfix-PR att flytta (grenen fanns inte innan den här körningen).
+
+---
+
 ## 2026-12-06
 
 **DOM: GRONT** - allt mätt stämmer mot baslinjen eller mot ett dokumenterat
