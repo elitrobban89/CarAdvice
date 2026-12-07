@@ -136,6 +136,10 @@ fel i min ändring).
 
 **Vantar på dig:** se.mer.eco nås inte från molnet (HTTP 403) - Mer-priset
 kunde inte kontrolleras i natt, reserven (~5,10 kr/kWh) står kvar.
+**Uppföljning samma dag (lokalt):** sidan svarade HTTP 200 lokalt -
+"Höglast, ordinarie pris vid högst efterfrågan, kl 07-11 & 16-20: Från
+5,10 kr/kWh" (natt 3,40, låglast 4,68). Oförändrat, `kontrollerad` satt
+till 2026-12-07.
 
 Drift: dc70629 = origin/main, inga reverts i de senaste commits, ingen
 öppen morgonfix-PR att flytta (grenen fanns inte innan den här körningen).
