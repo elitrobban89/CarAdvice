@@ -176,6 +176,12 @@ Drift: 8b336e2 = origin/main, inga reverts i de senaste commits, ingen
 öppen morgonfix-PR att flytta (grenen fanns inte innan den här
 körningen).
 
+**Avgjort 12-08 (Robert):** Open-Meteo-frågan - VäderKläder anropar bara
+`/v1/forecast` (current/hourly/daily), inga `models=`, `minutely_15`,
+GloFAS/flood eller ICON-specifika URL:er. **Berörs inte.** Nattrutinens
+avsnitt 20 har fått en rad om vad VäderKläder använder, så frågan kan
+avgöras utan grep nästa gång.
+
 ## 2026-12-07
 
 **DOM: KOLLA** - inget är trasigt eller har fallit, men natten lade två
