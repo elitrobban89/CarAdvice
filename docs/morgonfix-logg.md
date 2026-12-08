@@ -1,5 +1,181 @@
 # Morgonfix-logg
 
+## 2026-12-08
+
+**DOM: KOLLA** - inget är trasigt eller har fallit i natt, men en öppen
+fråga om Open-Meteo kräver ett mänskligt beslut (se Datakällorna/Väntar
+på dig).
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-08 00:28:54 (inom väntat
+fönster vintertid 00:15-00:50), status OK, databasen OK, deployad commit
+**8b336e2** matchar origin/main exakt. uptimeSeconds 62032 (~17,2 h) -
+ingen omstart under natten (startedAt 07:27 föregående morgon).
+
+**Nattens körning:** status OK, newInsights 10. perSource: Teknikens
+Värld 0 av 1 läst, **Vi Bilägare 0 av 8 lästa** (se notis nedan), M
+Sverige 0 av 0, M3 1 av 5 lästa, Auto Motor & Sport 0 av 4, CarUp 9 av 12
+lästa, Folksam 0. ev-specs **uppdaterade 7, nya 0** (kollisioner 173,
+varav pris 2, räckvidd 6, batteri 1, dc 2, ac 0) - inom väntat 0-25.
+cargo-specs gav **1 nytt bilnamn, 0 av 1 bagagevolymer (0 omprövningar),
+0 av 0 generationsår**.
+- **Notis Vi Bilägare:** 0 av 8 lästa är den första natten med ett
+  större N utan träff sedan 12-05 (föregående natt var N=1, för litet
+  för att betyda något). Larmar inte på en enstaka natt - men kräver en
+  andra natt i rad för överblockering (regel i avsnitt 8). Håll koll
+  imorgon.
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensen
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** cargo total 1881→**1882** (+1, nattens nya bilnamn),
+utanVolym 815→**816** (+1). **medVolym 1066 (still) / bagageMissar
+860→861 (+1)** - still+VUXIT enligt 3f: VÄNTAT, inte avvikelse. evPowers
+564 (still, följer evSpecs 673 som också stod still). Kö **71 rader / 37
+bilar, OFÖRÄNDRAD** mot baslinjen (gårdagens 2 parkera-beslut om
+2436/2437 syntes redan i baslinjen eftersom de kördes 4 minuter efter
+mätningen; nattens enda nya köbud, 2440 BYD Dolphin G DM-i, autosläpptes
+samma natt - nettot blir 0). Kontrollräkning: 1882+673+960=**3515**=
+variants (3515) - går ihop. models 2368→**2369** (+1), apiCars
+2155→**2156** (+1). hogstaInsiktsId **2439→2449** (+10, matchar nattens
+newInsights exakt).
+
+**Generationsåren:** total 291 (still), missar 19 (still), 310 stämmer
+(16 vakten-avstod / 3 ej-hittad). Stillestånd väntat - fönstret stängt
+sedan 09-20.
+
+**vPIC-vakten:** kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, **AVVIKER 0** - exakt referensen.
+
+**Drivmedelsräknaren:** 529/442/87/16, identiskt med baslinjen. De elva
+el-raderna och de fem handsatta ice-raderna oförändrade, ingen flip.
+
+**Kategorivakten:** totalt 1, iBufferten 1 (uptime 17,3 h) - **Tesla
+Model S (2449, web-insights)**: kategorin familjebil motsades av
+"tesla model s är en lyx- eller sportbil" och raden sparades utan
+kategori. Ny variant av kontrollen (tidigare sedda fall har gällt
+småbil/suv-gränsen, inte lyx/sport) men samma princip - vakten gjorde
+sitt jobb, ingen åtgärd.
+
+**Nattens nya rader (2440-2449):**
+- **2440** (M3, BYD Dolphin G DM-i, 425 l bagage) - smaabil, autosläppt
+  samma natt (13 annonser, inget framtidsord). OK.
+- **2441/2442** (CarUp, Volvo 850 GLT/T-5R, motorhistoria) och **2448**
+  (CarUp, Volvo D5, motorhistoria) - familjebil, inga modellårs- eller
+  samlarord i texten, ingen veterantriggning. OK, sakliga
+  motorspecifikationer för avvecklade modeller (relevanta enligt regeln).
+- **2438/2439** (CarUp, Saab 96 V4 / Renault 5, fabriksnya bilar gömda i
+  lador 42/44 år, sålda på auktion) - äkta veteranbilar, veteranvakten
+  tömde kategori korrekt. OK.
+- **2443** (CarUp, Nissan Ariya, prisnedsättning 29 %) - elbil, **2444**
+  (CarUp, Audi Q5 e-hybrid, prisnedsättning) - suv, **2445** (CarUp,
+  Skoda Kodiaq Sportline, prisnedsättning + släpvagnsvikt - specialutgåva,
+  men pris och utrustning är relevanta för en utgåva) - suv. Alla
+  prisfakta, korrekt kategoriserade. OK.
+- **2436/2437** (M3, Hyundai Santa Fe) - från föregående natt, redan
+  parkerade (se Kommandevakten).
+- **2449** (CarUp, Tesla Model S, mekanikervarning om batterifel >16 000
+  mil, ~300 000 kr) - se Kategorivakten ovan. Räknas som 1 rad om
+  tillförlitlighet i natt (se Värdeminskning).
+
+**Specialutgåvor i natt: 1** (2445, Skoda Kodiaq Sportline - pris och
+släpvagnsvikt kvar, inte bara måttskillnad mot basversionen).
+
+**Tre regler (skatter/renoveringsobjekt/avvecklade modeller):** inget
+underlag i natt bland nattens tio rader för någon av de tre.
+
+**Värdeminskning:** 1 rad i natt om tillförlitlighet (2449, Tesla Model
+S batterifel) - generisk mekanikervarning utan utpekad marknad, ingen
+marknadsangivelse krävs eftersom ingen utländsk siffra citeras.
+
+**Kommandevakten:** Kö 71 rader/37 bilar (oförändrat). Annonskollen: **0
+LARM, 10 GRANSKA, 0 ANNAN_DRIVLINA, 27 INGA_ANNONSER** på 71 rader - alla
+71 rader är redan låsta (`raderBeslutade`), inklusive gårdagens
+Santa Fe-beslut (2436/2437). **Inga nya olåsta köposter i natt** - inga
+köbeslut behövdes (atgarder.json tömd, se Morgonfixen).
+
+**Marknadsregeln:** inga nya märken eller modeller i natt att verifiera
+(BYD, Volvo, Skoda, Audi, Nissan, Tesla, Hyundai - alla etablerade på
+den svenska marknaden).
+
+**Splashvakten:** `node scripts/splash-vakt.js` exitkod 0, "Dom:
+splasharna stämmer." Alla sex appar OK (Java 27.0.1.1, Spring Boot
+4.2.0, PostgreSQL 18.4 i tre, Node 26.14.0/Express 5.3.0 i
+Bränslekostnad). Samma kända INFO-rader hos Elbilsladdning som tidigare,
+inga nya.
+
+**Manadssiffrorna (dag 08):** `/api/vroom-top-cars` visar "november
+2026" (5 bilar), video I6hfOqnkhwA (2026-12-03) markerad
+`forsaljning:true` tillsammans med oktobervideon (2 st totalt) - redan
+rättat sedan 12-03, inget att göra i natt.
+
+**Datakällorna (dag 08, avsnitt 20):**
+- Trafikverket (data.trafikverket.se/news): sidan renderas med
+  JavaScript och var tom - WebSearch gav inga träffar om avveckling av
+  TrainAnnouncement/TrainStation. Berörs inte.
+- Groq (console.groq.com/docs/deprecations): inga nya
+  avvecklingsbesked senaste 60 dagarna (senaste var groq/compound,
+  nedstängt 09-21, redan känt och oanvänt). Berörs inte.
+- MET Norway (developer.yr.no/news): inget nytt sedan 2025-03-12.
+  Berörs inte VäderKläder.
+- Open-Meteo (github.com/open-meteo/open-meteo/releases): **1.7.0
+  (10-16) tog bort Meteofrance HD 15-min-nederbörd och migrerade
+  icon v1-URL:er; 1.8.0 (11-03) tog bort GloFAS-läsaren.** Inget av
+  detta är märkt "deprecated" i releasetexten. **Ej kontrollerat** om
+  VäderKläder använder någon av dem - koden ligger i ett annat repo och
+  gick inte att grep:a härifrån. Sannolikt inte relevant (GloFAS är
+  flodprognoser, Meteofrance HD är fransk höginstrumentell data - ett
+  svenskt väderkläder-API har sannolikt aldrig använt dem) men
+  obekräftat. **→ Väntar på dig.**
+- Open Charge Map (openchargemap.org/site/develop/api): ingen
+  daterad changelog synlig, inget att rapportera.
+- Nominatim (operations.osmfoundation.org): ingen daterad ändring
+  synlig i policytexten.
+
+**Morgonfixen:** `auto/morgonfix` skapad från origin/main (ingen gren
+låg kvar - förra PR:en, #104, är redan mergad och borttagen). Ingen
+kodfix kvalificerade enligt 9c - inget namngivet vakthål eller bugg i
+natt.
+
+**Köbeslut:** 0 nya. `atgarder.json` tömd (`"atgarder": []`) eftersom
+alla 71 köposter redan är låsta beslut och gårdagens poster redan är
+utförda (se `/api/admin/morgonfix-atgarder`). `mvn -q test
+-Dtest=MorgonfixAtgarderTest` → grönt (WARN-raderna i utskriften kommer
+från testets egna syntetiska ogiltiga fixtures, samma som tidigare
+nätter).
+
+**Laddtips:** inga nya kandidater i natt. `ev-fact-candidates` (7
+kandidater) gav bara redan skrivna rader i topp (2396/2395 Volvo XC60
+T8, 2389 VW ID. Polo - alla skrivna 12-02/12-03) och lågpoängskandidater
+utan belägg: 2449 (Tesla Model S, bara en mekanikers anekdotiska
+kostnadssiffra, ingen ev_spec-jämförbar uppgift), 2443 (Nissan Ariya,
+ingen konkret räckviddssiffra i texten), 2435 (VW ID.4, reparationskostnad
+utan ev_spec-motsvarighet), 2410 (Tesla Model Y, ingen konkret siffra).
+Inget nytt tips skrivet.
+
+**Laddpriser:** inte måndag, hoppas över. **Färskheten/CI på main:**
+inte måndag, hoppas över. **Versionskollen/OSV:** inte dag 01/15,
+hoppas över. **elitrobban.se:** inte dag 22, hoppas över.
+
+**Bygg- och provresultat:** Ingen kodändring i natt, bara
+`atgarder.json` (undantaget från filtaket). `mvn -q test
+-Dtest=MorgonfixAtgarderTest` → grönt (exitkod 0). Inget fullt
+Maven-bygge kördes eftersom ingen produktionskod ändrades.
+
+**Baslinjen:** ny baslinje skriven. Mätt commit 8b336e2, hogstaInsiktsId
+2449. Kategorier: tom 221→**222** (+1, 2449), familjebil 344→**349**
+(+5, 2441/2442/2446/2447/2448), suv 875→**877** (+2, 2444/2445), elbil
+185→**186** (+1, 2443), smaabil 309→**310** (+1, 2440), laddhybrid
+oförändrad. Summa 222+349+877+186+310+13=**1957**=insights - går ihop.
+Kö 71→71 (oförändrad, se Kommandevakten).
+
+**Väntar på dig:** Open-Meteo 1.7.0/1.8.0 tog bort GloFAS-läsaren och
+Meteofrance HD 15-min-nederbörd och migrerade icon v1-URL:er - kontrollera
+om VäderKläder (annat repo) använder någon av dem.
+
+Drift: 8b336e2 = origin/main, inga reverts i de senaste commits, ingen
+öppen morgonfix-PR att flytta (grenen fanns inte innan den här
+körningen).
+
 ## 2026-12-07
 
 **DOM: KOLLA** - inget är trasigt eller har fallit, men natten lade två
