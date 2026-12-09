@@ -1,5 +1,153 @@
 # Morgonfix-logg
 
+## 2026-12-09
+
+**DOM: KOLLA** - inget är trasigt i natt, men två öppna punkter kräver
+ett beslut: en ny kö-rad (VW Golf, nästa generation) parkerades, och en
+natts BMW i3-rader stämmer inte mot ev_spec (se Nattens nya rader).
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-09 00:33:03 (inom väntat
+fönster vintertid 00:15-00:50), status OK, databasen OK, deployad commit
+**81bc94c** matchar origin/main exakt. uptimeSeconds 60589-60918
+(~16,8-16,9 h) - ingen omstart under natten (startedAt 2026-12-08
+07:52).
+
+**Nattens körning:** status OK, newInsights 13. perSource: Teknikens
+Värld 2 av 1 lästa, Vi Bilägare 3 av 9 lästa, M Sverige 0 av 0, M3 2 av 3
+lästa, Auto Motor & Sport 0 av 5, CarUp 6 av 12 lästa, Folksam 0. Ingen
+överblockering (gårdagens 0-av-8-notis hos Vi Bilägare upprepades inte).
+ev-specs **uppdaterade 7, nya 0** (kollisioner 173, varav pris 2,
+räckvidd 6, batteri 1, dc 2, ac 0) - inom väntat 0-25, evSpecs 673
+oförändrat. cargo-specs gav **1 nytt bilnamn, 0 av 1 bagagevolymer (0
+omprövningar), 0 av 0 generationsår**.
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensen
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** cargo total 1882→**1883** (+1, nattens nya bilnamn),
+utanVolym 816→**817** (+1). **medVolym 1066 (still) / bagageMissar
+861→862 (+1)** - still+VUXIT enligt 3f: VÄNTAT, inte avvikelse (KB=1,
+jobbet provade den enda kvarvarande bilen och fick nej). evPowers 564
+(still, följer evSpecs 673 som också stod still). Generationsåren: total
+291 (still), missar 19 (still), 310 stämmer (16 vakten-avstod / 3
+ej-hittad) - väntat stillestånd, fönstret stängt sedan 09-20. vPIC:
+kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126, INGEN_DATA 165,
+**AVVIKER 0** - exakt referensen. Drivmedelsräknaren: 529/442/87/16,
+identiskt med baslinjen, de elva el-raderna och de fem handsatta
+ice-raderna oförändrade (kontrollerade namn för namn), ingen flip. Kö
+**71→72 rader / 37→38 bilar** (+1, tonight's nya kö-rad 2452 VW Golf -
+se Kommandevakten). Kontrollräkning: 1883+673+960=**3516**=variants
+(3516) - går ihop. models 2369→**2370** (+1), apiCars 2156→**2157**
+(+1). hogstaInsiktsId **2449→2462** (+13, matchar nattens newInsights
+exakt).
+
+**Kategorivakten:** totalt 3, iBufferten 3 (uptime 16,9 h) -
+**Volkswagen ID.Buzz** (web-insights, "suv" motsagd, ingen SUV),
+**Volvo 240** och **Volvo 240 Turbo** (web-insights [veteran], modellen
+slutade tillverkas 1993, kategori+drivmedel tömda). Tre nya utslag,
+vakten gjorde sitt jobb i alla tre, ingen åtgärd.
+
+**Nattens nya rader (2450-2462):**
+- **2450/2451** (Teknikens Värld, BMW i3, elbil) - "WLTP över 90 mil"
+  och "laddas med upp till 400 kW" (~15 min-stopp). **ev_spec för "BMW
+  i3" visar WLTP 308 km, maxDcKw 50, batteri 37,9 kWh** - stämmer INTE
+  (varken räckvidden eller laddeffekten, 400 kW mot 50 kW är en
+  åttadubbling). Troligen samma mönster som VW ID.3 GTI tidigare: BMW
+  återanvände i3-namnet 2025 för en ny bil (jfr "BMW i3 Touring" i kön
+  sedan 11-24), och ev_spec-raden "BMW i3" är fortfarande den gamla,
+  avvecklade 2013-2024-generationen. **ANVÄNDAREN BESLUTAR** - ingen rad
+  ändrad eller dold på egen hand, bara rapporterat. Inget laddtips
+  skrivet på dessa rader.
+- **2452** (Vi Bilägare, Volkswagen Golf, familjebil) - "Volkswagen
+  planerar att använda kinesisk teknik från Xpeng i nästa generation av
+  Golf". Extravakten lade raden i kön (logg: "fällde Volkswagen Golf -
+  PARKERAS i kön"). Se Kommandevakten för beslutet.
+- **2453** (Vi Bilägare, VW ID.Buzz, Easyturn-vändcirkel) - autosläppt
+  samma natt (9 annonser, inget framtidsord) efter att ha fällts av
+  extravakten; se Kategorivakten för kategoriutslaget. OK.
+- **2454** (Vi Bilägare, BMW i3, Easyturn jämfört med "förra
+  generationens BMW i3") - smaabil, veteranvakten/kategorivakten
+  tömde "suv"-motsägelsen inte här (ingen). Texten skiljer uttryckligen
+  på generationerna, ingen sammanblandning. OK.
+- **2455/2456** (M3, Skoda Superb iV, familjebil) - batteri och
+  räckvidd stämmer mot ev_spec (25,7 kWh, WLTP 100 km) - se Laddtips.
+- **2457/2458/2459** (CarUp, Volvo 240/240 Turbo, motorhistoria) - äkta
+  veteranbilar (1993), veteranvakten tömde kategori+drivmedel korrekt.
+  OK.
+- **2460/2461** (CarUp, Tesla Model 3/Model Y, rostskador på
+  bromsrör) - familjebil/suv, kända fel, relevanta. OK.
+- **2462** (CarUp, Volkswagen Touran, AdBlue-felpåfyllning) -
+  familjebil, känt fel, relevant. OK.
+
+**Specialutgåvor i natt: 0.**
+
+**Tre regler (skatter/renoveringsobjekt/avvecklade modeller):** inget
+underlag i natt bland nattens tretton rader för någon av de tre.
+
+**Värdeminskning:** 0 rader i natt om värdeminskning/restvärde/
+tillförlitlighet/livslängd/skrotålder.
+
+**Kommandevakten:** Kö 71→72 rader/37→38 bilar. Annonskollen (38
+bilar): **0 LARM, 11 GRANSKA, 0 ANNAN_DRIVLINA, 27 INGA_ANNONSER**.
+Samtliga INGA_ANNONSER-rader redan låsta beslut sedan tidigare (bl.a.
+Mercedes C-klass/C-klass Electric, VW ID.3 GTI, Kia PV7 m.fl. - inga
+nya). Av GRANSKA-raderna var bara **2452 (VW Golf)** olåst - alla andra
+(Santa Fe, Polestar 2, Dacia Sandero, XC70, Bayon, Tucson, Range Rover
+Sport/RR, Mazda 6e, Pajero) redan beslutade i tidigare nätter.
+**Beslut i natt: PARKERA 2452** - nästa generations Golf med
+Xpeng-teknik, ännu inte lanserad eller prissatt i Sverige; annonskollens
+50 träffar är nuvarande Golf-generationer (GRANSKA, inte en träff på
+just den kommande bilen). Källa: Vi Bilägare.
+
+**Marknadsregeln:** inga nya märken eller modeller i natt att
+verifiera (Teknikens Värld, Vi Bilägare, M3, CarUp - alla etablerade
+märken på den svenska marknaden).
+
+**Splashvakten:** `node scripts/splash-vakt.js` exitkod 0, "Dom:
+splasharna stämmer." Alla sju appar/sex projekt OK (Java 27.0.1.1,
+Spring Boot 4.2.0, PostgreSQL 18.4 i tre, Node.js 26.14.0/Express 5.3.0
+i Bränslekostnad). Samma kända INFO-rader hos Elbilsladdning som
+tidigare, inga nya.
+
+**Manadssiffrorna (dag 09, avsnitt 16):** `/api/vroom-top-cars` visar
+"november 2026" (5 bilar), video I6hfOqnkhwA (publicerad 2026-12-03)
+markerad `forsaljning:true` tillsammans med oktobervideon (2 st
+totalt). Redan uppdaterat, inget att göra i natt.
+
+**Laddtips:** `ev-fact-candidates` (6 kandidater efter avvisningar: 44
+ingen-laddkoppling, 2 inte-eldrift, 4 kommande-modell, 4
+olämplig-som-tips). Topp poäng (4): **2456 Skoda Superb iV** - 25,7 kWh
+(19,7 kWh netto), WLTP "över tio mil" och snabbladdning 10-80 % på
+cirka 26 min. Stämmer mot ev_spec (25,7 kWh, WLTP 100 km, maxDcKw 50 -
+26 min på 13,8 kWh netto ger ett snitt på ~32 kW, ryms under 50 kW-
+taket). **Skrivet som nytt laddtips.** Nästa kandidat (4 poäng, 2451
+BMW i3 400 kW) skrevs INTE - se Nattens nya rader, talet går inte att
+belägga mot ev_spec. Övriga kandidater (Tesla Model S batterifel,
+Nissan Ariya prisrabatt, VW ID.4 cellkostnad, Tesla Model Y
+komfortomdöme) saknar antingen ev_spec-jämförbara mått eller är
+tidsbundna prisrabatter snarare än bestående fakta - inga tips skrivna
+på dem. Ingen dubblett (Škoda Kodiaq iV 10-24 är en annan bil, samma
+MEB-batteri men inte samma faktum).
+
+**Laddpriser:** inte måndag, hoppas över. **Färskheten/CI på main:**
+inte måndag, hoppas över. **Versionskollen/OSV:** inte dag 01/15,
+hoppas över. **elitrobban.se:** inte dag 22, hoppas över.
+
+**Bygg- och provresultat:** Ingen kodändring i natt (bara
+`atgarder.json` och `laddtips.json`, undantagna filtaket). `mvn -q
+-DskipTests package` → BUILD SUCCESS. Fullt `mvn test`: **1292 tester,
+0 fel, 0 fallerade** - BUILD SUCCESS.
+
+**Baslinjen:** ny baslinje skriven, mätt commit 81bc94c,
+hogstaInsiktsId 2462. Kategorier: tom 222→**225** (+3: 2453 ID.Buzz,
+2457/2458 Volvo 240/240 Turbo - alla tömda av vakten, se
+Kategorivakten), familjebil 349→**355** (+6: 2452 Golf, 2455/2456
+Skoda Superb iV, 2459 Volvo 940, 2460 Tesla Model 3, 2462 VW Touran),
+suv 877→**878** (+1: 2461 Tesla Model Y), elbil 186→**188** (+2:
+2450/2451 BMW i3), smaabil 310→**311** (+1: 2454 BMW i3). Summa
+225+355+878+311+188+13=**1970**=insights - går ihop. Kö 71→72 (+1, se
+Kommandevakten).
+
 ## 2026-12-08
 
 **DOM: KOLLA** - inget är trasigt eller har fallit i natt, men en öppen

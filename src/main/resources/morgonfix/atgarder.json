@@ -1,4 +1,6 @@
 {
   "_om": "Nattrutinens köbeslut. Appen utför varje rad EN gång vid uppstart (MorgonfixAtgarder). Typer: slapp, parkera, dolj, radera. Högst 12 nya slapp/parkera/dolj och högst 20 radera per fil. Skriv över listan varje natt - utförda rader minns appen själv.",
-  "atgarder": []
+  "atgarder": [
+    {"datum": "2026-12-09", "typ": "parkera", "id": 2452, "skal": "Nästa generations VW Golf (Xpeng-teknik, ej lanserad/prissatt i Sverige) - annonskollen gav GRANSKA (50 Blocket-annonser är nuvarande Golf-generationer), källa: Vi Bilägare"}
+  ]
 }
