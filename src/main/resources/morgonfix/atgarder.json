@@ -1,6 +1,9 @@
 {
   "_om": "Nattrutinens köbeslut. Appen utför varje rad EN gång vid uppstart (MorgonfixAtgarder). Typer: slapp, parkera, dolj, radera. Högst 12 nya slapp/parkera/dolj och högst 20 radera per fil. Skriv över listan varje natt - utförda rader minns appen själv.",
   "atgarder": [
-    {"datum": "2026-12-09", "typ": "parkera", "id": 2452, "skal": "Nästa generations VW Golf (Xpeng-teknik, ej lanserad/prissatt i Sverige) - annonskollen gav GRANSKA (50 Blocket-annonser är nuvarande Golf-generationer), källa: Vi Bilägare"}
+    {"datum": "2026-12-10", "typ": "slapp", "id": 2464, "skal": "Dacia Striker beställningsbar hos svenska återförsäljare sedan 2026-12-01, pris från 334 900 kr - aktuell bil enligt användarens linje, källa: vibilagare.se"},
+    {"datum": "2026-12-10", "typ": "slapp", "id": 2465, "skal": "Dacia Striker beställningsbar hos svenska återförsäljare sedan 2026-12-01, pris från 334 900 kr - aktuell bil enligt användarens linje, källa: vibilagare.se"},
+    {"datum": "2026-12-10", "typ": "parkera", "id": 2467, "skal": "Zeekr 009 Grand säljs inte i Sverige - Zeekr Sverige (zeekr.eu/sv-se) listar bara 9X/001/7X/7GT/X, 009 Grand finns bara i Kina/Malaysia/Australien"},
+    {"datum": "2026-12-10", "typ": "parkera", "id": 2468, "skal": "Zeekr 009 Grand säljs inte i Sverige - Zeekr Sverige (zeekr.eu/sv-se) listar bara 9X/001/7X/7GT/X, 009 Grand finns bara i Kina/Malaysia/Australien"}
   ]
 }

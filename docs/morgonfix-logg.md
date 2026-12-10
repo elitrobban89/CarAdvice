@@ -1,5 +1,82 @@
 # Morgonfix-logg
 
+## 2026-12-10
+
+**DOM: KOLLA** - inget är trasigt, men en öppen punkt kräver ett beslut:
+en BMW i3-rad (Teknikens Värld) har en laddsiffra som inte stämmer mot
+ev_spec för namnet utan trimnivå (se Nattens nya rader).
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-10 00:30:43 (vintertid-
+fönstret), status OK, databasen OK, deployad commit **5377d98** matchar
+origin/main. uptimeSeconds 85214 (~23,7 h) - ingen omstart under natten.
+
+**Nattens körning:** status OK, newInsights 7. perSource: Teknikens
+Värld 0/0, Vi Bilägare 4/10, M Sverige 0/0, M3 0/7, Auto Motor & Sport
+0/2, CarUp 3/12, Folksam 0. ev-specs uppdaterade 7/nya 1 (kollisioner
+171, varav pris 2, räckvidd 6, batteri 1, dc 2, ac 0) - inom 0-25.
+cargo-specs: 0 nya bilnamn, 0 av 1 bagagevolymer (1 omprövning), 0 av 0
+generationsår - KB-O=0, ingen avvikelse.
+
+**Groq:** HTTP 200, OK, exakt referensen.
+
+**Täckningen:** cargo total 1883→**1884** (+1), evSpecs 673→**674**
+(+1), ice_consumption 960 (still). medVolym 1066→**1067** (+1,
+bagageMissar still 862) - medVolym uppåt, OK enligt 3f. evPowers
+564→**565**, följer evSpecs. Generationsåren: 291/19 (still, omprövade
+2026-11-20, väntat stillestånd). vPIC: 291 kontrollerade, AVVIKER 0 -
+exakt referensen. Drivmedel: 530/443/87/16 - de elva el-raderna och de
+fem handsatta ice-raderna oförändrade, ingen flip. Kö 72→**76** rader /
+38→**40** bilar. Kontrollräkning: 1884+674+960=**3518**=variants - går
+ihop. models 2370→**2371**, apiCars 2157→**2158**, insights
+1970→**1977** (+7, matchar newInsights).
+
+**Kategorivakten:** totalt 0, iBufferten 0 (uptime täcker hela natten) -
+men **id 2469 (CarUp, Zeekr 001) kom in som smaabil** trots att Zeekr
+001 är en stor shooting-brake. Vakten missade den eftersom
+`STORA_MODELLER` saknade modellen. **Fixat:** lade till `"zeekr 001"` i
+`InsightTaxonomy.STORA_MODELLER` (src/main/java/com/caradvice/model/
+InsightTaxonomy.java), prov `zeekr001ArIngenSmaabil` i
+InsightTaxonomyTest.java - rött innan fixen (`expected ... but was:
+null`), grönt efter.
+
+**Nattens nya rader (id 2463-2469):** 2463 (Vi Bilägare, Subaru Levorg,
+familjebil) - rimlig. 2464/2465 (Vi Bilägare, Dacia Striker, suv) -
+Euro NCAP-betyg, relevant. 2466 (Vi Bilägare, VW ID.Polo, smaabil) -
+rimlig. 2467/2468 (CarUp, Zeekr 009 Grand) - featurefakta, tom kategori
+väntat för kö-rad. 2469 se Kategorivakten ovan.
+
+**Öppen fråga - ANVÄNDAREN BESLUTAR:** id 2450/2451 (Teknikens Värld,
+"BMW i3"): "400 kW" / "över 90 mil WLTP" stämmer inte mot
+`/api/ev-spec?car=BMW i3` (50 kW / 30,8 mil, gamla generationen), men
+laddtips.json har redan belagda rader för BMW i3 50 xDrive (912 km ≈
+91,2 mil, 108,7 kWh) som ligger mycket nära. Trolig namnkrock utan
+trimnivå i källtexten - går inte att belägga säkert vilken variant.
+Rör inte raden.
+
+**Kommandevakten (annonskollen):** LARM 0, GRANSKA 11 (alla redan
+avgjorda), ANNAN_DRIVLINA 0, INGA_ANNONSER 29 (40 bilar). Köbeslut i
+natt (atgarder.json): **slapp 2464/2465** (Dacia Striker, beställningsbar
+i Sverige sedan 2026-12-01, källa vibilagare.se), **parkera 2467/2468**
+(Zeekr 009 Grand, säljs inte i Sverige - zeekr.eu/sv-se listar bara
+9X/001/7X/7GT/X).
+
+**Laddtipsen:** granskade 6 kandidater (ev-fact-candidates). Högst
+poäng (Škoda Superb iV, id 2456) var redan skriven 2026-12-09 - ingen
+dubblett. BMW i3-kandidaterna uteslutna pga namnkrocken ovan. Övriga
+(batterihälsa-varningar, en rea) saknar en konkret belagd ladd-/
+räckviddssiffra av rätt typ. **Inga nya laddtips i natt.**
+
+**Splashvakten:** exitkod 0, "splasharna stämmer", inga nya VARNING.
+
+**Manadssiffrorna:** november 2026 visas sedan 2026-12-03 (5 bilar, 2
+försäljningsvideor) - OK.
+
+**Byggt/testat:** `mvn -DskipTests package` grönt, `mvn test` grönt
+(1293 tester, 0 fel). Baslinjen uppdaterad (kontrollräkning 3518/3518
+går ihop).
+
+**Över taket - kvar till i morgon:** inget.
+
 ## 2026-12-09
 
 **DOM: KOLLA** - inget är trasigt i natt, men två öppna punkter kräver
