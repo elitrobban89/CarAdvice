@@ -77,6 +77,14 @@ går ihop).
 
 **Över taket - kvar till i morgon:** inget.
 
+**Avgjort 12-10 (Robert):** BMW i3-frågan (2450/2451, öppen sedan 12-09) -
+**raderna behålls.** Siffrorna stämmer exakt med ev_spec för nya
+`BMW i3 50 xDrive` (912 km, 108,7 kWh, 400 kW, 728 000 kr), samma bil
+som laddtipsen 1700/1701/2102/2200. Det är ev_spec-raden `BMW i3` (den
+gamla generationen) som skiljer sig, inte insikterna. Nattrutinens
+MEDVETET BEHALLNA har fått raderna och en regel för i3-rader utan
+trimnivå, så frågan inte lyfts igen.
+
 ## 2026-12-09
 
 **DOM: KOLLA** - inget är trasigt i natt, men två öppna punkter kräver
