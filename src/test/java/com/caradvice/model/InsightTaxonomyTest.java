@@ -278,6 +278,16 @@ class InsightTaxonomyTest {
     }
 
     @Test
+    void zeekr001ArIngenSmaabil() {
+        // Natten mot 2026-12-10: id 2469 (CarUp, "Zeekr 001") kom in som smaabil. Zeekr 001 är
+        // en stor lyxig shooting-brake (ca 4,97 m), samma hylla som model 3/polestar 2 i
+        // STORA_MODELLER. Zeekr 009 Grand (en annan, ännu större modell) ska inte träffas.
+        assertThat(InsightTaxonomy.kategoriMotsagelse("smaabil", "Zeekr", "001"))
+                .isEqualTo("zeekr 001 är ingen småbil");
+        assertThat(InsightTaxonomy.canonicalCategory("suv", "Zeekr", "009 Grand")).isEqualTo("suv");
+    }
+
+    @Test
     void bydSeal6ArIngenSuv() {
         // Natten mot 2026-11-17: id 2243 (M3, "Seal 6 DM-i Touring") kom in som suv. Seal 6 är
         // sedan/kombi. SUV:arna Seal U och Sealion 6/7 får INTE träffas av markören.

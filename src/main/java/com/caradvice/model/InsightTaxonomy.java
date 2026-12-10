@@ -186,12 +186,16 @@ public final class InsightTaxonomy {
      * {@code ceed}/{@code born}/{@code focus} ovan redan mäts mot - kommentarerna här har länge
      * sagt "Golf-klassen och uppåt", men listan bar aldrig golf-strängen själv. Samma hål som
      * id 1234 (Golf GTI) rättades för hand för innan listan fanns.
+     *
+     * <p><b>{@code zeekr 001} tillkom 2026-12-10</b> efter id 2469 (CarUp, "Zeekr 001") kom in
+     * som {@code smaabil}. Zeekr 001 är en stor lyxig shooting-brake (ca 4,97 m), samma hylla
+     * som {@code model 3}/{@code polestar 2} här i listan.
      */
     public static final List<String> STORA_MODELLER = List.of(
             "model 3", "model s", "model x", "model y", "id.3", "id3", "id.7", "polestar 2",
             "polestar 3", "polestar 4", "saab 9-3", "saab 9-5", "cadillac bls", "jogger",
             "duster", "yaris cross", "passat", "octavia", "superb", "insignia", "mondeo",
-            "ceed", "born", "focus", "byd seal", "cascada", "atto 3", "golf");
+            "ceed", "born", "focus", "byd seal", "cascada", "atto 3", "golf", "zeekr 001");
 
     /**
      * Lyxbilar och sportbilar — modeller som ALDRIG får bära {@code smaabil} eller {@code familjebil}.
