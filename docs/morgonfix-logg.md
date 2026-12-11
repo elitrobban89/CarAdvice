@@ -1,5 +1,110 @@
 # Morgonfix-logg
 
+## 2026-12-11
+
+**DOM: KOLLA** - inget är trasigt, men en öppen fråga kräver ett beslut:
+Mercedes C 53 electric (Teknikens Värld, id 2470-2474) kom in som
+**familjebil** trots att det är en 680 hk AMG-prestandavariant - möjlig
+kategori-läcka av samma typ som BMW M140i (avgjort 12-03) och AMG CLA 45.
+LYX_OCH_SPORTMODELLER är fryst (ramarna/avsnitt 6) så listan är INTE
+ändrad - bara rapporterad. Samma rader släpptes ändå ur kommande-kön via
+TESTBEVISREGELN trots 0 Blocket-annonser (se Kommandevakten) - värt en
+extra titt.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-11 00:31:36 (vintertid-
+fönstret 00:15-00:50), status OK, databasen OK, deployad commit
+**4497348** matchar origin/main exakt. uptimeSeconds 62739 (~17,4 h) -
+ingen omstart under natten (startedAt 2026-12-10 07:14:57).
+
+**Nattens körning:** status OK, newInsights 15. perSource: Teknikens
+Värld 5 av 3 lästa, Vi Bilägare 1 av 10, M Sverige 0 av 0, M3 4 av 5,
+Auto Motor & Sport 0 av 2, CarUp 5 av 12, Folksam 0 - inget larmvärt.
+ev-specs: uppdaterade 8, nya 1 (kollisioner 171, varav pris 2, räckvidd
+6, batteri 1, dc 2, ac 0) - inom 0-25. cargo-specs: 0 nya bilnamn, 0 av 2
+bagagevolymer kvar (2 omprövningar), 0 av 0 generationsår.
+
+**Groq:** HTTP 200, {"status":"OK",...} - exakt referensen
+(120b/20b/qwen3.8).
+
+**Täckningen:** cargo total 1884→**1885** (+1), evSpecs 674→**675**
+(+1), ice_consumption 960 (still) - 1885+675+960=**3520**=variants, går
+ihop. medVolym 1067→**1068** (+1), bagageMissar 862 (still) - medVolym
+uppåt, OK enligt 3f oavsett bagageMissar. evPowers 565→**566**, följer
+evSpecs. Generationsåren: 291/19 (still, fönstret stängt sedan 09-20,
+väntat). vPIC: kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, **AVVIKER 0** - exakt referensen. Drivmedel:
+530→**531**/443→**444**/87/16 - de elva el-raderna och de fem handsatta
+ice-raderna oförändrade, ingen flip. Kö **76→80 rader / 40→41 bilar**
+(annonskollens egen "bilar"-räknare visade 40, men uppräkning av unika
+car_make+car_model i /upcoming ger 41 - samma som baslinjeskriptet;
+2 nya bilar in - VW ID.Polo, Mercedes C 53 - ingen gammal bil försvann).
+models 2371→**2372**, apiCars 2158→**2159**, insights 1977→**1992**
+(+15, matchar newInsights exakt).
+
+**Kategorivakten:** totalt 0, iBufferten 0 (uptime 17,4 h täcker hela
+natten) - inga utslag sedan senaste omstarten.
+
+**Nattens nya rader (id 2470-2484):**
+- **2470-2474** (Teknikens Värld, Mercedes C 53 electric, familjebil) -
+  se DOM-raden ovan. Siffrorna (94 kWh, 666 km WLTP, 330 kW, 22 min
+  10-80 %) matchar `/api/ev-spec?car=Mercedes-Benz C 53` exakt - eget
+  uppmätt test. 680 hk/1 080 Nm/3,2 s/230-250 km/h - rimligt för en
+  AMG-variant.
+- **2475** (Vi Bilägare, VW ID.Polo, smaabil) - vag text om laddkurva,
+  men kön-raden som hörde till den släpptes (se Kommandevakten).
+- **2476** (M3, Mercedes CLA 250+, elbil) - 792 km WLTP matchar
+  `/api/ev-spec?car=Mercedes-Benz CLA 250+` exakt. 320 kW-laddningen
+  ligger under ev_specs maxDcKw 353, men motsäger inte (sannolikt ett
+  specifikt 10-minutersvärde, inte toppeffekten) - laddtips skrivet.
+- **2477-2479** (M3, Mazda CX-6e, suv) - testomdömen (pekskärm,
+  strålkastare, allmänt intryck) - rimliga.
+- **2480** (CarUp, Volvo EX30, smaabil) - återkallelse (max 70 %
+  laddning pga överhettningsrisk) - relevant känt fel.
+- **2481-2484** (CarUp, Volvo XC90 T8/XC60 T6/V60 T6, suv/familjebil) -
+  prissänkningar med konkreta belopp, korrekta.
+
+**Övriga rader i fönstret (2435-2469, tidigare nätter):** inga nya fynd
+- Volvo 240/240 Turbo och Saab 96 V4/Renault 5 har redan kategori och
+  drivmedel tömda av veteranvakten (modellen helt avvecklad resp.
+  samlarord), Volvo 940/850/S60 R/V70 R är under 30-årsgränsen och
+  korrekt kvar som familjebil. Inga skatterader, renoveringsobjekt eller
+  avvecklade märken i fönstret.
+
+**Tre regler (skatter/renoveringsobjekt/avvecklade modeller):** inget
+underlag ikväll - 0 rader av någon av de tre typerna.
+
+**Värdeminskning:** 0 rader om värdeminskning/restvärde/tillförlitlighet
+/livslängd ikväll - normalt, ingen öppen fråga i sig.
+
+**Marknadsregeln:** inget nytt märke att kontrollera ikväll.
+
+**Kommandevakten (annonskollen):** rader 80, hoppade 1, bilar 40. LARM
+0, GRANSKA 11 (alla redan avgjorda tidigare nätter), ANNAN_DRIVLINA 0,
+INGA_ANNONSER 29. Köbeslut i natt (atgarder.json): **slapp 2475** (VW
+ID.Polo - 2 Blocket-annonser med riktiga priser, 320 900/387 900 kr,
+2027 års modell, beställningsbar enligt användarens linje), **slapp
+2470-2474** (Mercedes C 53 electric - TESTBEVISREGELN, Teknikens Värld
+mätte bilen fysiskt och siffrorna matchar ev_spec exakt, trots
+INGA_ANNONSER på Blocket - se öppen fråga ovan).
+
+**Splashvakten:** exitkod 0, "splasharna stämmer" - 6 appar, Java 27,
+PostgreSQL 18.7 i tre. INFO-raderna är samma som tidigare nätter, inga
+nya VARNING.
+
+**Laddtipsen:** granskade 6 kandidater (ev-fact-candidates). Högst poäng
+(Mercedes CLA 250+, id 2476, poäng 4) kontrollerad mot ev_spec (792 km
+exakt) - **nytt laddtips skrivet**. BMW i3-kandidaten (id 2451)
+utesluten pga den öppna namnkrocksfrågan sedan 12-09/12-10. Övriga
+(Škoda Superb iV-dubblett, batterihälsa-varningar, Nissan Ariya-rea)
+saknar en ny belagd ladd-/räckviddssiffra av rätt typ eller är redan
+skrivna.
+
+**Byggt/testat:** `mvn -q test` grönt, hela sviten (ingen FAILURE/ERROR
+i utfallet, exit 0). `MorgonfixAtgarderTest` och `LaddtipsServiceTest`
+gröna med nattens atgarder.json/laddtips.json.
+
+**Över taket - kvar till i morgon:** inget.
+
 ## 2026-12-10
 
 **DOM: KOLLA** - inget är trasigt, men en öppen punkt kräver ett beslut:
