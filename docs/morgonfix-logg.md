@@ -105,6 +105,13 @@ gröna med nattens atgarder.json/laddtips.json.
 
 **Över taket - kvar till i morgon:** inget.
 
+**Avgjort 12-11 (Robert):** Mercedes C 53 electric (2470-2474) -
+**står kvar som familjebil.** Det är en prestandaversion av en
+mellanklassbil, samma linje som AMG CLA 45 och BMW M350 xDrive, inte
+M140i-linjen. Släppet ur kommande-kön via TESTBEVISREGELN var korrekt
+(eget uppmätt test). Nattrutinens AVGJORDA har fått raderna så frågan
+inte lyfts igen.
+
 ## 2026-12-10
 
 **DOM: KOLLA** - inget är trasigt, men en öppen punkt kräver ett beslut:
