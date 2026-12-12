@@ -1,5 +1,93 @@
 # Morgonfix-logg
 
+## 2026-12-12
+
+**DOM: GRONT** - allt matt stammer mot baslinjen, ingen avvikelse, inget
+vantar pa anvandaren.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-12 00:31:27 (vintertid-
+fonstret 00:15-00:50), status OK, databasen OK, deployad commit
+**d804617** matchar origin/main exakt. uptimeSeconds 46383 (~12,9 h) -
+ingen omstart under natten (startedAt 2026-12-11 11:42:51).
+
+**Nattens korning:** status OK, newInsights 4. perSource: Teknikens
+Varld 2 av 4 lasta, Vi Bilagare 2 av 7, M Sverige 0 av 0 (normalt, tyst
+natt), M3 0 av 6, Auto Motor & Sport 0 av 3, CarUp 0 av 12, Folksam 0.
+CarUp 0 av 12 ar forsta natten (igar 5 av 12) - ingen overblockering an,
+bevaka om det upprepas. ev-specs: uppdaterade 7, nya 0 (kollisioner 171,
+varav pris 2, rackvidd 6, batteri 1, dc 2, ac 0) - inom 0-25. cargo-specs:
+1 nytt bilnamn, 0 av 2 bagagevolymer kvar (1 omprovning), 0 av 0
+generationsar.
+
+**Groq:** HTTP 200, {"status":"OK",...} - exakt referensen
+(120b/20b/qwen3.8-27b).
+
+**Tackningen:** cargo total 1885->**1886** (+1, nattens nya bilnamn),
+utanVolym 817->**818** (+1). evSpecs 675 (still). ice_consumption 960
+(still). Kontrollrakning **1886+675+960=3521=variants**, gar ihop.
+medVolym 1068 (still) / bagageMissar 862->**863** (+1) - still+VUXIT
+enligt 3f: VANTAT. evPowers 566 (still), foljer evSpecs som ocksa star
+still. Generationsaren: 291/19 (still, fonstret stangt sedan 09-20,
+vantat). vPIC: kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, **AVVIKER 0** - exakt referensen. Drivmedel:
+531/444/87/16 - de elva el-raderna och de fem handsatta ice-raderna
+oforandrade, ingen flip. Ko **80->76 rader / 41->41 bilar** (6 slappta
+sedan baslinjen - se Kommandevakten - plus 2 nya rader, 80-6+2=76, gar
+ihop). models 2372->**2373**, apiCars 2159->**2160**, insights
+1992->**1996** (+4, matchar newInsights exakt). Kategorier:
+suv 886->889 (+3), smaabil 315->316 (+1), ovriga still - matchar
+nattens 4 nya rader exakt (2485 suv, 2486 suv, 2487 smaabil, 2488 suv).
+
+**Kategorivakten:** totalt 0, iBufferten 0 (uptime 12,9 h tacker hela
+natten) - inga utslag sedan senaste omstarten.
+
+**Nattens nya rader (id 2485-2488):**
+- **2485** (Teknikens Varld, Range Rover Sport Electric, suv) - samma
+  specar (609 km WLTP, 61 % styvare, 7,3 cm lagre tyngdpunkt) som redan
+  parkerade 1713-1720 - tvillingrad av kand kommande bil.
+- **2486** (Teknikens Varld, Range Rover Electric, suv) - ThermAssist-
+  varmepump, ny bilnamn i kon.
+- **2487** (Vi Bilagare, Citroen C3, smaabil) - aterkallelse (strom-
+  avbrott/dorrar vid krock) - relevant kant fel.
+- **2488** (Vi Bilagare, Citroen C3 Aircross, suv) - samma aterkallelse
+  som 2487 for systermodellen - relevant.
+
+**Ovriga rader i fonstret:** inga nya fynd utover det redan avgjorda
+(Mercedes C 53 familjebil-fragan avgjord 12-11 av Robert, star kvar).
+
+**Tre regler (skatter/renoveringsobjekt/avvecklade modeller):** inget
+underlag ikvall.
+
+**Vardeminskning:** 0 rader ikvall - normalt.
+
+**Marknadsregeln:** inget nytt marke att kontrollera ikvall.
+
+**Kommandevakten (annonskollen):** rader 76, hoppade 1, bilar 40. LARM
+0, GRANSKA 10 (alla redan avgjorda tidigare natter), ANNAN_DRIVLINA 0,
+INGA_ANNONSER 30 (inkl. de 2 nya). Kobeslut i natt (atgarder.json):
+**parkera 2486** (Range Rover Electric - INGA_ANNONSER, ny bil, ingen
+svensk saljstart i texten), **parkera 2485** (Range Rover Sport
+Electric - INGA_ANNONSER, samma monster som redan parkerade 1713-1720).
+Gardagens rader (2026-12-11, 6 st) stams av mot
+/api/admin/morgonfix-atgarder: alla 6 "slappt", inga FEL.
+
+**Splashvakten:** exitkod 0, "splasharna stammer" - 6 appar, Java 27,
+PostgreSQL 18.7 i tre. INFO-raderna ar samma som tidigare natter, inga
+nya VARNING.
+
+**Laddtipsen:** granskade ev-fact-candidates. Hogst poang (Mercedes C
+53 electric, id 2471, poang 6) kontrollerad mot
+`/api/ev-spec?car=Mercedes-Benz C 53` (94 kWh/666 km/330 kW - exakt) -
+**nytt laddtips skrivet**. Mercedes CLA 250+ (id 2476) redan skriven
+2026-12-11 - ingen dubblett. Ovriga kandidater (batterihalsa-varningar,
+Nissan Ariya-rea) saknar en ny belagd ladd-/rackviddssiffra av ratt typ.
+
+**Byggt/testat:** `mvn -q test -Dtest=LaddtipsServiceTest,MorgonfixAtgarderTest`
+gront (exit 0, bada `verkligaFilenArGiltig`-proven gick igenom). Inget
+fullt bygge/hela sviten kort - DOM GRONT, ingen kodfix behovdes.
+
+**Over taket - kvar till i morgon:** inget.
+
 ## 2026-12-11
 
 **DOM: KOLLA** - inget är trasigt, men en öppen fråga kräver ett beslut:

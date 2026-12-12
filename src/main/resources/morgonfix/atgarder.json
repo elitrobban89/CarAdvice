@@ -1,11 +1,7 @@
 {
   "_om": "Nattrutinens köbeslut. Appen utför varje rad EN gång vid uppstart (MorgonfixAtgarder). Typer: slapp, parkera, dolj, radera. Högst 12 nya slapp/parkera/dolj och högst 20 radera per fil. Skriv över listan varje natt - utförda rader minns appen själv.",
   "atgarder": [
-    {"datum": "2026-12-11", "typ": "slapp", "id": 2475, "skal": "VW ID.Polo beställningsbar i Sverige - 2 Blocket-annonser med riktiga priser (320 900 kr / 387 900 kr, 2027 års modell, 0 mil) via annonskollen"},
-    {"datum": "2026-12-11", "typ": "slapp", "id": 2470, "skal": "Mercedes C 53 electric - TESTBEVISREGELN: Teknikens Värld mätte bilen fysiskt (680 hk, 1080 Nm, 0-100 på 3,2 s), siffrorna visar att ett provexemplar körts i Sverige"},
-    {"datum": "2026-12-11", "typ": "slapp", "id": 2471, "skal": "Mercedes C 53 electric - TESTBEVISREGELN: Teknikens Värld mätte 94 kWh/666 km WLTP/330 kW, exakt mot /api/ev-spec (Mercedes-Benz C 53), eget uppmätt värde"},
-    {"datum": "2026-12-11", "typ": "slapp", "id": 2472, "skal": "Mercedes C 53 electric - TESTBEVISREGELN, samma test som 2470/2471"},
-    {"datum": "2026-12-11", "typ": "slapp", "id": 2473, "skal": "Mercedes C 53 electric - TESTBEVISREGELN, samma test som 2470/2471"},
-    {"datum": "2026-12-11", "typ": "slapp", "id": 2474, "skal": "Mercedes C 53 electric - TESTBEVISREGELN, samma test som 2470/2471"}
+    {"datum": "2026-12-12", "typ": "parkera", "id": 2486, "skal": "Land Rover Range Rover Electric - INGA_ANNONSER (0 Blocket-annonser, car_model korrekt stavat), ingen svensk säljstart eller prissättning i texten"},
+    {"datum": "2026-12-12", "typ": "parkera", "id": 2485, "skal": "Land Rover Range Rover Sport Electric - INGA_ANNONSER, samma mönster som redan parkerade 1713-1720 (identiska specar: 609 km WLTP, 61 % styvare, lägre tyngdpunkt), ny tvillingrad av samma kommande bil"}
   ]
 }
