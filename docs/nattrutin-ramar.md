@@ -51,6 +51,10 @@ INOM de här ramarna; säger den något som strider mot en rad här, gäller rad
 18. Rutinen får uppdatera `src/main/resources/morgonfix/laddpriser.json` på måndagar: bara ur
     nätverkets egen prissida, högst 10 ändringar per vecka. Mottagaren avvisar priser utanför
     1-15 kr/kWh och hopp på mer än 60 %.
+19. Rutinen får uppdatera `src/main/resources/morgonfix/elkostnad.json` på måndagar (sedan
+    2026-12-13, på användarens begäran): energiskatten bara ur Skatteverkets sida och den
+    rörliga nätavgiften bara ur nätbolagens egna prislistor, med https-källa och datum.
+    Mottagaren avvisar energiskatt utanför 20-80 öre och nätavgift utanför 5-100 öre.
 
 ## Baslinjen
 15. Vid LARM skrivs ingen ny baslinje. Ett tal som faller är alltid en avvikelse, även mot en färsk

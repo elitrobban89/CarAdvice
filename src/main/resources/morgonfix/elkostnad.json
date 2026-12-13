@@ -1,0 +1,11 @@
+{
+  "_om": "Elkostnaden utover spotpriset for elbilsappens hemmapris (elprisremsan under laddtidskalkylatorn). Kontrolleras av nattrutinen varje MANDAG (docs/nattrutin.md avsnitt 13b). Alla belopp i ore/kWh EXKL moms. elnatRorligOre = typisk rorlig overforingsavgift for en villa (fasta avgiften raknas inte - den andras inte av att man laddar). Elbilsladdning hamtar filen via GET /api/elkostnad.",
+  "energiskattOre": 36.0,
+  "energiskattKalla": "https://www.skatteverket.se/foretag/skatterochavdrag/punktskatter/energiskatter/skattpael",
+  "elnatRorligOre": 28.0,
+  "elnatKallor": [
+    "https://vattenfalleldistribution.se/kund-i-elnatet/elnatspriser/elnatsavgiften",
+    "https://www.ellevio.se/globalassets/content/priserabonnemang-pdf/2026/sakring/sakringsabonnemang-16-63a_260601.pdf"
+  ],
+  "kontrollerad": "2026-12-13"
+}
