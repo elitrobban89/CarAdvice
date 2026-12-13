@@ -141,6 +141,7 @@ Tabellen ice_generation sager vilken generation modellens motorlista beskriver, 
 === 3b. KOMMANDEVAKTEN - anvand ANNONSKOLLEN, den gor jobbet at dig ===
 Kommande-kon ar insikter om bilar som annu inte gar att kopa i Sverige, dolda tills nagon slapper dem. **En falld rad kastas inte, den PARKERAS** - vaxande ko ar alltsa inte entydigt ett gott tecken.
 curl -s --max-time 300 -H "X-Admin-Key: $ADMIN_KEY" https://caradvice.onrender.com/api/admin/insights/upcoming/ad-check
+**hoppade > 0 betyder att anropstaket (MAX_ANROP, 80 sedan 12-13) tog slut och att minst en bil INTE granskades - INTE en raknaravvikelse.** Natterna 12-11 till 12-13 stod "hoppade 1, bilar 40" mot 41 bilar i /upcoming och lastes som en kand raknarskillnad; det var en bil som aldrig slogs upp. Namn det uttryckligen och kontrollera att bilar + hoppade = unika bilar i /upcoming.
 Den slar varje koad bil mot Blockets annonser och ger fem domar, sorterade sa att det som kraver beslut ligger overst:
 - **LARM** = bilen SALS och minst en koad rad saknar nyhetsord. **Rapportens viktigaste fynd** - skriv ut raderna och SLAPP dem via atgarder.json (9h).
 - **UPPSLAG_MISSLYCKADES** = Blocket svarade inte. Sag det rakt ut; det ar inte samma sak som noll annonser.

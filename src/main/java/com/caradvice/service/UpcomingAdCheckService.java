@@ -59,8 +59,13 @@ public class UpcomingAdCheckService {
      * Tak på antalet Blocket-uppslag i en körning. Kön låg på 48 rader över 14 bilar 2026-09-02,
      * så taket bör aldrig slå — men <b>en kapad körning måste synas</b> ({@code hoppade} i
      * {@link Rapport}), annars ser en halv granskning ut som en hel.
+     *
+     * <p><b>Taket slog 2026-12-11</b>: kön växte till 41 bilar mot taket 40, så en bil
+     * granskades inte alls tre nätter i rad ({@code hoppade 1}, {@code bilar 40} mot 41 unika
+     * bilar i {@code /upcoming}). Det lästes som en räknaravvikelse. Höjt till 80, dubbla
+     * kön, så att taket åter bara fångar en skenande kö.
      */
-    static final int MAX_ANROP = 40;
+    static final int MAX_ANROP = 80;
 
     /**
      * Så många annonser som följer med per bil, nog för att avgöra om träffen är rätt bil.
