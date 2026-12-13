@@ -31,6 +31,8 @@ INOM de här ramarna; säger den något som strider mot en rad här, gäller rad
    gröna före commit.
 10. Ingen ny funktionalitet, inga uppgraderade beroenden, inga ändringar i frontend eller
     `wordpress-snippet.html`.
+    (Uppgraderingar gör ett separat jobb med egna ramar sedan 2026-12-13: docs/versionsuppgradering.md.
+    Raden gäller nattrutinen, som bara rapporterar dem.)
 
 ## Rutinens egna regler (docs/nattrutin.md)
 11. Rutinen FÅR förbättra `docs/nattrutin.md`: skärpa en regel som läckte, förtydliga en som

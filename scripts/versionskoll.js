@@ -4,9 +4,9 @@
 //   node scripts/versionskoll.js            → rapport i markdown på stdout
 //   node scripts/versionskoll.js --json     → samma sak som JSON
 //
-// Nattrutinen kör den den 1:a varje månad (docs/nattrutin.md, avsnitt 15). Bara GET: byggfilerna
+// Nattrutinen kör den dag 01 och 15 (docs/nattrutin.md, avsnitt 15), uppgraderingsjobbet dag 02 och 16. Bara GET: byggfilerna
 // läses från raw.githubusercontent.com, senaste version från Maven Central och npm. Skriptet
-// ändrar ingenting. Rutinen får inte uppgradera beroenden (ramarna rad 10), den rapporterar.
+// ändrar ingenting. Nattrutinen rapporterar bara; uppgraderingarna gör uppgraderingsjobbet (docs/versionsuppgradering.md).
 //
 // Varför inte context7: dess versionslistor ligger efter. 2026-11-10 visade den Spring Boot 4.1.0
 // som senaste medan Maven Central hade 4.1.2. context7 är till för att läsa VAD som ändrats, inte
@@ -15,6 +15,9 @@
 // Exitkod 0 även när något ligger efter (det är en rapport, inget larm). Exitkod 3 om ingen
 // register-värd gick att nå, för då säger rapporten ingenting.
 
+// Bara apparna som är live på elitrobban.se (användarens beslut 2026-12-13: "det är enbart
+// projekten i elitrobban.se som ska hållas uppdaterade"). Labbar och skolprojekt är borttagna.
+// Samma sju repon uppgraderas av uppgraderingsjobbet, docs/versionsuppgradering.md.
 const PROJEKT = [
   { namn: 'CarAdvice', repo: 'elitrobban89/CarAdvice', gren: 'main', filer: ['pom.xml'] },
   { namn: 'MiniPrisTåget', repo: 'elitrobban89/Tag', gren: 'main', filer: ['backend/pom.xml'] },
@@ -23,11 +26,6 @@ const PROJEKT = [
   { namn: 'BiltUthyrning', repo: 'elitrobban89/BiltUthyrning', gren: 'main', filer: ['pom.xml'] },
   { namn: 'Bankomat 2.0', repo: 'elitrobban89/Bankomat2.0', gren: 'main', filer: ['pom.xml', 'web/pom.xml'] },
   { namn: 'Bränslekostnad', repo: 'elitrobban89/BensinKostnad', gren: 'main', filer: ['package.json'] },
-  { namn: 'Java-labbar', repo: 'elitrobban89/Java-labbar', gren: 'main', filer: ['pom.xml'] },
-  { namn: 'Fångdjupet web', repo: 'elitrobban89/fangdjupet-web', gren: 'main', filer: ['pom.xml'] },
-  { namn: 'Fångdjupet (grupp 8)', repo: 'ithsjava26/grupp8-fangdjupet', gren: 'main', filer: ['pom.xml'] },
-  { namn: 'Bibliotekshanteraren', repo: 'elitrobban89/Laboration-1-Bibliotekshanteraren', gren: 'main', filer: ['pom.xml'] },
-  { namn: 'Budgethanteraren', repo: 'elitrobban89/Laboration-2-Budgethanteraren', gren: 'main', filer: ['pom.xml'] },
 ];
 
 const TIMEOUT = 30000;
