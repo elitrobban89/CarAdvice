@@ -1,5 +1,131 @@
 # Morgonfix-logg
 
+## 2026-12-13
+
+**DOM: GRONT** - allt matt stammer mot baslinjen, ingen avvikelse, inget
+vantar pa anvandaren. (Sondag - Veckan 12-06 till 12-13 star i rapporten,
+inte har: inga reverts, inga FEL i atgarder, inga regeländringar av
+rutinen sjalv - bara anvandarens egna avgoranden 12-08/12-09/12-11.)
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-13 00:29:21 (vintertid-
+fonstret 00:15-00:50), status OK, databasen OK, deployad commit
+**25028df** matchar origin/main exakt. uptimeSeconds 67983 (~18,9 h) -
+ingen omstart under natten (startedAt 2026-12-12 05:43:04).
+
+**Nattens korning:** status OK, newInsights 24. perSource: Teknikens
+Varld 0 av 2 lasta, Vi Bilagare 0 av 0 (tyst natt, normalt), M Sverige
+0 av 0, M3 5 av 2, Auto Motor & Sport 0 av 0, CarUp 18 av 12, Folksam 1.
+ev-specs: uppdaterade 7, nya 0 (kollisioner 171, varav pris 2, rackvidd
+6, batteri 1, dc 2, ac 0) - inom 0-25. cargo-specs: 0 nya bilnamn, 0 av 4
+bagagevolymer kvar (4 omprovningar - KB-O=0, undantaget i 3f galler), 0
+av 0 generationsar.
+
+**Groq:** HTTP 200, {"status":"OK","models":["openai/gpt-oss-120b",
+"openai/gpt-oss-20b","qwen/qwen3.8-27b"]} - exakt referensen, fjarde
+platsen tom som vantat.
+
+**Tackningen:** cargo total 1886 (still), utanVolym 818 (still). evSpecs
+675 (still, bara uppdateringar i natt). ice_consumption 960 (still).
+Kontrollrakning **1886+675+960=3521=variants**, gar ihop. medVolym 1068
+(still) / bagageMissar 863 (still) - still+OFORANDRAD, men undantaget i
+3f galler (KB-O=4-4=0, listan var slut) - **OK, inte avvikelse**.
+evPowers 566 (still), foljer evSpecs som ocksa star still. Generations-
+aren: 291/19 (still, total+missar=310, fonstret stangt till 2026-11-20+
+30 dygn - vantat). ice-generations/missar: perOrsak vakten-avstod 16 /
+ej-hittad 3, forsoktDag 2026-11-20 for alla, dagarKvar 7 - inget nytt.
+vPIC: kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126, INGEN_DATA
+165, **AVVIKER 0** - exakt referensen. Drivmedel: 531/444/87/16 - de
+elva el-raderna och de fem handsatta ice-raderna oforandrade, ingen
+flip (kontrollerat i manuellaRader). Ko **76 rader / 41 bilar** (still -
+annonskollens egen raknare visar 40, men unika car_make+car_model i
+/upcoming ger 41, samma kanda avvikelse som 12-11/12-12). models 2373
+(still), apiCars 2160 (still), insights 1996->**2020** (+24, matchar
+newInsights exakt). Kategorier: suv 889->898 (+9), smaabil 316->321
+(+5), familjebil 362->367 (+5), elbil 189->190 (+1), tom 227->231 (+4),
+laddhybrid 13 (still) - summan av deltana (24) matchar nattens 24 nya
+rader exakt, rad for rad kontrollerat.
+
+**Kategorivakten:** totalt 1, iBufferten 1 (uptime 18,9 h tacker hela
+natten). Volvo 740 (web-insights [veteran]) fick familjebil+drivmedel
+strukna - "modellen volvo 740 slutade tillverkas 1992" - vakten gjorde
+sitt jobb, inget hal.
+
+**Nattens nya rader (id 2489-2512):**
+- **2489-2493** (M3, Renault Clio, smaabil) - testomdomen: forbrukning
+  over WLTP (0,7 mot 0,51 l/mil), trog respons (0-100 pa ~10 s), ingen
+  elektrifiering, generos Techno-utrustning, bakluckeknapp som brist -
+  rimliga, ingen anekdot.
+- **2494** (CarUp, Volvo 740, tom kategori) - veteranvakten, se ovan.
+- **2495, 2499, 2500** (CarUp, Mercedes S600, tom kategori) - tre
+  prisexempel for olika generationer (W220/W221) - klunga ur samma
+  kalla men OLIKA fakta (ar, pris, hk, miltal), samma monster som
+  tidigare godkanda Volvo-prisrader (2481-2484) - ingen anekdot, ingen
+  atgard.
+- **2496** (CarUp, Toyota Prius, familjebil) - livslangd pa hybrid-
+  batteri/kylsystem - relevant, ingen marknadsangivelse kravs
+  (allman teknisk livslangdsuppgift, ingen landsspecifik studie).
+- **2497, 2501, 2502** (CarUp, BMW 530d / Volvo V70 D5 / Toyota Land
+  Cruiser, familjebil/suv) - samma typ av livslangdsuppgifter - relevanta.
+- **2498, 2503** (CarUp, Volvo C40/XC40 Recharge, suv) - bakhjulsdrift
+  aterinford - informativt, ingen siffra att belagga.
+- **2504-2506** (CarUp, Tesla Model 3/Model Y, Volvo XC40) - batteri-
+  hoijekorrosion, kant fel-monster over tre modeller - relevant, som en
+  aterkallelse.
+- **2507-2511** (CarUp, forvarmning vid -7°C: Mercedes EQE 350+, CLA
+  250+, Tesla Model Y, Volvo EX30, VW ID.4) - kontrollerat mot
+  /api/ev-spec (matfalla 11-06): EX30 33,9 mil matchar ev_specs
+  vinterKm 33,6 mil nastan exakt; CLA 250+ 48,4 mil ligger under
+  vinterKm 55,4 mil; Model Y, ID.4 och EQE 350+ ligger alla under
+  respektive bils WLTP/vinterKm - inget tal over WLTP, allt internt
+  konsekvent for en kallare matpunkt (-7°C) an ev_specs generiska
+  vintervarde. Ingen avvikelse, men Model Y/ID.4-gapet ar storre an
+  CLA/EX30 - varho om det ateraterkommer.
+- **2512** (Folksam, Volvo V60, familjebil) - "Bra val" i krocksakerhets-
+  studien - sakerhetsbetyg, inget forsaljningsutmarkelseundantag att
+  tillampa.
+
+**Ovriga rader i fonstret (2463-2488, foregaende natt 12-12):** redan
+rapporterade 12-12, inget nytt att tillagga.
+
+**Tre regler (skatter/renoveringsobjekt/avvecklade modeller):** inget
+underlag ikvall.
+
+**Vardeminskning:** 0 rader om vardeminskning/restvarde/skrotalder;
+4 rader om tillforlitlighet/livslangd (2496, 2497, 2501, 2502) -
+redovisat ovan, ingen marknadsangivelse kravs for allmanna tekniska
+paastaenden.
+
+**Marknadsregeln:** inget nytt marke att kontrollera ikvall.
+
+**Kommandevakten (annonskollen):** rader 76, hoppade 1, bilar 40
+(41 enligt /upcoming, kand avvikelse). LARM 0, GRANSKA 10 (alla redan
+avgjorda tidigare natter - Golf, Santa Fe, Polestar 2, Sandero, XC70,
+Bayon, Tucson, Range Rover Sport, Range Rover Range Rover, Mazda 6e),
+ANNAN_DRIVLINA 0, INGA_ANNONSER 30. Inga nya korader ikvall (76=76 mot
+baslinjen) - inga kobeslut att fatta, atgarder.json skrivs tom.
+Gardagens rader (2026-12-12, 2 st: parkera 2485, 2486) stams av mot
+/api/admin/morgonfix-atgarder: bada "parkerad", inga FEL.
+
+**Splashvakten:** exitkod 0, "splasharna stammer" - 6 appar, Java 27,
+PostgreSQL 18.4-18.7. INFO-raderna (Elbilsladdning: Blocket,
+Elbilsvaruhuset, API Ninjas, YouTube, Pressfloden, Chargeprice, NOBIL)
+ar samma som tidigare natter, inga nya VARNING.
+
+**Laddtipsen:** granskade ev-fact-candidates. Topp tva (2471 Mercedes
+C 53, poang 6; 2476 Mercedes CLA 250+, poang 4) ar redan skrivna
+2026-12-12 respektive 2026-12-11 - ingen dubblett skriven. Nasta
+kandidat (2509, Tesla Model Y forvarmning, poang 4) lamnas av flit:
+siffran (1,88-2,7 kWh/mil vid -7°C) motsager inte ev_spec men ligger
+klart under dess generiska vinterKm (se ovan) - inte sakert nog belagt
+for att publiceras som fast fakta ikvall. Inget nytt tips skrivet -
+ingen utfyllnad.
+
+**Byggt/testat:** inget kodfix behovdes - DOM GRONT. Baslinjeskriptet
+(`node scripts/mat-baslinje.js docs/baslinje.json`) kort gront,
+kontrollrakning GAR IHOP 3521/3521.
+
+**Over taket - kvar till i morgon:** inget.
+
 ## 2026-12-12
 
 **DOM: GRONT** - allt matt stammer mot baslinjen, ingen avvikelse, inget
