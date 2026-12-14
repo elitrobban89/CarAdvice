@@ -4779,7 +4779,7 @@ function caUpdateSubBar(isSubscriber, isLoggedIn, remaining, limit, period) {
     if (remaining !== null && remaining <= 5) bar.classList.add('ca-sub-bar-limited');
     if (slut) bar.classList.add('ca-sub-bar-slut');
     prenBtn.style.display = 'inline-block';
-    prenBtn.textContent = 'Prenumerera – 49\xa0kr/m\xe5n';
+    prenBtn.textContent = 'Prenumerera – 29\xa0kr/m\xe5n';
     loginLink.style.display = 'inline';
     loginLink.textContent = 'Logga ut';
     loginLink.href = '#';

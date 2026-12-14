@@ -3280,6 +3280,22 @@ document.addEventListener('visibilitychange', function() {
       && localStorage.getItem('ca_status') !== 'active') bcVerifyLogin();
 });
 
+// Priset sänktes från 49 till 29 kr/mån 2026-12-14. Köpknappen i WordPress-blocket är statisk
+// HTML och bär det gamla priset tills blocket klistras om (källan
+// Bilresa/src/bensinkostnad-wordpress.html är redan rättad) — rätta texten vid körning.
+// Bara textnoder, så att ikoner i knappen blir kvar.
+(function bcRattaPris() {
+  function ratta() {
+    document.querySelectorAll('.bc-login-cta-btn').forEach(function(el) {
+      el.childNodes.forEach(function(n) {
+        if (n.nodeType === 3 && /49\s*kr/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/49(\s*)kr/, '29$1kr');
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ratta);
+  else ratta();
+})();
+
 
 // ═══════════════════════════════════════════════════════
 //  BRÄNSLEKOSTNAD — uppstartssplash (fuel-tema, glas + glow)

@@ -320,8 +320,10 @@ function evFixPromoText() {
                      + 'Prenumerera f\xf6r obegr\xe4nsad tillg\xe5ng.';
   }
   var knapp = document.querySelector('.elpromo-loggedout .elpromo-btn-outline');
-  if (knapp && knapp.textContent.trim() === 'Logga in') {
-    knapp.textContent = 'Prenumerera – 49\xa0kr/m\xe5n';
+  // 49 kr: priset sänktes till 29 kr/mån 2026-12-14, och blocket bär det gamla tills det
+  // klistras om (källan Bilresa/src/elbilsladdning-promo.html är redan rättad).
+  if (knapp && (knapp.textContent.trim() === 'Logga in' || /49\s*kr/.test(knapp.textContent))) {
+    knapp.textContent = 'Prenumerera – 29\xa0kr/m\xe5n';
   }
   var demoLank = document.querySelector('.elpromo-loggedout .elpromo-btn');
   if (demoLank && demoLank.textContent.trim() === 'Testa demo') {
