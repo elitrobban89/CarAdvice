@@ -11,7 +11,7 @@
 var CA_API_BASE = 'https://caradvice.onrender.com';
 
 function bcGuardOpenSubscribe() {
-  window.open(CA_API_BASE + '/subscribe.html', '_blank', 'width=480,height=650,resizable=yes');
+  window.open(CA_API_BASE + '/subscribe.html?from=bransle', '_blank', 'width=480,height=650,resizable=yes');
 }
 
 function bcGuardGetContentEl() {

@@ -2363,7 +2363,7 @@ function bcUpdateDemoUI() {
     if (lank) lank.addEventListener('click', function(ev) {
       ev.preventDefault();
       if (window.bcGuardOpenSubscribe) bcGuardOpenSubscribe();
-      else window.open('https://caradvice.onrender.com/subscribe.html', '_blank', 'width=480,height=650,resizable=yes');
+      else window.open('https://caradvice.onrender.com/subscribe.html?from=bransle', '_blank', 'width=480,height=650,resizable=yes');
     });
   }
   bcKortIkonPaCta();
@@ -3271,6 +3271,14 @@ if (document.readyState === 'loading') {
   bcUpdateDemoUI();
   bcVerifyLogin();
 }
+
+// Tillbaka från Stripe-kassan: popupen hinner inte alltid skicka CA_SUBSCRIBED (kopplingen till
+// den här sidan bryts på vägen via Stripe, och på mobilen är popupen en egen flik). Fråga
+// servern igen när fliken blir synlig, så att prenumerationen syns utan omladdning.
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState === 'visible' && localStorage.getItem('ca_token')
+      && localStorage.getItem('ca_status') !== 'active') bcVerifyLogin();
+});
 
 
 // ═══════════════════════════════════════════════════════

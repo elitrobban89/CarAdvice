@@ -24,11 +24,12 @@ public class StripeController {
 
     @PostMapping("/checkout")
     public ResponseEntity<?> checkout(
-            @RequestHeader(value = "Authorization", required = false) String auth) {
+            @RequestHeader(value = "Authorization", required = false) String auth,
+            @RequestParam(value = "from", required = false) String from) {
         Optional<User> userOpt = userService.findByToken(userService.extractToken(auth));
         if (userOpt.isEmpty()) return ResponseEntity.status(401).body(Map.of("error", "Inte inloggad"));
         try {
-            String url = stripeService.createCheckoutSession(userOpt.get());
+            String url = stripeService.createCheckoutSession(userOpt.get(), from);
             return ResponseEntity.ok(Map.of("url", url));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));

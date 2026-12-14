@@ -50,13 +50,27 @@ public class StripeService {
         this.userRepo = userRepo;
     }
 
-    public String createCheckoutSession(User user) throws Exception {
+    /**
+     * Appen besökaren kom från, som den ska tillbaka till efter kassan (se kassa-retur.js).
+     * Bara kända namn släpps igenom: värdet hamnar i en URL som Stripe redirectar till.
+     */
+    static String returParam(String from) {
+        if (from == null) return "";
+        return switch (from) {
+            case "elbilsladdning", "bransle", "bilradgivning" -> "from=" + from;
+            default -> "";
+        };
+    }
+
+    public String createCheckoutSession(User user, String from) throws Exception {
         Stripe.apiKey = secretKey;
+        String retur = returParam(from);
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.SUBSCRIPTION)
-                .setSuccessUrl(baseUrl + "/success.html?session_id={CHECKOUT_SESSION_ID}")
-                .setCancelUrl(baseUrl + "/cancel.html")
+                .setSuccessUrl(baseUrl + "/success.html?session_id={CHECKOUT_SESSION_ID}"
+                        + (retur.isEmpty() ? "" : "&" + retur))
+                .setCancelUrl(baseUrl + "/cancel.html" + (retur.isEmpty() ? "" : "?" + retur))
                 .setCustomerEmail(user.getEmail())
                 .addLineItem(SessionCreateParams.LineItem.builder()
                         .setPrice(priceId)

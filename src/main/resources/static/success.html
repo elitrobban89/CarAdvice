@@ -28,8 +28,12 @@
     </div>
   </div>
   <p style="margin-top:12px;font-size:0.85rem;color:#888;">Logga in med samma konto på båda sidorna.</p>
-  <a href="javascript:window.close()" class="btn">Stäng detta fönster</a>
+  <!-- Var "Stang detta fonster" med bara window.close(): pa mobilen vagrade webblasaren ofta
+       att stanga fliken efter turen via Stripe, och knappen gjorde ingenting. caTillbaka gar
+       till appen nar stangningen inte gar. -->
+  <a href="#" class="btn" onclick="caTillbaka(); return false;" data-tillbaka>← Tillbaka</a>
 </div>
+<script src="/kassa-retur.js"></script>
 <script>
 // Update localStorage status and notify opener
 localStorage.setItem('ca_status', 'active');

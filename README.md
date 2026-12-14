@@ -185,7 +185,7 @@ Innan AI-anropet hämtas verifierade specifikationer ur databasen och statiska k
 - Streaming-svar — token för token via SSE; automatisk fallback till JSON om ReadableStream saknas
 - **Kontextuell efter sökning** — FAB-etiketten och snabbknappar uppdateras med de rekommenderade bilarna; benutrymme bak (mm), batterikemi (LFP/NMC), Euro NCAP-betyg och verifierad bränsleförbrukning för de rekommenderade bilarna injiceras automatiskt i chattens systemprompt så AI:n kan svara korrekt på frågor som "kan jag ladda till 100%?", "hur mycket plats är det i baksätet?" eller "hur säker är den?"
 - **AI-disclaimer** i chattpanelens footer — påminner om att AI-svar kan innehålla fel
-- **"Info & prenumeration"-knapp** ovanför inmatningsfältet — visar ett statiskt info-kort (ingen AI/backend-anrop, räknas **aldrig** mot timpotten) med allt som ingår i prenumerationen (49 kr/mån): AI Bilrådgivning, AI EV Laddassistent och Bränslekostnadsberäkning — alla obegränsade mot begränsade demoversioner — plus en Prenumerera-knapp som öppnar `/subscribe.html`
+- **"Info & prenumeration"-knapp** ovanför inmatningsfältet — visar ett statiskt info-kort (ingen AI/backend-anrop, räknas **aldrig** mot timpotten) med allt som ingår i prenumerationen (29 kr/mån): AI Bilrådgivning, AI EV Laddassistent och Bränslekostnadsberäkning — alla obegränsade mot begränsade demoversioner — plus en Prenumerera-knapp som öppnar `/subscribe.html`
 - **Per-bil-fokus** — klickar man "Fråga om denna bil" ändras chatboten till att fokusera på just den bilen med specifika chips: Berätta om, Driftkostnad & skatt, Tillförlitlighet & problem, Jämför med
 - Dynamiska follow-up chips baserade på svarsinnehållet
 - Rensa-knapp; chattfrågor drar ur den kombinerade timpotten (se Rate limiting nedan) + burstspärr 20/min utloggad
@@ -324,7 +324,7 @@ Appen är funktionellt klar för produktion. Återstående steg för live-lanser
 
 ### Korsåtkomst — båda tjänsterna ingår
 
-En prenumeration på **49 kr/mån** ger tillgång till **båda tjänsterna** — AI Bilrådgivning (den här) och AI EVLadd & Köpråd — med samma konto och token.
+En prenumeration på **29 kr/mån** ger tillgång till **båda tjänsterna** — AI Bilrådgivning (den här) och AI EVLadd & Köpråd — med samma konto och token.
 
 `ca_token` lagras i `localStorage` under domänen `elitrobban.se` och delas automatiskt mellan sidorna. `ev-charging.js` (serveras av CarAdvice-backenden) agerar access guard på elbilsladdning-sidan — kontrollerar token mot `/api/auth/me` och visar antingen innehållet eller ett betalvägg-kort.
 
@@ -334,7 +334,7 @@ En prenumeration på **49 kr/mån** ger tillgång till **båda tjänsterna** —
 - **Rullande dygn, inte kalenderdygn:** nyckeln är en IP, och svenska mobiloperatörer kör CGNAT där tusentals abonnenter delar utgående IPv4. Med ett kalenderdygn hade en handfull användare kunnat låsa ute alla andra bakom samma NAT ända till midnatt; rullande fönster frigör potten gradvis och har ingen klippkant. Av samma skäl gallras `ipRequestLog` alltid mot det **längsta** fönstret (dygnet) medan bara posterna inom anroparens eget fönster räknas — annars hade en inloggads timfönster tömt den anonyma dygnspotten vid utloggning
 - `rate_limit_log` sparas **48 h** och återställs vid uppstart från de senaste **24 h** (var 2 h respektive 1 h) — utan det ger varje Render-deploy alla en ny full dygnspott
 - `/api/search-status` returnerar `limit` och `period` (`day`/`hour`) vid sidan av `remaining`, så demoräknaren i sub-baren kan skriva rätt period. Klienten har fallback-konstanter (`CA_ANON_PER_DAY`, `CA_LOGGED_IN_PER_HOUR` i `car-advice-main.js`) för de anrop som bara bär `remainingSearches` — de måste hållas i synk med `CarController`
-- Aktiv prenumerant (49 kr/mån): **obegränsade sökningar och chatt på båda tjänsterna**
+- Aktiv prenumerant (29 kr/mån): **obegränsade sökningar och chatt på båda tjänsterna**
 - Konto skapas på `/subscribe.html` — öppnas i nytt fönster
 - Betalning via Stripe Checkout (hosted betalningssida)
 - Prenumerationsstatusen sparas i `ca_user`-tabellen och verifieras via sessionstoken (Bearer-header)
