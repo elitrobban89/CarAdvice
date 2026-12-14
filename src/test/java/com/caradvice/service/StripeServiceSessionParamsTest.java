@@ -1,6 +1,7 @@
 package com.caradvice.service;
 
 import com.caradvice.model.User;
+import com.stripe.param.checkout.SessionCreateParams;
 import com.stripe.param.checkout.SessionCreateParams.SavedPaymentMethodOptions.AllowRedisplayFilter;
 import org.junit.jupiter.api.Test;
 
@@ -40,5 +41,22 @@ class StripeServiceSessionParamsTest {
         assertThat(p.getSavedPaymentMethodOptions().getAllowRedisplayFilters())
                 .containsExactlyInAnyOrder(AllowRedisplayFilter.ALWAYS, AllowRedisplayFilter.LIMITED,
                         AllowRedisplayFilter.UNSPECIFIED);
+    }
+
+    @Test
+    void demoTextenStarOvanforBetalaKnappenITestlage() {
+        var p = service.sessionParams(anvandare(), null, "cus_123", true);
+        var submit = (SessionCreateParams.CustomText.Submit) p.getCustomText().getSubmit();
+        assertThat(submit.getMessage()).contains("4242").contains("testkort").contains("inga riktiga pengar");
+        // Stripes tak för custom_text är 1 200 tecken
+        assertThat(StripeService.DEMO_TEXT.length()).isLessThan(1200);
+    }
+
+    @Test
+    void ingenDemoTextMedLiveNyckel() {
+        assertThat(service.sessionParams(anvandare(), null, null, false).getCustomText()).isNull();
+        assertThat(StripeService.arTestnyckel("sk_test_abc")).isTrue();
+        assertThat(StripeService.arTestnyckel("sk_live_abc")).isFalse();
+        assertThat(StripeService.arTestnyckel(null)).isFalse();
     }
 }
