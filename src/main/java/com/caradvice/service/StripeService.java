@@ -89,6 +89,23 @@ public class StripeService {
      * {@code allow_redisplay=always}, och utan filter visar kassan bara {@code always}.
      */
     SessionCreateParams sessionParams(User user, String from, String customerId) {
+        return sessionParams(user, from, customerId, arTestnyckel(secretKey));
+    }
+
+    /**
+     * Visas ovanför Betala-knappen i testläge. Kassan visar ett sparat kort som
+     * "Sparad · Visa •••• 4242" — utan förklaring ser det ut som någons riktiga kort.
+     * Raden ritas av Stripe och går inte att märka om, så förklaringen står intill knappen.
+     */
+    static final String DEMO_TEXT = "🧪 Demo – inga riktiga pengar dras. Det sparade kortet •••• 4242 är "
+            + "Stripes testkort (4242 4242 4242 4242), inte ett riktigt kort.";
+
+    /** Testnyckel = demo. Med en live-nyckel försvinner demotexten av sig själv. */
+    static boolean arTestnyckel(String nyckel) {
+        return nyckel != null && nyckel.startsWith("sk_test_");
+    }
+
+    SessionCreateParams sessionParams(User user, String from, String customerId, boolean demo) {
         String retur = returParam(from);
         SessionCreateParams.Builder b = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.SUBSCRIPTION)
@@ -101,6 +118,13 @@ public class StripeService {
                         .build())
                 .putMetadata("userId", String.valueOf(user.getId()))
                 .putMetadata("token", user.getSessionToken());
+        if (demo) {
+            b.setCustomText(SessionCreateParams.CustomText.builder()
+                    .setSubmit(SessionCreateParams.CustomText.Submit.builder()
+                            .setMessage(DEMO_TEXT)
+                            .build())
+                    .build());
+        }
         if (customerId != null) {
             b.setCustomer(customerId)
              .setSavedPaymentMethodOptions(SessionCreateParams.SavedPaymentMethodOptions.builder()
