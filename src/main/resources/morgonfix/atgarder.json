@@ -1,7 +1,6 @@
 {
   "_om": "Nattrutinens köbeslut. Appen utför varje rad EN gång vid uppstart (MorgonfixAtgarder). Typer: slapp, parkera, dolj, radera. Högst 12 nya slapp/parkera/dolj och högst 20 radera per fil. Skriv över listan varje natt - utförda rader minns appen själv.",
   "atgarder": [
-    {"datum": "2026-12-12", "typ": "parkera", "id": 2486, "skal": "Land Rover Range Rover Electric - INGA_ANNONSER (0 Blocket-annonser, car_model korrekt stavat), ingen svensk säljstart eller prissättning i texten"},
-    {"datum": "2026-12-12", "typ": "parkera", "id": 2485, "skal": "Land Rover Range Rover Sport Electric - INGA_ANNONSER, samma mönster som redan parkerade 1713-1720 (identiska specar: 609 km WLTP, 61 % styvare, lägre tyngdpunkt), ny tvillingrad av samma kommande bil"}
+    {"datum": "2026-12-14", "typ": "parkera", "id": 2513, "skal": "Suzuki Ignis (e-Sky) - GRANSKA (annonskollen): 10 Blocket-annonser gäller nuvarande bensindrivna Ignis som redan säljs i Sverige, medan raden (91 hk, 26 kWh LFP, ~31 mil) uttryckligen gäller den japanska e-Sky-elvarianten som inte säljs här - källa Teknikens Värld"}
   ]
 }
