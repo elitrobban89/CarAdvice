@@ -1,5 +1,170 @@
 # Morgonfix-logg
 
+## 2026-12-14
+
+**DOM: GRONT** - allt matt stammer mot baslinjen, ingen avvikelse, inget
+vantar pa anvandaren utom de kalla-blockeringar som star under
+"Vantar pa dig" i rapporten (manadag).
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-14 00:28:18 (vintertid-
+fonstret 00:15-00:50), status OK, databasen OK, deployad commit
+**9646733** matchar origin/main exakt. uptimeSeconds 13514 (~3,75 h) -
+ingen omstart under sjalva natten (startedAt 2026-12-13 20:50:15 UTC,
+fore kedjan).
+
+**Nattens korning:** status OK, newInsights 10. perSource: Teknikens
+Varld 3 av 2 lasta, Vi Bilagare 0 av 2, M Sverige 0 av 0 (tyst natt,
+normalt), M3 0 av 0, Auto Motor & Sport 0 av 0, CarUp 7 av 12, Folksam
+0. ev-specs: uppdaterade 7, nya 0 (kollisioner 171, varav pris 2,
+rackvidd 6, batteri 1, dc 2, ac 0) - inom 0-25. cargo-specs: 0 nya
+bilnamn, 0 av 1 bagagevolymer kvar (1 omprovning - KB-O=0, undantaget i
+3f galler), 0 av 0 generationsar.
+
+**Groq:** HTTP 200, {"status":"OK","models":["openai/gpt-oss-120b",
+"openai/gpt-oss-20b","qwen/qwen3.8-27b"]} - exakt referensen, fjarde
+platsen tom som vantat.
+
+**Tackningen:** cargo total 1886 (still), utanVolym 818 (still). evSpecs
+675 (still, bara uppdateringar i natt). ice_consumption 960 (still).
+Kontrollrakning **1886+675+960=3521=variants**, gar ihop. medVolym 1068
+(still) / bagageMissar 863 (still) - still+OFORANDRAD, men undantaget i
+3f galler (KB-O=1-1=0, fronten avbetad) - **OK, inte avvikelse**.
+evPowers 566 (still), foljer evSpecs som ocksa star still.
+Generationsaren: 291/19 (still, total+missar=310, fonstret stangt -
+vantat). vPIC: kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, **AVVIKER 0** - exakt referensen (404-varningarna i
+Render-loggen 01:36 ar just den har kontrollen, normalt). Drivmedel:
+531/444/87/16 - de elva el-raderna och de fem handsatta ice-raderna
+oforandrade, ingen flip. Ko **76->77 rader / 41->42 bilar** (+1, se
+Kommandevakten). models 2373 (still), apiCars 2160 (still), insights
+2020->**2030** (+10, matchar newInsights exakt). Kategorier: suv
+898->902 (+4), tom 231->233 (+2, de tva kategoristrukna raderna nedan),
+familjebil 367->369 (+2), smaabil 321->323 (+2), elbil 190 (still),
+laddhybrid 13 (still) - summan av deltana (10) matchar nattens 10 nya
+rader exakt.
+
+**Kategorivakten:** totalt 2, iBufferten 2 (uptime 3,75 h tacker hela
+natten). **Volkswagen Golf GTI** (web-insights) fick smaabil struken
+("volkswagen golf gti ar ingen smaabil") och **Kia e-Niro**
+(web-insights) fick suv struken ("kia e-niro ar ingen SUV") - vakten
+gjorde sitt jobb bada gangerna, inget hal.
+
+**Nattens nya rader (id 2513-2522):**
+- **2513** (Teknikens Varld, Suzuki Ignis, i kon) - japanska e-Sky-
+  elvarianten (91 hk, 26 kWh LFP, ~31 mil). Se Kommandevakten.
+- **2514** (Teknikens Varld, VW Golf GTI, kategori struken) - ny
+  begransad upplaga "1976", samma effekt som Edition 50 (325 hk) men
+  vridmoment 420->380 Nm och sexvaxlad manuell som standard - relevant
+  specrad, ingen anekdot.
+- **2515** (Teknikens Varld, Suzuki Ignis, smaabil/elbil) - matt
+  357x157x164 cm, axelavstand 246 cm, vandcirkel 9 m - samma artikel som
+  2513, dimensionsfakta for kei-caren, ingen siffra att ifragasatta.
+- **2516** (CarUp, Volvo V90, familjebil) - Volvo rekommenderar 3 795 kr
+  grundpris for service pa aldre V90 - bilens egen kostnadsuppgift,
+  behover ingen marknadsangivelse.
+- **2517** (CarUp, Volvo XC60, suv) - samma monster, 4 295 kr for nyare
+  generationer.
+- **2518** (CarUp, Volvo V70, familjebil) - historiskt lastutrymme/
+  nastan lodrat baklucka, popular bland barnfamiljer/poliser/taxi -
+  allman bilhistoria, ingen enskild siffra att belagga.
+- **2519** (CarUp, Kia e-Niro, kategori struken) - missljud fran
+  elmotor/reduktionsvaxel, sarskilda verkstadsinstruktioner - kant
+  felmonster, relevant som en aterkallelse-liknande uppgift.
+- **2520** (CarUp, Volvo XC40 Recharge, suv) - aldre XC40 Recharge har
+  ~10 mil kortare rackvidd i motorvagsfart an ny modell - jamforelse,
+  redan sedd som lagpoangskandidat (2503) i ev-fact-candidates, ingen
+  ny atgard.
+- **2521** (CarUp, Tesla Model Y, suv) - aldre Model Y har 17 mil
+  kortare rackvidd i motorvagsfart an nyare versionen - samma typ av
+  jamforelse, ingen anekdot.
+- **2522** (CarUp, VW ID.4, suv) - att aga en begagnad ID.4 i fem ar
+  blir ca 1 400 kr/man billigare an att leasa, givet inga dyra fel -
+  ekonomisk jamforelse med reservation utskriven, ingen anekdot.
+
+**Ovriga rader i fonstret:** inget nytt att tillagga sedan 12-13.
+
+**Tre regler (skatter/renoveringsobjekt/avvecklade modeller):** inget
+underlag ikvall.
+
+**Vardeminskning:** 0 rader om vardeminskning/restvarde/skrotalder
+ikvall.
+
+**Marknadsregeln:** inget nytt marke att kontrollera ikvall.
+
+**Kommandevakten (annonskollen):** rader 77 (+1), hoppade 0, bilar 42
+(+1, matchar /upcoming exakt ikvall). LARM 0, GRANSKA 12 (11 redan
+avgjorda + **2513 Suzuki Ignis, nytt**), ANNAN_DRIVLINA 0, INGA_ANNONSER
+30. **Beslut ikvall:** 2513 PARKERAS - GRANSKA: de 10 Blocket-annonserna
+galler nuvarande bensindrivna Ignis som redan sals i Sverige, medan
+raden sjalv (91 hk, 26 kWh LFP, ~31 mil) uttryckligen galler den
+japanska e-Sky-elvarianten (kalla: Teknikens Varld) - matchar "sals
+bara utanfor Sverige" i anvandarens linje. Gardagens rader
+(2026-12-12: parkera 2485, 2486) stams av mot
+/api/admin/morgonfix-atgarder: bada "parkerad", inga FEL.
+
+**Splashvakten:** exitkod 0, "splasharna stammer" - 6 appar, Java
+27.0.1.1, PostgreSQL 18.7 i tre. INFO-raderna (Elbilsladdning: Blocket,
+Elbilsvaruhuset, API Ninjas, YouTube, Pressfloden, Chargeprice, NOBIL)
+ar samma som tidigare natter, inga nya VARNING.
+
+**Elprisremsan (varje natt):** /api/elkostnad 200 OK (energiskattOre
+36,0, elnatRorligOre 28,0). Bilresa electricity-price: `_source`
+"elprisetjustnu", `updated` 2026-12-14T01:30 (farskt).
+
+**Laddpriserna (mandag, avsnitt 13):** kontrollerade kallorna direkt
+(sidorna texten pekar pa, inte reservlistor). **ionity** Sverige
+"direct-kwh-price" 6,09 kr/kWh - oforandrat. **allego** Sverige "Pay as
+you go Ultrafast" 6,30 kr/kWh - oforandrat. **circle k**/**circlek**
+"Priser Circle K laddare Sverige" (egna, ej roaming-blocken for Mer/
+Ionity pa samma sida) 6,69 kr/kWh - oforandrat. **lidl** "Vad kostar
+det per kWh" -> "Via smartphone" DC 5,8 SEK/kWh (inte Lidl App-raden
+4,6) - oforandrat. Alla fyra fick nytt `kontrollerad`: 2026-12-14. **mer**
+gav HTTP 403 fran sajten sjalv (inte molnets proxy) - reserven star
+kvar, `kontrollerad` oforandrad 2026-12-07. 0 prisandringar denna
+mandag.
+
+**Elkostnaden (mandag, avsnitt 13b):** www.skatteverket.se,
+vattenfalleldistribution.se och www.ellevio.se gav alla `connect_rejected`
+fran molnets agentproxy (403, "this session's network settings don't
+allow this host") - INTE sajternas eget svar. energiskattOre (36,0) och
+elnatRorligOre (28,0) lamnas oforandrade, `kontrollerad` oforandrad
+2026-12-13 (lastes inte idag). Under "Vantar pa dig": domanerna nas inte
+fran molnet (Allowed domains).
+
+**Farskheten (mandag, avsnitt 17):** Karusellen: nyaste tips 2026-12-12
+(2 dygn), nyaste video 2026-12-13 (1 dygn) - bada inom 7 dygn, ingen
+atgard kravs. Nyheterna: vroom-news nyaste 2026-12-01 (13 dygn, inom 16),
+aldsta 2026-11-03 (41 dygn, inom 45-dygnsgransen men narmar sig - bevaka).
+Carla: manad "november 2026" efter den 5:e - korrekt (forra manaden).
+Bil-listan: 611 rena elbilar i ev-consumption, 0 saknas i elbilsladdning
+(626 bilar dar; "MG ZS EV" utan trim ar inte med, men "MG ZS EV Long
+Range" och "MG ZS EV 44.5 kWh" ar det - samma kanda trimnamnsmonster som
+Mercedes CLA, inget verkligt tapp). PHEV-filtret stickprovat mot kanda
+fall (C 300e, X5 45e, Octavia iV, Passat eHybrid) - inga traffar i
+elbilsappen.
+
+**CI pa main (mandag, avsnitt 18):** 7 repon, alla senaste korning pa
+main `conclusion: skipped` (= OK) - CarAdvice, Tag (MiniPrisTaget),
+Elbilsladdning, VaderKlader, BiltUthyrning, Bankomat2.0, BensinKostnad.
+0 rott, 0 utan CI.
+
+**Laddtipsen:** granskade ev-fact-candidates (granskade 60). Topp tre
+(2471 Mercedes C 53 poang 6, 2476 Mercedes CLA 250+ poang 4, 2451 BMW i3
+50 xDrive) ar redan skrivna 2026-12-11/12. **2509 (Tesla Model Y,
+forvarmning vid -7°C, poang 4) lamnas AVSIKTLIGT igen** - samma
+bedomning som 2026-12-13: siffrorna (2,7->1,88 kWh/mil) motsager inte
+ev_spec (60 kWh ger ~22-32 mil, "drygt tio extra mil" stammer ungefar)
+men ar fortfarande for osakert belagt for en publik karusellrad. Inget
+nytt tips skrivet - ingen utfyllnad.
+
+**Byggt/testat:** inget kodfix behovdes - DOM GRONT, 0 kodfiler andrade.
+`mvn -q -DskipTests package` gront. `mvn -q test`: **1297 tester, 0
+fel, 0 fallerade** (14,3 s). Baslinjeskriptet
+(`node scripts/mat-baslinje.js docs/baslinje.json`) kort gront,
+kontrollrakning GAR IHOP 3521/3521.
+
+**Over taket - kvar till i morgon:** inget.
+
 ## 2026-12-13
 
 **DOM: GRONT** - allt matt stammer mot baslinjen, ingen avvikelse, inget
