@@ -2331,7 +2331,7 @@ function caTrappanHtml(harRad) {
   };
   return (harRad ? '<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(245,158,11,.25)"></div>' : '')
        + rad('Utan konto', CA_SEARCHES_PER_HOUR + ' sökningar per timme — kostar ingenting', false)
-       + rad('49 kr/mån', '<b>obegränsat</b>, plus AI EV Laddassistent', true);
+       + rad('29 kr/mån', '<b>obegränsat</b>, plus AI EV Laddassistent', true);
 }
 
 /**
@@ -2353,7 +2353,7 @@ function caFyllKvotrutan(serverMeddelande) {
     // tillbaka CA_LOGIN. Då skapas kontot utan att appen någonsin får veta det. Se
     // meddelandelyssnaren nedan — den kontrollerar avsändarens origin.
     + '<div style="margin-top:10px"><a id="ca-rate-limit-link" href="' + CA_API_BASE
-    + '/subscribe.html" target="_blank" rel="opener">Prenumerera – 49 kr/mån →</a></div>';
+    + '/subscribe.html?from=bilradgivning" target="_blank" rel="opener">Prenumerera – 29 kr/mån →</a></div>';
 }
 
 
@@ -4726,7 +4726,7 @@ async function caGetRecommendation() {
 }
 
 function caOpenSubscribe() {
-  window.open(CA_API_BASE + '/subscribe.html', '_blank', 'width=480,height=650,resizable=yes');
+  window.open(CA_API_BASE + '/subscribe.html?from=bilradgivning', '_blank', 'width=480,height=650,resizable=yes');
 }
 
 /* Måste spegla CarController.SEARCHES_PER_HOUR. Baren räknar ner mot det här talet, så ändras
@@ -4768,7 +4768,7 @@ function caUpdateSubBar(isSubscriber, isLoggedIn, remaining, limit, period) {
     prenBtn.style.display = 'none';
     loginLink.style.display = 'inline';
     loginLink.textContent = 'Konto';
-    loginLink.href = CA_API_BASE + '/subscribe.html';
+    loginLink.href = CA_API_BASE + '/subscribe.html?from=bilradgivning';
     loginLink.dataset.action = 'subscribe';
     if (caEmail) { emailEl.textContent = caEmail; emailEl.style.display = 'inline'; }
   } else if (isLoggedIn || caEmail) {
@@ -4779,7 +4779,7 @@ function caUpdateSubBar(isSubscriber, isLoggedIn, remaining, limit, period) {
     if (remaining !== null && remaining <= 5) bar.classList.add('ca-sub-bar-limited');
     if (slut) bar.classList.add('ca-sub-bar-slut');
     prenBtn.style.display = 'inline-block';
-    prenBtn.textContent = 'Prenumerera – 49\xa0kr/m\xe5n';
+    prenBtn.textContent = 'Prenumerera – 29\xa0kr/m\xe5n';
     loginLink.style.display = 'inline';
     loginLink.textContent = 'Logga ut';
     loginLink.href = '#';
@@ -4835,6 +4835,30 @@ function caLogoutBar() {
   localStorage.removeItem('ca_token'); localStorage.removeItem('ca_email'); localStorage.removeItem('ca_status');
   caUpdateSubBar(false, false, null);
 }
+
+// Tillbaka från Stripe-kassan: popupen hinner inte alltid skicka CA_SUBSCRIBED (kopplingen till
+// den här sidan bryts på vägen via Stripe, och på mobilen är popupen en egen flik). Fråga
+// servern igen när fliken blir synlig. Bara 401/403 loggar ut — en 502 under omdeploy ska inte
+// kasta ut någon som just betalat.
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState !== 'visible') return;
+  var token = localStorage.getItem('ca_token');
+  if (!token || localStorage.getItem('ca_status') === 'active') return;
+  fetch(CA_API_BASE + '/api/auth/me', { headers: { 'Authorization': 'Bearer ' + token } })
+    .then(function(r) {
+      if (r.status === 401 || r.status === 403) {
+        localStorage.removeItem('ca_token'); localStorage.removeItem('ca_email'); localStorage.removeItem('ca_status');
+        caUpdateSubBar(false, false, null);
+        return null;
+      }
+      return r.ok ? r.json() : null;
+    }).then(function(d) {
+      if (!d) return;
+      localStorage.setItem('ca_status', d.subscriptionStatus || 'inactive');
+      var active = d.subscriptionStatus === 'active';
+      caUpdateSubBar(active, !active, null);
+    }).catch(function() {});
+});
 
 window.addEventListener('focus', function() {
   if (localStorage.getItem('ca_scroll_to_app')) {
@@ -5692,7 +5716,7 @@ function caRundaKnappar() {
       return a;
     }
 
-    var pren = knapp('', '\uD83D\uDCB3', CA_API_BASE + '/subscribe.html', 'Prenumeration och konto');
+    var pren = knapp('', '\uD83D\uDCB3', CA_API_BASE + '/subscribe.html?from=bilradgivning', 'Prenumeration och konto');
     pren.id = 'ca-rund-pren';
     rad.appendChild(pren);
 

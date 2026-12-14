@@ -36,7 +36,9 @@
 var CA_API_BASE = 'https://caradvice.onrender.com';
 
 function evOpenSubscribe() {
-  window.open(CA_API_BASE + '/subscribe.html', '_blank', 'width=480,height=650,resizable=yes');
+  // ?from= och inte referrern: en annan domän får bara "https://elitrobban.se/" som referrer,
+  // så popupen och Stripes tack-sida visste inte att de skulle tillbaka till Elbilsladdning.
+  window.open(CA_API_BASE + '/subscribe.html?from=elbilsladdning', '_blank', 'width=480,height=650,resizable=yes');
 }
 
 function evGetContentEl() {
@@ -54,7 +56,7 @@ function evInjectStyles() {
   var s = document.createElement('style');
   s.id = 'ev-styles';
   // Samma runda 💳-knapp som bilrådgivningen (.ca-rundknapp i car-advice-main.js) — den breda
-  // raden med "Demo – 30 av 30 frågor … Prenumerera – 49 kr/mån" är borta på båda sidorna.
+  // raden med "Demo – 30 av 30 frågor … Prenumerera – 29 kr/mån" är borta på båda sidorna.
   // Texten bor i knappens title, lägena i färgen: violett = demo, grön = prenumerant,
   // bärnsten = kvoten tar slut, röd puls = slut.
   s.textContent = [
@@ -318,8 +320,10 @@ function evFixPromoText() {
                      + 'Prenumerera f\xf6r obegr\xe4nsad tillg\xe5ng.';
   }
   var knapp = document.querySelector('.elpromo-loggedout .elpromo-btn-outline');
-  if (knapp && knapp.textContent.trim() === 'Logga in') {
-    knapp.textContent = 'Prenumerera – 49\xa0kr/m\xe5n';
+  // 49 kr: priset sänktes till 29 kr/mån 2026-12-14, och blocket bär det gamla tills det
+  // klistras om (källan Bilresa/src/elbilsladdning-promo.html är redan rättad).
+  if (knapp && (knapp.textContent.trim() === 'Logga in' || /49\s*kr/.test(knapp.textContent))) {
+    knapp.textContent = 'Prenumerera – 29\xa0kr/m\xe5n';
   }
   var demoLank = document.querySelector('.elpromo-loggedout .elpromo-btn');
   if (demoLank && demoLank.textContent.trim() === 'Testa demo') {
@@ -345,6 +349,15 @@ async function evCheckAuth() {
   evFixPromoText();
   setTimeout(evFixPromoText, 1200);
 
+  await evHamtaStatus();
+}
+
+// Frågar servern om kontots status och ritar om knappen. Körs vid sidladdning och när fliken
+// blir synlig igen: efter Stripe-kassan kommer besökaren ofta tillbaka utan att popupen
+// skickat CA_SUBSCRIBED (kopplingen till fönstret som öppnade den bryts på vägen via Stripe,
+// och på mobilen är popupen en egen flik). Utan omkontrollen stod knappen kvar på "Inloggad"
+// tills sidan laddades om.
+async function evHamtaStatus() {
   var token = localStorage.getItem('ca_token');
   if (!token) return;
 
@@ -387,6 +400,10 @@ window.addEventListener('message', function(ev) {
     localStorage.removeItem('ca_status');
     evUpdateSubBar(false, false);
   }
+});
+
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState === 'visible' && localStorage.getItem('ca_status') !== 'active') evHamtaStatus();
 });
 
 // Inloggning i en annan flik (t.ex. bilrådgivningen) syns här direkt — samma lyssnare som där.

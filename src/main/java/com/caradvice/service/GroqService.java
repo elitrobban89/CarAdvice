@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
 public class GroqService {
 
     private static final Logger log = LoggerFactory.getLogger(GroqService.class);
-    private static final String SUBSCRIPTION_PRICE = "49 kr/mån";
+    private static final String SUBSCRIPTION_PRICE = "29 kr/mån";
     private static final String DEPRECIATION_RULE =
             "NYPRIS PER GENERATION: Se \"ICE-nypris\"-tabellen nedan. Begagnatpris = nypris (för bilens generation) × koefficient: ×0.85 (1år), ×0.75 (2år), ×0.65 (3år), ×0.57 (4år), ×0.50 (5år), ×0.44 (6år), ×0.39 (7år), ×0.34 (8+år).";
 

@@ -2363,7 +2363,7 @@ function bcUpdateDemoUI() {
     if (lank) lank.addEventListener('click', function(ev) {
       ev.preventDefault();
       if (window.bcGuardOpenSubscribe) bcGuardOpenSubscribe();
-      else window.open('https://caradvice.onrender.com/subscribe.html', '_blank', 'width=480,height=650,resizable=yes');
+      else window.open('https://caradvice.onrender.com/subscribe.html?from=bransle', '_blank', 'width=480,height=650,resizable=yes');
     });
   }
   bcKortIkonPaCta();
@@ -3271,6 +3271,30 @@ if (document.readyState === 'loading') {
   bcUpdateDemoUI();
   bcVerifyLogin();
 }
+
+// Tillbaka från Stripe-kassan: popupen hinner inte alltid skicka CA_SUBSCRIBED (kopplingen till
+// den här sidan bryts på vägen via Stripe, och på mobilen är popupen en egen flik). Fråga
+// servern igen när fliken blir synlig, så att prenumerationen syns utan omladdning.
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState === 'visible' && localStorage.getItem('ca_token')
+      && localStorage.getItem('ca_status') !== 'active') bcVerifyLogin();
+});
+
+// Priset sänktes från 49 till 29 kr/mån 2026-12-14. Köpknappen i WordPress-blocket är statisk
+// HTML och bär det gamla priset tills blocket klistras om (källan
+// Bilresa/src/bensinkostnad-wordpress.html är redan rättad) — rätta texten vid körning.
+// Bara textnoder, så att ikoner i knappen blir kvar.
+(function bcRattaPris() {
+  function ratta() {
+    document.querySelectorAll('.bc-login-cta-btn').forEach(function(el) {
+      el.childNodes.forEach(function(n) {
+        if (n.nodeType === 3 && /49\s*kr/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/49(\s*)kr/, '29$1kr');
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ratta);
+  else ratta();
+})();
 
 
 // ═══════════════════════════════════════════════════════

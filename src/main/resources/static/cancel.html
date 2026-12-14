@@ -24,11 +24,13 @@
   <br>
   <button class="btn" onclick="tryAgain()">Försök igen</button>
   <br>
-  <a href="javascript:window.close()" class="btn-close">Stäng</a>
+  <a href="#" class="btn-close" onclick="caTillbaka(); return false;" data-tillbaka>← Tillbaka</a>
 </div>
+<script src="/kassa-retur.js"></script>
 <script>
 function tryAgain() {
-  window.location.href = '/subscribe.html';
+  // from= foljer med, annars blev rubriken "BilRådgivning" for den som kom fran elbilsappen
+  window.location.href = '/subscribe.html?from=' + encodeURIComponent(window.caKassaFran || '');
 }
 </script>
 </body>

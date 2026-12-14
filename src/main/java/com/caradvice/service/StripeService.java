@@ -5,6 +5,7 @@ import com.caradvice.repository.UserRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.stripe.Stripe;
+import com.stripe.exception.InvalidRequestException;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Customer;
 import com.stripe.model.Event;
@@ -50,24 +51,67 @@ public class StripeService {
         this.userRepo = userRepo;
     }
 
-    public String createCheckoutSession(User user) throws Exception {
-        Stripe.apiKey = secretKey;
+    /**
+     * Appen besökaren kom från, som den ska tillbaka till efter kassan (se kassa-retur.js).
+     * Bara kända namn släpps igenom: värdet hamnar i en URL som Stripe redirectar till.
+     */
+    static String returParam(String from) {
+        if (from == null) return "";
+        return switch (from) {
+            case "elbilsladdning", "bransle", "bilradgivning" -> "from=" + from;
+            default -> "";
+        };
+    }
 
-        SessionCreateParams params = SessionCreateParams.builder()
+    public String createCheckoutSession(User user, String from) throws Exception {
+        Stripe.apiKey = secretKey;
+        String customerId = user.getStripeCustomerId();
+        if (customerId != null && !customerId.isBlank()) {
+            try {
+                return Session.create(sessionParams(user, from, customerId)).getUrl();
+            } catch (InvalidRequestException e) {
+                // Kunden finns inte hos Stripe (raderad, eller sparad med nycklar från det andra
+                // läget, test/live). Då blir köpet en ny kund i stället för ett fel i kassan.
+                if (!"customer".equals(e.getParam())) throw e;
+                log.warn("Stripe-kunden {} för userId={} finns inte — kassan skapar en ny", customerId, user.getId());
+            }
+        }
+        return Session.create(sessionParams(user, from, null)).getUrl();
+    }
+
+    /**
+     * Kassans parametrar. Har användaren betalat förut skickas Stripe-kunden i stället för
+     * e-postadressen, och kassan får visa kundens sparade kort — då ligger kortet förvalt och
+     * köpet är ett klick. Med bara e-postadressen blev varje köp en ny kund utan sparade kort,
+     * så kortet (och Link-koden) fick fyllas i varje gång.
+     *
+     * <p>Alla tre redisplay-värdena: kort som sparats av en prenumeration får inte
+     * {@code allow_redisplay=always}, och utan filter visar kassan bara {@code always}.
+     */
+    SessionCreateParams sessionParams(User user, String from, String customerId) {
+        String retur = returParam(from);
+        SessionCreateParams.Builder b = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.SUBSCRIPTION)
-                .setSuccessUrl(baseUrl + "/success.html?session_id={CHECKOUT_SESSION_ID}")
-                .setCancelUrl(baseUrl + "/cancel.html")
-                .setCustomerEmail(user.getEmail())
+                .setSuccessUrl(baseUrl + "/success.html?session_id={CHECKOUT_SESSION_ID}"
+                        + (retur.isEmpty() ? "" : "&" + retur))
+                .setCancelUrl(baseUrl + "/cancel.html" + (retur.isEmpty() ? "" : "?" + retur))
                 .addLineItem(SessionCreateParams.LineItem.builder()
                         .setPrice(priceId)
                         .setQuantity(1L)
                         .build())
                 .putMetadata("userId", String.valueOf(user.getId()))
-                .putMetadata("token", user.getSessionToken())
-                .build();
-
-        Session session = Session.create(params);
-        return session.getUrl();
+                .putMetadata("token", user.getSessionToken());
+        if (customerId != null) {
+            b.setCustomer(customerId)
+             .setSavedPaymentMethodOptions(SessionCreateParams.SavedPaymentMethodOptions.builder()
+                     .addAllowRedisplayFilter(SessionCreateParams.SavedPaymentMethodOptions.AllowRedisplayFilter.ALWAYS)
+                     .addAllowRedisplayFilter(SessionCreateParams.SavedPaymentMethodOptions.AllowRedisplayFilter.LIMITED)
+                     .addAllowRedisplayFilter(SessionCreateParams.SavedPaymentMethodOptions.AllowRedisplayFilter.UNSPECIFIED)
+                     .build());
+        } else {
+            b.setCustomerEmail(user.getEmail());
+        }
+        return b.build();
     }
 
     private LocalDateTime toLocalDateTime(Long epochSeconds) {

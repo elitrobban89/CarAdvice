@@ -11,7 +11,7 @@
 var CA_API_BASE = 'https://caradvice.onrender.com';
 
 function bcGuardOpenSubscribe() {
-  window.open(CA_API_BASE + '/subscribe.html', '_blank', 'width=480,height=650,resizable=yes');
+  window.open(CA_API_BASE + '/subscribe.html?from=bransle', '_blank', 'width=480,height=650,resizable=yes');
 }
 
 function bcGuardGetContentEl() {
@@ -110,7 +110,7 @@ function bcGuardUpdateSubBar(isSubscriber, isLoggedIn) {
     desc.textContent      = ' – prenumeration kr\xe4vs';
     bar.classList.add('bc-limited');
     prenBtn.style.display   = 'inline-block';
-    prenBtn.textContent     = 'Prenumerera – 49\xa0kr/m\xe5n';
+    prenBtn.textContent     = 'Prenumerera – 29\xa0kr/m\xe5n';
     loginLink.style.display = 'inline';
     loginLink.textContent   = 'Logga ut';
     loginLink.dataset.action = 'logout';
@@ -150,10 +150,10 @@ function bcGuardBuildPaywallCard(isLoggedIn) {
     ? 'Prenumeration kr\xe4vs'
     : 'Logga in f\xf6r att anv\xe4nda kalkylatorn';
   var text = isLoggedIn
-    ? 'Ditt konto saknar aktiv prenumeration. Prenumerera f\xf6r 49\xa0kr/m\xe5n och f\xe5 full \xe5tkomst till alla tre tj\xe4nsterna.'
-    : 'Br\xe4nslekostnadsber\xe4kning, EVLadd &amp; Köpråd och AI Bilr\xe5dgivning ing\xe5r i prenumerationen p\xe5 49\xa0kr/m\xe5n.';
+    ? 'Ditt konto saknar aktiv prenumeration. Prenumerera f\xf6r 29\xa0kr/m\xe5n och f\xe5 full \xe5tkomst till alla tre tj\xe4nsterna.'
+    : 'Br\xe4nslekostnadsber\xe4kning, EVLadd &amp; Köpråd och AI Bilr\xe5dgivning ing\xe5r i prenumerationen p\xe5 29\xa0kr/m\xe5n.';
   var btnText = isLoggedIn
-    ? 'Prenumerera – 49\xa0kr/m\xe5n'
+    ? 'Prenumerera – 29\xa0kr/m\xe5n'
     : 'Logga in / Prenumerera';
   return (
     '<div class="bc-pw-icon">⛽</div>' +

@@ -67,7 +67,8 @@
 
   <div class="test-banner">
     <strong>🧪 Testläge – inga riktiga betalningar</strong>
-    Använd testkort: <code>4242 4242 4242 4242</code> · Valfritt utgångsdatum · Valfri CVC
+    Använd testkort: <code>4242 4242 4242 4242</code> · Valfritt utgångsdatum · Valfri CVC<br>
+    Ber Stripe om en kod för att logga in med Link? Skriv <code>000000</code> — i testläge skickas ingen riktig kod.
   </div>
 
   <!-- Logged-in view -->
@@ -86,7 +87,7 @@
       </div>
       <div class="divider">— Vill du ha mer? —</div>
       <div class="pricing">
-        <div class="price">49 kr<span>/mån</span></div>
+        <div class="price">29 kr<span>/mån</span></div>
         <ul>
           <li>Obegränsade bilsökningar</li>
           <li>Obegränsad AI-chatt</li>
@@ -105,10 +106,12 @@
         <p id="subEndsAt"></p>
         <p id="subRenewal"></p>
       </div>
-      <button class="btn btn-back" id="backBtn" onclick="goBack()">← Tillbaka till bilrådgivningen</button>
       <button class="btn btn-cancel" id="cancelBtn" onclick="cancelSubscription()">Avsluta prenumeration</button>
       <button class="btn btn-reactivate" id="reactivateBtn" onclick="reactivateSubscription()" style="display:none;">Återaktivera prenumeration</button>
     </div>
+    <!-- Tillbaka-knappen syns för alla inloggade, inte bara prenumeranter: den som angrar sig
+         före kassan ska också hitta hem (förut låg den bara i activeSection). -->
+    <button class="btn btn-back" id="backBtn" onclick="goBack()" data-tillbaka>← Tillbaka</button>
     <button class="btn btn-logout" onclick="logout()">Logga ut</button>
   </div>
 
@@ -145,28 +148,21 @@
       <div class="success" id="registerSuccess"></div>
       <button type="submit" class="btn btn-primary">Skapa konto</button>
     </form>
+    <button class="btn btn-logout" type="button" onclick="goBack()" data-tillbaka>← Tillbaka</button>
   </div>
 </div>
 
+<script src="/kassa-retur.js"></script>
 <script>
 const API = '';
 
-// Kontextmedveten rubrik + tillbaka-text utifran vilken sida som oppnade popupen.
-// document.referrer = oppnarsidans URL (satts for window.open-popups); ?from= kan overrida.
+// Kontextmedveten rubrik utifran vilken app som oppnade popupen (kassa-retur.js avgor vilken,
+// och satter tillbaka-knapparnas text).
 (function applyContext() {
-  var ref = '';
-  try { ref = ((new URLSearchParams(location.search).get('from')) || document.referrer || '').toLowerCase(); } catch (e) {}
-  var ctx;
-  if (ref.indexOf('bransle') !== -1 || ref.indexOf('bensinkost') !== -1) {
-    ctx = { title: 'Bränslekostnadberäkning', label: 'Bränslekostnad&shy;beräkning', back: 'Bränslekostnad&shy;beräkning' };
-  } else if (ref.indexOf('elbilsladdning') !== -1) {
-    ctx = { title: 'Elbilsladdning', label: 'Elbilsladdning', back: 'Elbilsladdning' };
-  } else {
-    ctx = { title: 'BilRådgivning', label: 'BilRådgivning', back: 'bilrådgivningen' };
-  }
-  try { document.title = 'Logga in / Prenumerera – ' + ctx.title; } catch (e) {}
-  var h = document.getElementById('ctxTitle'); if (h) h.innerHTML = ctx.label;
-  var b = document.getElementById('backBtn'); if (b) b.innerHTML = '← Tillbaka till ' + ctx.back;
+  var app = window.caKassaApp;
+  if (!app) return;
+  try { document.title = 'Logga in / Prenumerera – ' + app.titel; } catch (e) {}
+  var h = document.getElementById('ctxTitle'); if (h) h.textContent = app.rubrik;
 })();
 
 function switchTab(tab) {
@@ -276,7 +272,8 @@ async function startCheckout() {
   btn.textContent = 'Laddar...'; btn.disabled = true;
   const token = localStorage.getItem('ca_token');
   try {
-    const r = await fetch(API + '/api/stripe/checkout', {
+    // from= gor att Stripe skickar tillbaka till success/cancel.html med samma app som malet.
+    const r = await fetch(API + '/api/stripe/checkout?from=' + encodeURIComponent(window.caKassaFran || ''), {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + token }
     });
@@ -288,7 +285,9 @@ async function startCheckout() {
 
 function goBack() {
   localStorage.setItem('ca_scroll_to_app', '1');
-  window.close();
+  // Bara window.close() gjorde ingenting i en flik webblasaren inte later sidan stanga
+  // (vanligt pa mobilen) — caTillbaka gar da till appens adress i stallet.
+  if (window.caTillbaka) window.caTillbaka(); else window.close();
 }
 
 async function cancelSubscription() {
