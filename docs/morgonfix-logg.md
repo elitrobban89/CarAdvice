@@ -1,5 +1,152 @@
 # Morgonfix-logg
 
+## 2026-12-15
+
+**DOM: GRONT** - grundkollen, Groq, vPIC, drivmedelsraknaren, kategorivakten,
+bagagelarmet, kommandevakten, kontrollrakningen, splashvakten och OSV ar alla
+grona och stammer mot baslinjen. Inga nya rader kravde ett beslut, inga dolda
+rader hade natt 7 dygn, och ingen oppen morgonfix-PR lag kvar - darav GRONT.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-15 00:27:40 (vintertidsfonstret
+00:15-00:50), status OK, databasen OK, deployad commit **cd48cb2** matchar
+origin/main exakt. uptimeSeconds ~24300 (~6,8 h) - ingen omstart under natten
+(startedAt 2026-12-14T17:53:10Z, fore kedjan 23:00 UTC).
+
+**Nattens korning:** status OK, newInsights 6. perSource: Teknikens Varld 1 av
+1 lasta, Vi Bilagare 1 av 7, M Sverige 0 av 0 (tyst natt, normalt), M3 0 av 3
+(inget nytt denna natt, ingen tvanattersavvikelse annu), Auto Motor & Sport 1
+av 6, CarUp 3 av 12, Folksam 0. ev-specs: uppdaterade 7, nya 0 (kollisioner
+171, varav pris 2, rackvidd 6, batteri 1, dc 2, ac 0) - inom 0-25. cargo-specs:
+2 nya bilnamn (inom 2-20), 0 av 2 bagagevolymer fyllda (0 omprovningar), 0 av 0
+generationsar.
+
+**Groq:** HTTP 200, {"status":"OK","models":["openai/gpt-oss-120b",
+"openai/gpt-oss-20b","qwen/qwen3.8-27b"]} - exakt referensen, fjarde platsen
+tom som vantat.
+
+**Tackningen:** cargo total 1886->**1888** (+2, matchar cargo-specs 2 nya
+bilnamn). evSpecs 675 (still, bara uppdateringar i natt). ice_consumption 960
+(still). Kontrollrakning **1888+675+960=3523=variants**, gar ihop. medVolym
+1068 (still) / bagageMissar 863->**865** (+2) - still+VUXIT enligt
+domregeln i 3f: **OK, inte avvikelse** (matchar cargo-specs "0 av 2 kvar" -
+bada arbetslistans bilar provades och missade). evPowers 566 (still), foljer
+evSpecs som ocksa star still. Generationsaren: 291/19 (still, total+missar=310,
+fonstret stangt sedan 10-20 - vantat). vPIC: kontrollerade 291, hoppade 0,
+vpicAnrop 275, OK 126, INGEN_DATA 165, **AVVIKER 0** - exakt referensen.
+Drivmedel: 531/444/87/16 - de elva el-raderna och de fem handsatta ice-raderna
+oforandrade, ingen flip. Ko **77 rader / 42 bilar** (oforandrat - inga nya
+kommande-kandidater i natt). models 2373->2375 (+2), apiCars 2160->2162 (+2),
+insights 2030->**2036** (+6, matchar newInsights exakt). Kategorier: suv
+902->903 (+1), tom 233->235 (+2, de tva veteranraderna nedan), familjebil 369
+(still), smaabil 323->324 (+1), elbil 190->192 (+2), laddhybrid 13 (still) -
+summan av deltana (6) matchar nattens 6 nya rader exakt.
+
+**Kategorivakten:** totalt 2, iBufferten 2 (uptime ~6,8 h tacker hela natten).
+**Volvo 745** (web-insights [veteran]) och **Volvo 740** (web-insights
+[veteran]) fick bada kategori+drivmedel struket ("arsmodell 30 ar eller
+aldre" / "modellen slutade tillverkas 1992") - vakten gjorde sitt jobb, inget
+hal, ingen av raderna behall kategori eller drivmedel.
+
+**Nattens nya rader (id 2523-2528):**
+- **2523** (Teknikens Varld, Tesla Model 3, elbil) - TUV-rapporten 2027,
+  "tredje samst i klassen, 12,5 % allvarliga fel". Marknad namngiven (TUV =
+  Tyskland), ingen brist.
+- **2524** (Vi Bilagare, Jaguar I-Pace, elbil) - battericellsbyte fyra ganger,
+  over ett ar pa verkstad. Dokumenterat fel, inte en preferensanekdot.
+- **2525** (Auto Motor & Sport, Dacia Spring, smaabil) - vaghallning i test,
+  ratt kategori for en kei-liknande smabil.
+- **2526/2527** (CarUp->web-insights [veteran], Volvo 745/740) - se
+  Kategorivakten ovan.
+- **2528** (CarUp, Mercedes EQC, suv) - batterihojets metallskruvar ersatta
+  med plastclips, risk for korrosion/lackage. Teknisk reliabilitetsuppgift,
+  ratt kategori.
+Alla sex godkanda, 6 av 6 bra. Ovriga rader i fonstret (2479-2522, tidigare
+natter) genomgangna - inga nya PROMPTMISS, inga kategorifel, ingen anekdot om
+personliga preferenser, inga skatterader eller renoveringsobjekt som star
+ensamma utan belagg.
+
+**Tre regler (skatter/renoveringsobjekt/avvecklade modeller):** inget underlag
+i natt - ingen av de sex nya raderna ar en ren skatterad eller ett
+renoveringsobjekt (2495/2499/2500, aldre i fonstret, ar
+vardeminskningsinnehall om en billig begagnad S600, inte ett
+renoveringsobjekt). Avvecklade modeller: inget underlag, ingen overblockering
+upptackt.
+
+**Vardeminskning:** 3 av 6 nya rader ror tillforlitlighet/skaderisk (2523
+TUV-rapport, 2524 batteri, 2528 batterihoje) - alla med namngiven kalla eller
+teknisk fakta, ingen saknar marknadsangivelse.
+
+**Kommandevakten (ad-check):** rader 77, bilar 42, hoppade 0. perStatus:
+**LARM 0**, UPPSLAG_MISSLYCKADES 0, GRANSKA 12, ANNAN_DRIVLINA 0, INGA_ANNONSER
+30. raderUtanNyhetsord tomt pa alla 42 bilar. Alla tidigare lasta/beslutade
+rader (Mazda 6e, Range Rover-familjen, Hyundai Bayon/Tucson m.fl.) star kvar
+som GRANSKA/INGA_ANNONSER via raderBeslutade, ingen regression. Inga nya
+kommande-rader i kon i natt (77/42 oforandrat mot baslinjen) - **inga nya
+kobeslut behovdes**. `/dolda` gav 0 (inga raderingskandidater, ingen rad dold
+>= 7 dygn).
+
+**Marknadsregeln:** inget nytt bilnamn i natt antyder ett marke som inte saljs
+i Sverige - ingen Blocket-kontroll gjord.
+
+**Laddtips i natt: 0.** `ev-fact-candidates` (60 granskade, upp till id 2528).
+Topp tva (2471 Mercedes C 53 poang 6, 2476 Mercedes CLA 250+ poang 4) ar redan
+skrivna 2026-12-11/12 - dubbletter, skrivs inte igen. **2509 (Tesla Model Y,
+forvarmning vid -7 degC, poang 4) lamnas AVSIKTLIGT igen, tredje natten i
+rad** (samma bedomning som 2026-12-13/14: siffrorna motsager inte ev_spec men
+ar for osakert belagda for en publik karusellrad). 2503/2498 (poang 1) och
+2474 (v2l/v2h, poang 1) for svaga. Ingen kandidat klarade kraven i natt.
+
+**Elprisremsan:** elkostnad.json OK (energiskattOre 36,0, elnatRorligOre 28,0,
+kontrollerad 2026-12-13, 2 dygn - ingen mandagsuppdatering i natt). Bilresa
+spot: `_source` elprisetjustnu, `updated` 2026-12-15T01:30 (inom 2 timmar) -
+ingen fallback.
+
+**Splashvakten:** `node scripts/splash-vakt.js` - **Dom: splasharna stammer.**
+6 appar (MiniPrisTaget, Bankomat 2.0, Elbilsladdning, CarAdvice, VaderKlader,
+Branslekostnad), alla Java 27 (Node 26 for Branslekostnad), PostgreSQL 18.x i
+tre, alla autodeployer pa grenens topp. Inga LARM, inga VARNING, bara kanda
+INFO-rader (dolda kallor bakom befintliga rader i Elbilsladdning).
+
+**Versionskollen (15:e i manaden):** 7 projekt, **2 beroenden efter (0 major,
+1 minor, 1 patch)**: Bankomat 2.0 maven-surefire-plugin 3.6.1->3.7.0 (minor),
+CarAdvice poi-ooxml 6.0.0->6.0.1 (patch). Ingen uppgradering gjord (ramarna
+rad 10, sedan 12-13 gor ett separat jobb det). Spring Boot ar redan 4.2.0 i
+alla sju repon, samma som senaste stabila pa Maven Central - ingen splash
+ligger efter senaste version. context7.com: manadskvoten slut - GitHubs
+slappsida for Spring Boot 4.2.0 lastes i stallet (WebFetch): Apache
+Pulsar-stod avvecklat (#52752, CarAdvice anvander inte Pulsar - grep tomt) och
+ett beteendebyte for forwarded headers i REAKTIVA appar (#52800) - CarAdvice
+och ovriga sex repon anvander spring-boot-starter-webmvc, inte webflux, sa
+**ej paverkat**. Spring Data JPA/Hibernate, Spring Security, Thymeleaf, Spring
+JDBC, Jsoup, Leaflet och Express kontrollerades inte individuellt mot context7
+i natt (kvoten slut) - **ej kontrollerat djupare**, flaggas har sa natten
+efter vet om det.
+
+**README-driften:** 7 projekt jamforda (README mot byggfil): Java 27 och
+Spring Boot 4.2.0 stammer overallt, Jsoup 1.24.1 (CarAdvice, Elbilsladdning)
+stammer, sqlite-jdbc 3.55.0.0 och JUnit 6.1.3 (Bankomat 2.0) stammer, Node
+26/Express 5 (Branslekostnad) stammer. **0 rader drift.**
+
+**Sakerhetshal (OSV):** forsta kontrollen sedan regeln infordes 12-04 (forra
+dag-01/15 var 12-01, fore regeln). 14 paket kontrollerade mot api.osv.dev:
+spring-boot 4.2.0, spring-core/spring-webmvc 7.1.0, tomcat-embed-core 11.0.27,
+postgresql-jdbc 42.7.14, jackson-databind 3.1.8, jsoup 1.24.1, poi-ooxml
+6.0.0, stripe-java 34.2.0 (CarAdvice), spring-security-core 7.2.0, thymeleaf
+3.1.7.RELEASE, sqlite-jdbc 3.55.0.0, express 5.3.0, junit-jupiter 6.1.3
+(ovriga repon, alla delar samma Spring Boot 4.2.0-BOM). **Inga kanda
+sakerhetshal i nagot av de 14 paketen.**
+
+**Byggt/testat:** inget kodfix behovdes - DOM GRONT, 0 kodfiler andrade.
+Baslinjeskriptet (`node scripts/mat-baslinje.js docs/baslinje.json`) kort
+gront pa ~79 s, kontrollrakning GAR IHOP 3523/3523. Inget Maven-bygge kort
+(ingen kodandring att testa).
+
+**Over taket - kvar till i morgon:** inget.
+
+**Drift:** cd48cb2 = origin/main, inga reverts i senaste git-loggen, ingen
+oppen morgonfix-PR att flytta (grenen fanns inte nar natten borjade - PR #111
+mergades automatiskt 2026-12-14 00:51 UTC och grenen togs bort som vantat).
+
 ## 2026-12-14
 
 **DOM: GRONT** - allt matt stammer mot baslinjen, ingen avvikelse, inget
