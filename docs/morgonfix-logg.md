@@ -1,5 +1,138 @@
 # Morgonfix-logg
 
+## 2026-12-16
+
+**DOM: GRONT** - grundkollen, Groq, vPIC, drivmedelsraknaren, kategorivakten,
+bagagelarmet, kommandevakten, kontrollrakningen och splashvakten ar alla grona
+och stammer mot baslinjen. Inga nya rader kravde ett beslut, inga dolda rader
+hade natt 7 dygn, och ingen oppen morgonfix-PR lag kvar - darav GRONT.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-16 00:29:40 (vintertidsfonstret
+00:15-00:50), status OK, databasen OK, deployad commit **c65c942** matchar
+origin/main exakt. uptimeSeconds 85312 (~23,7 h) - ingen omstart under natten.
+
+**Nattens korning:** status OK, newInsights 7. perSource: Teknikens Varld 4 av
+2 lasta, Vi Bilagare 1 av 10, M Sverige 0 av 0 (tyst natt, normalt), M3 0 av 4,
+Auto Motor & Sport 0 av 5, CarUp 2 av 12, Folksam 0. ev-specs: uppdaterade 7,
+nya 2 (kollisioner 171, bagagevolymer 1, varav pris 2, rackvidd 6, batteri 1,
+dc 2, ac 0) - inom 0-25. cargo-specs: 0 nya bilnamn, 0 av 0 bagagevolymer (0
+omprovningar), 0 av 0 generationsar - arbetslistan tom bada halvor, inget att
+gora, inte en avvikelse.
+
+**Groq:** HTTP 200, {"status":"OK","models":["openai/gpt-oss-120b",
+"openai/gpt-oss-20b","qwen/qwen3.8-27b"]} - exakt referensen, fjarde platsen
+tom som vantat.
+
+**Tackningen:** cargo total 1888->**1889** (+1). cargo-specs gjorde 0
+bagagevolymer, men ev-specs perSource bar "bagagevolymer: 1" - det ar B-faltet
+(3b) som forklarar hela skillnaden, inget hal. evSpecs 675->**677** (+2,
+matchar ev-specs "nya: 2"). ice_consumption 960 (still). Kontrollrakning
+**1889+677+960=3526=variants**, gar ihop. medVolym 1068->**1069** (+1, samma
+B-forklaring) / bagageMissar 865 (still) - enligt domregeln i 3f ett lage dar
+KB=0/KG=0 (listan slut) gor "still+OFORANDRAD" till **OK**. evPowers
+566->**568** (+2), foljer evSpecs uppat som vantat. Generationsaren: 291/19
+(still, total+missar=310, fonstret stangt sedan 10-20 - vantat). vPIC:
+kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126, INGEN_DATA 165, **AVVIKER
+0** - exakt referensen. Drivmedel: 531->**532** / 444->**445** / 87 / 16 - de
+elva el-raderna och de fem handsatta ice-raderna oforandrade (kontrollerat mot
+listan), ingen flip, manuella fortfarande 16. Ko **77 rader / 42 bilar**
+(oforandrat mot gardagens baslinje - se Kommandevakten). models 2375->2377
+(+2), apiCars 2162->2164 (+2), insights 2036->**2043** (+7, matchar
+newInsights exakt). Kategorier: suv 903->905 (+2: 2534 Volvo XC70, 2533 Volvo
+XC90), tom 235->240 (+5: 2535 Porsche Taycan 4S, 2529-2532 Kia PV5 x4),
+familjebil/smaabil/elbil/laddhybrid oforandrade - summan av deltana (7)
+matchar nattens 7 nya rader exakt.
+
+**Kategorivakten:** totalt 0, iBufferten 0 (uptime ~23,7 h tacker hela
+natten) - inga utslag sedan senaste omstarten, inte att vakten aldrig faller.
+
+**Render-loggen (WARN+ERROR, 0 fel, 32 varningar):** inga ERROR. WARN-raderna
+ar vPIC-404or for Alfa Romeo/Land Rover (INGEN_DATA-arstal, vantat), en
+EvDatabaseScraperService-rad om 171 kollisioner (matchar ev-specs perSource,
+kand sparr), tva timeout-varningar fran Elbilsladdning/Bilresa (ett annat
+repos egen prisfalt, utanfor CarAdvice-rutinen) - och tva rader vart om:
+**UpcomingAutoReleaseService slappte Kia PV5-raderna 2529-2532** samma natt
+de skrevs ("50 annonser och raden sager inget om framtiden"), efter att
+**WebInsightScraperServices extravakt** forst hade PARKERAT 2529 ("positioneras
+som en direkt konkurrent till ... VW ID. Buzz") i kommande-kon som en mojlig
+kommande-modell-rad. Annonskollen visade sedan att Kia PV5 redan sals i
+Sverige (50 Blocket-annonser) och att raden sjalv inte bar nagot
+framatsyftande sprak, sa autoslappet slapp den direkt - ratt utfall enligt
+ANVANDARENS LINJE (9h), ingen regression pa lasregeln i 3b (ingen av raderna
+var parkerad genom ett BESLUT, bara av extravaktens egen, olasta markering).
+
+**Nattens nya rader (id 2529-2535):**
+- **2529-2532** (Teknikens Varld, Kia PV5, elbil, tom kategori) - interior,
+  laddkontaktens placering, vandradie, positionering mot VW ID. Buzz. Tom
+  kategori ar vakten som gjort sitt jobb (PV5 ar varken tydligt lag eller
+  stor i taxonomin). Se Render-loggen ovan for autoslappet pa 2529.
+- **2533** (Vi Bilagare, Volvo XC90 laddhybrid, suv) - batterifel och
+  forsenad aterkallelse. Dokumenterat fel, inte en preferensanekdot, ratt
+  kategori (XC90 ar en stor SUV).
+- **2534** (CarUp, Volvo XC70, suv) - agarundersokning dar XC70 kom forst,
+  fore XC60/V90/EX30. **Notis, inte ett fynd:** texten namner ingen marknad
+  och ingen kalla for undersokningen - det ar en rankning, inte en
+  vardeminskningssiffra, sa marknadsangivelsekravet i avsnitt 6 traffar inte
+  rent formellt, men om agarundersokningen visar sig vara utlandsk bor raden
+  ses over. Flaggas har sa natten efter vet om det.
+- **2535** (CarUp, Porsche Taycan 4S, tom kategori) - prissankning 448 000 kr
+  efter tre ars lager. Relevant prisuppgift, ingen anekdot.
+Alla sju godkanda (2534 med reservationen ovan), 7 av 7 bra. Ovriga rader i
+fonstret (2486-2528, tidigare natter) genomgangna - inga nya PROMPTMISS,
+inga kategorifel, ingen anekdot om personliga preferenser, inga skatterader
+eller renoveringsobjekt som star ensamma utan belagg.
+
+**Tre regler (skatter/renoveringsobjekt/avvecklade modeller):** inget
+underlag i natt - ingen av de sju nya raderna ar en ren skatterad eller ett
+renoveringsobjekt. Avvecklade modeller: inget underlag, ingen overblockering
+upptackt.
+
+**Vardeminskning:** 2 av 7 nya rader ror tillforlitlighet (2533 batterifel,
+2534 agarundersokning) - 2533 har namngiven kalla (Vi Bilagare) och beskriver
+ett dokumenterat fel, ingen brist. 2534 saknar marknadsangivelse, se noten
+under Nattens nya rader ovan.
+
+**Kommandevakten (ad-check):** rader 77, bilar 42, hoppade 0. perStatus:
+**LARM 0**, UPPSLAG_MISSLYCKADES 0, GRANSKA 12, ANNAN_DRIVLINA 0, INGA_ANNONSER
+30. raderUtanNyhetsord tomt pa alla 42 bilar. Alla rader star kvar som
+GRANSKA/INGA_ANNONSER via raderBeslutade, ingen regression (Mazda 6e, Range
+Rover-familjen, Hyundai Bayon/Tucson, Tucson gen 5, C-klass Electric m.fl. -
+alla tidigare avgjorda fall oforandrade). Inga nya kommande-rader i kon i natt
+(77/42 oforandrat mot gardagens baslinje) - **inga nya kobeslut behovdes**.
+`/dolda` gav 0 (inga raderingskandidater, ingen rad dold >= 7 dygn).
+
+**Marknadsregeln:** inget nytt bilnamn i natt antyder ett marke som inte
+saljs i Sverige - ingen Blocket-kontroll gjord.
+
+**Laddtips i natt: 0.** `ev-fact-candidates` (60 granskade, upp till id 2535).
+Toppkandidaterna: **2509 (Tesla Model Y, forvarmning vid -7 degC, poang 4)
+lamnas AVSIKTLIGT igen, FJARDE natten i rad** (samma bedomning som
+2026-12-13/14/15: siffrorna motsager inte ev_spec men ar for osakert belagda
+for en publik karusellrad). **2476 (Mercedes CLA 250+, poang 4) ar redan
+skriven 2026-12-11** - dubblett (samma 792 km/320 kW/30 mil som star i
+laddtips.json), skrivs inte igen. 2531/2503/2498 (poang 1) for svaga. Ingen
+kandidat klarade kraven i natt.
+
+**Splashvakten:** `node scripts/splash-vakt.js` - **Dom: splasharna stammer.**
+6 appar (MiniPrisTaget, Bankomat 2.0, Elbilsladdning, CarAdvice, VaderKlader,
+Branslekostnad), alla Java 27 (Node 26 for Branslekostnad), PostgreSQL 18.x i
+tre, alla autodeployer pa grenens topp (CarAdvice: c65c942). Inga LARM, inga
+VARNING, bara kanda INFO-rader (dolda kallor bakom befintliga rader i
+Elbilsladdning, samma som tidigare natter).
+
+**Byggt/testat:** inget kodfix behovdes - DOM GRONT, 0 kodfiler andrade.
+Baslinjeskriptet (`node scripts/mat-baslinje.js docs/baslinje.json`) kort
+gront, kontrollrakning GAR IHOP 3526/3526. Inget Maven-bygge kort (ingen
+kodandring att testa, inget nytt laddtips att validera).
+
+**Over taket - kvar till i morgon:** inget.
+
+**Drift:** c65c942 = origin/main, inga reverts i senaste git-loggen, ingen
+oppen morgonfix-PR att flytta (grenen fanns inte nar natten borjade - PR #114
+mergades automatiskt och grenen togs bort som vantat). Gardagens
+morgonfix-atgarder (2026-12-15) hade inga rader att folja upp - gardagens
+rapport skrev uttryckligen "inga nya kobeslut behovdes".
+
 ## 2026-12-15
 
 **DOM: GRONT** - grundkollen, Groq, vPIC, drivmedelsraknaren, kategorivakten,
