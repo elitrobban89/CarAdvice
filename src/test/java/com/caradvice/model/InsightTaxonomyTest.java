@@ -420,6 +420,24 @@ class InsightTaxonomyTest {
         assertThat(InsightTaxonomy.veteranInnehall(audi100, "Audi", "100 5E")).contains("1994");
     }
 
+    /**
+     * Id 2544 (CarUp, 2026-12-16 natt): "Volvo 144 säljs för 99 900 kronor på Blocket efter att
+     * ha varit lagrad i över fyra decennier." "Lagrad" är inget samlarord och texten bär inget
+     * årtal, så bara modellregeln kan fälla den — och den gjorde det inte förrän 140-markören
+     * byttes mot 142/144/145 (Volvo sålde aldrig en bil som bara hette "140", se UTGANGNA_MODELLER).
+     */
+    @Test
+    void volvo144FallsSomVeteranAvModellnamnetInte140() {
+        String volvo144 = "Volvo 144 säljs för 99 900 kronor på Blocket efter att ha varit"
+                + " lagrad i över fyra decennier.";
+        assertThat(InsightTaxonomy.veteranInnehall(volvo144)).isNull();
+        assertThat(InsightTaxonomy.veteranInnehall(volvo144, "Volvo", "144")).contains("1974");
+        assertThat(InsightTaxonomy.veteranInnehall(volvo144, "Volvo", "142")).contains("1974");
+        assertThat(InsightTaxonomy.veteranInnehall(volvo144, "Volvo", "145")).contains("1974");
+        // Den gamla, aldrig träffande markören ska vara borta
+        assertThat(InsightTaxonomy.UTGANGNA_MODELLER).doesNotContainKey("volvo 140");
+    }
+
     @Test
     void fordOrionArUtgangenSomFordSierra() {
         // Natten mot 2026-09-25: en CarUp-artikel om en övergiven bilhandlare gav fyra

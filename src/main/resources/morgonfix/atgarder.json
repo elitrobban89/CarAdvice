@@ -1,6 +1,4 @@
 {
   "_om": "Nattrutinens köbeslut. Appen utför varje rad EN gång vid uppstart (MorgonfixAtgarder). Typer: slapp, parkera, dolj, radera. Högst 12 nya slapp/parkera/dolj och högst 20 radera per fil. Skriv över listan varje natt - utförda rader minns appen själv.",
-  "atgarder": [
-    {"datum": "2026-12-14", "typ": "parkera", "id": 2513, "skal": "Suzuki Ignis (e-Sky) - GRANSKA (annonskollen): 10 Blocket-annonser gäller nuvarande bensindrivna Ignis som redan säljs i Sverige, medan raden (91 hk, 26 kWh LFP, ~31 mil) uttryckligen gäller den japanska e-Sky-elvarianten som inte säljs här - källa Teknikens Värld"}
-  ]
+  "atgarder": []
 }

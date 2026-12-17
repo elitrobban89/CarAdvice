@@ -1,5 +1,201 @@
 # Morgonfix-logg
 
+## 2026-12-17
+
+**DOM: KOLLA** - natten i sig är ren (grundkollen, nattkörningen, Groq, vPIC,
+drivmedelsräknaren, kategorivakten, kommandevakten och splashvakten är alla
+gröna och stämmer mot baslinjen), men kategorigenomgången av fönstret hittade
+två nya vakthål: ett lagat i natt (veteranvakten missade Volvo 144), ett som
+lämnas som fynd åt användaren (EQS/EQE felaktigt suv-taggade, för riskabelt
+att fixa mekaniskt eftersom modellfamiljen har en egen äkta SUV-variant).
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-17 00:28:27 (vintertidsfönstret
+00:15-00:50), status OK, databasen OK, deployad commit **5817b8e** matchar
+origin/main exakt. uptimeSeconds 77288 (~21,5 h) - ingen omstart under natten.
+
+**Nattens körning:** status OK, newInsights 14. perSource: Teknikens Värld 0
+av 3 lästa, Vi Bilägare 4 av 10, M Sverige 0 av 0 (tyst natt, normalt), M3 0
+av 3, Auto Motor & Sport 0 av 1, CarUp 9 av 12, Folksam 1. Teknikens Värld
+0 av 3 är en vakt värd att hålla koll på (två nätter i rad hade varit en
+överblockeringssignal) men en enda natt är inget fynd. ev-specs: uppdaterade
+7, nya 0 (kollisioner 171 - exakt samma tal som 12-16, troligen samma stabila
+uppsättning namnkollisioner natt efter natt, ingen avvikelse eftersom talet
+inte rör sig mot 290; varav pris 2, räckvidd 6, batteri 1, dc 2, ac 0) - inom
+0-25. cargo-specs: 0 nya bilnamn, 0 av 0 bagagevolymer (0 omprövningar), 0 av
+0 generationsår - båda arbetslistorna tomma (KB=0/KG=0), "still" är alltså OK
+enligt 3f/3a, ingen avvikelse.
+
+**Groq:** HTTP 200, {"status":"OK","models":["openai/gpt-oss-120b",
+"openai/gpt-oss-20b","qwen/qwen3.8-27b"]} - exakt referensen, fjärde platsen
+tom som väntat.
+
+**Täckningen:** cargo total 1889 (still, cargo-specs gjorde 0), evSpecs 677
+(still, 0 nya), ice_consumption 960 (still). Kontrollräkning
+**1889+677+960=3526=variants**, går ihop. medVolym 1069 (still) /
+bagageMissar 865 (still) - par enligt 3f: KB=0 och KG=0 (listorna slut) gör
+"still+OFÖRÄNDRAD" till **OK**, inte avvikelse. evPowers 568 (still, följer
+evSpecs). Generationsåren: 291/19 (still, total+missar=310, fönstret stängt
+sedan 10-20 - väntat). vPIC: kontrollerade 291, hoppade 0, vpicAnrop 275, OK
+126, INGEN_DATA 165, **AVVIKER 0** - exakt referensen. Drivmedel:
+532/445/87/16 - oförändrat, de elva el-raderna och de fem handsatta
+ice-raderna kontrollerade mot listan, ingen flip. Kö **77 rader / 42 bilar**
+(oförändrat). models 2377 (still), apiCars 2164 (still), insights
+2043->**2057** (+14, matchar newInsights exakt). Kategorier: suv 905->910
+(+5), smaabil 324->326 (+2), familjebil 369->376 (+7), tom/elbil/laddhybrid
+oförändrade - summan av deltana (14) matchar nattens 14 nya rader exakt.
+
+**Kategorivakten:** totalt 0, iBufferten 0 (uptime ~21,5 h täcker hela
+natten) - inga utslag sedan senaste omstarten, inte att vakten aldrig faller.
+
+**Render-loggen (WARN+ERROR, 0 fel, 33 varningar):** inga ERROR. WARN-raderna
+är vPIC-404or för Land Rover/Alfa Romeo (INGEN_DATA-årtal, väntat), en
+EvDatabaseScraperService-rad om 171 kollisioner (känd spärr), två
+timeout-varningar från Elbilsladdning/Bilresa (ett annat repos prisfält,
+utanför CarAdvice-rutinen) - och samma mönster som i natt mot 12-16:
+**UpcomingAutoReleaseService släppte BMW iX5 (2537) och Hyundai Ioniq 3
+(2538)** samma natt de skrevs, efter att WebInsightScraperServices extravakt
+först parkerat Hyundai Ioniq 3 i kommande-kön som en möjlig kommande-rad.
+Annonskollen visade att båda bilarna redan säljs i Sverige och att raderna
+inte bär framåtsyftande språk, så autosläppet var rätt enligt ANVANDARENS
+LINJE (9h) - ingen regression, ingen av raderna var parkerad genom ett BESLUT.
+
+**Nattens nya rader (id 2536-2549), 14 av 14 sakligt bra:**
+- **2536** (Vi Bilägare, BMW iX3, suv) - laddeffekten kan sjunka till
+  100-140 kW efter upprepade snabbladdningar. Verifierat mot /api/ev-spec
+  (maxDcKw 400) - konsekvent med en verklig degradering, inte en
+  motsägelse. **Skrivet som laddtips i natt** (se Laddtipsen nedan).
+- **2537** (Vi Bilägare, BMW iX5, suv) - samma sorts laddeffektbegränsning.
+  Släpptes av autosläppet samma natt, se Render-loggen ovan.
+- **2538** (Vi Bilägare, Hyundai Ioniq 3, smaabil) - testbilens N Line
+  Evo-paket (fälgar, vinge). Tunt innehåll men sakligt korrekt. Släpptes av
+  autosläppet samma natt, se Render-loggen ovan.
+- **2539** (Vi Bilägare, Renault Twingo, smaabil) - 2 stjärnor i Euro NCAP,
+  rekordlågt betyg. Relevant säkerhetsfakta, rätt kategori.
+- **2540, 2542, 2545, 2546** (CarUp, Mercedes S-klass-varianter, familjebil)
+  - pris, effekt/moment/förbrukning och kamkedjeproblem. Bilens egna
+  mätvärden och ett dokumenterat verkstadsfel, båda relevanta utan
+  marknadsangivelse.
+- **2541** (CarUp, Mercedes S400 d, familjebil) - effekt/moment/0-100-tid.
+- **2543** (CarUp, BMW XM, suv) - värdeminskning ca 1,0-1,1 Mkr sedan 2023.
+  Se Värdeminskning nedan.
+- **2544** (CarUp, Volvo 144, familjebil) - **VETERANVAKT-FYND, lagat i
+  natt.** "Säljs för 99 900 kr efter att ha varit lagrad i över fyra
+  decennier" - varken SAMLARORD ("lagrad" matchar inte "gömd i N år") eller
+  MODELLAR (inget årtal i texten) fällde raden, och den gamla markören
+  `volvo 140` i UTGANGNA_MODELLER kunde aldrig fälla den heller: Volvo sålde
+  aldrig en bil som bara hette "140" - de riktiga bilarna heter 142
+  (2-dörrars), 144 (4-dörrars) och 145 (kombi), alla 1966-1974. Kontrollerat
+  mot hela `/api/cars`: ingen bil heter bara "Volvo 140" (markören täckte
+  alltså noll rader i drift), och inga nutida Volvo-modeller är numrerade
+  142/144/145 att krocka med. **Fixat:** `volvo 140` ersatt med `volvo 142`,
+  `volvo 144`, `volvo 145` i `InsightTaxonomy.UTGANGNA_MODELLER`
+  (`src/main/java/com/caradvice/model/InsightTaxonomy.java`). Prov:
+  `InsightTaxonomyTest.volvo144FallsSomVeteranAvModellnamnetInte140` - rött
+  före ändringen (`Expecting actual not to be null`), grönt efter. Raden i
+  tabellen rättas inte i efterhand (ramarna tillåter ingen direktskrivning) -
+  fixet gäller framåt, nästa Volvo 142/144/145-rad stryker kategori och
+  drivmedel automatiskt.
+- **2547** (CarUp, Mazda CX-60, suv) - krockad och felaktigt reparerad bil
+  som köpare upptäckte i efterhand. Dokumenterat fel, rätt kategori.
+- **2548** (CarUp, Mercedes EQS, suv) - **KATEGORIFEL-FYND, lämnas åt dig.**
+  Mercedes EQS är en sedan/liftback, ingen SUV, men raden bär suv-kategorin
+  utan att någon vakt stryker den: `eqs` ligger bara i
+  `LYX_OCH_SPORTMODELLER` (som bara stryker smaabil/familjebil, aldrig suv),
+  och `LAGA_MODELLER` (som stryker felaktig suv-tagg) saknar `eqs`/`eqe`
+  helt. Samma mönster syns längre bak i fönstret på **2507** (Mercedes EQE
+  350+, suv, från en tidigare natt). **Varför jag inte fixade det i natt:**
+  modellfamiljen har en ÄKTA SUV-variant i katalogen ("Mercedes EQS450 SUV",
+  "Mercedes-Benz EQS SUV Maybach 680", "Mercedes EQE350 SUV" m.fl.) - en
+  enkel delsträngsmarkör `eqs`/`eqe` i LAGA_MODELLER hade träffat och
+  felaktigt strukit suv-kategorin även på DE rader, eftersom
+  `traffar()`-funktionen bara gör `contains()` utan att kunna undanta namn
+  som själva innehåller ordet "suv". Att lägga till en sådan undantagslogik
+  är en ändring av själva matchningsfunktionen (inte bara en listrad) och
+  påverkar alla andra markörer i LAGA_MODELLER/STORA_MODELLER - för stort
+  och oprovat för en natt, och jag kan inte mäta det mot hela
+  insiktstabellen inom ramen för detta fixpass. Du avgör: antingen en
+  snävare markör (t.ex. matcha bara när namnet INTE innehåller "suv") eller
+  en egen lista för "sedan/liftback felaktigt taggad suv".
+- **2549** (Folksam, Volvo V90, familjebil) - "Bra val" i krocksäkerhetsstudien
+  2025. Äkta testutmärkelse (inte försäljningsstatistik), rätt kategori.
+
+**Övriga rader i fönstret (id 2500-2535, tidigare nätter):** redan bedömda
+i tidigare loggposter (2529-2535 i natten mot 12-16, se ovan) eller
+sakligt okontroversiella (prisuppgifter, räckviddsförvärmning, historiska
+bilar med tydliga samlarord). Inget nytt fynd i den äldre delen av fönstret
+utöver 2507 (EQE, se ovan) som jag råkade upptäcka vid den här
+genomgången.
+
+**Tre regler (skatter, renoveringsobjekt, avvecklade modeller):** 0
+rena skatterader i natt. 0 uttalade renoveringsobjekt-rader (Volvo 144,
+2544, är ett gränsfall - "lagrad" snarare än "renoveringsobjekt", hanterat
+som veteranvakt-fynd ovan). Avvecklade modeller: inget drar åt
+överblockeringshållet i natt - inget underlag.
+
+**Värdeminskning:** 1 rad i natt (2543, BMW XM, ca 1,0-1,1 Mkr sedan 2023).
+Ingen uttalad utländsk källa - CarUp rapporterar normalt på den svenska
+marknaden, så marknadsangivelsekravet bedöms inte utlöst. Noll rader om
+restvärde/tillförlitlighet/livslängd/skrotålder i natt, vilket är normalt.
+
+**Kommandevakten:** annonskollen (ad-check) gav **0 LARM, 12 GRANSKA, 0
+ANNAN_DRIVLINA, 30 INGA_ANNONSER, 0 hoppade, 77 rader / 42 bilar** - exakt
+oförändrat mot baslinjen, inga nya kö-kandidater i natt. Inga beslut skrevs
+i atgarder.json (se nedan).
+
+**Marknadsregeln:** inget märke/modell i nattens rader såg ut att sakna
+svensk marknad - alla är etablerade märken (BMW, Mercedes, Volvo, Renault,
+Mazda). Inget uppslag gjordes.
+
+**Splashvakten:** `node scripts/splash-vakt.js`, exitkod 0, "Dom:
+splasharna stämmer." 6 appar, Java 27.0.1.1 i alla, Spring Boot 4.2.0 i
+fem, PostgreSQL 18.7 i tre. Inga LARM eller VARNINGAR, bara kända INFO-rader
+hos Elbilsladdning (redan dokumenterade).
+
+**Versionskollen (bara uppgraderingsutfallet, dag 17):** CarAdvice -
+mergad: poi-ooxml 6.0.0 -> 6.0.1 (PR #116, commit e239f0a). De övriga sex
+repona (Elbilsladdning, VäderKläder, MiniPrisTåget, Bankomat 2.0,
+BiltUthyrning, Bränslekostnad) gick INTE att kontrollera i natt - den här
+sessionens GitHub-åtkomst är avgränsad till enbart elitrobban89/CarAdvice
+(både `gh` och WebFetch mot api.github.com för andra repon nekas med 403).
+Det är en begränsning i den här körningens miljö, inte ett nätverksfel på
+Allowed domains-listan - skriv det under "Väntar på dig" om du vill att
+nästa körning ska kunna se de andra reporna.
+
+**Elprisremsan (varje natt, 13b):** `/api/elkostnad` HTTP 200
+(energiskattOre 36,0, elnatRorligOre 28,0, kontrollerad 2026-12-13 - inom
+10 dagar, ingen mandagskontroll missad). Bilresa electricity-price: `_source`
+"elprisetjustnu", `updated` 2026-12-17T01:30 (9 min gammal) - live, inte
+fallback. Elprisremsan: elkostnad OK, spot elprisetjustnu.
+
+**Morgonfixen:**
+- Gren: ingen öppen `auto/morgonfix` eller `auto/uppgradering` fanns kvar -
+  båda föregående nätters PR:ar (#115 morgonfix, #116 uppgradering) var
+  redan mergade. Ny gren `auto/morgonfix` från `origin/main` (5817b8e).
+- **Kodfix (1 fil):** `src/main/java/com/caradvice/model/InsightTaxonomy.java`
+  - `UTGANGNA_MODELLER`: `volvo 140` (matchade aldrig något) ersatt med
+    `volvo 142`/`volvo 144`/`volvo 145` (1974 vardera). Se fyndet för 2544
+    ovan för hela resonemanget och källkontrollen mot `/api/cars`.
+- **Prov (1 fil):** `src/test/java/com/caradvice/model/InsightTaxonomyTest.java`
+  - `volvo144FallsSomVeteranAvModellnamnetInte140`: rött före fixen
+    (`Expecting actual not to be null`), grönt efter.
+- **Bygge och testsvit:** `mvn -q -DskipTests package` grönt. `mvn -q test`
+  grönt (hela svechen, inga ERROR, exitkod 0).
+- **Baslinjen:** `node scripts/mat-baslinje.js docs/baslinje.json` körd
+  EFTER att den här rapporten skrevs. Kontrollräkning GÅR IHOP (3526/3526).
+- **Laddtips (1 nytt, inom taket på 3):** BMW iX3 (id 2536, laddeffekt
+  sjunker till 100-140 kW vid upprepade snabbladdningar), källa Vi Bilägare,
+  verifierad mot /api/ev-spec (maxDcKw 400). Tesla Model Y-förvärmning (id
+  2509, poäng 4 i ev-fact-candidates) lämnades kvar till en annan natt -
+  Model Y har redan två tips i karusellen och kandidaten var inte bättre
+  belagd än att den tål att vänta. `LaddtipsServiceTest` kört grönt.
+- **Köbeslut (atgarder.json):** inga nya beslut i natt (kommandevakten gav
+  0 LARM, kön oförändrad). Filen skrivs om med tom `atgarder`-lista (gamla
+  2026-12-14-raden var redan utförd och appen minns den själv).
+  `MorgonfixAtgarderTest` kört grönt.
+- **Vad jag INTE fixade:** EQS/EQE suv-kategoriseringen (2507, 2548) - se
+  fyndet ovan, lämnas som ett öppet beslut åt dig eftersom en mekanisk fix
+  riskerar att träffa de äkta EQS/EQE SUV-raderna också.
+
 ## 2026-12-16
 
 **DOM: GRONT** - grundkollen, Groq, vPIC, drivmedelsraknaren, kategorivakten,

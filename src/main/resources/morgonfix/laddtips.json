@@ -52,6 +52,7 @@
     {"datum": "2026-12-09", "typ": "laddtips", "ikon": "⚡", "text": "**Škoda Superb iV** har ett 25,7 kWh-batteri (19,7 kWh netto) som ger en elektrisk räckvidd på drygt tio mil, och snabbladdning från 10 % till 80 % tar cirka 26 minuter.", "kalla": "M3", "insikter": [2456]},
     {"datum": "2026-12-11", "typ": "laddtips", "ikon": "📏", "text": "**Mercedes CLA 250+** har en WLTP-räckvidd på upp till **792 km** och kan snabbladdas med upp till **320 kW** – ett tiominuters stopp räcker till cirka 30 mils extra körning.", "kalla": "M3", "insikter": [2476]},
     {"datum": "2026-12-11", "typ": "laddtips", "ikon": "⚡", "text": "**BMW i3 50 xDrive** kan snabbladda med upp till **400 kW** DC – 100 kW mer än 40 xDrive-versionens 300 kW. Hemma tar båda emot 11 kW på växelström.", "kalla": "Teknikens Värld", "insikter": [2451]},
-    {"datum": "2026-12-12", "typ": "laddtips", "ikon": "⏱️", "text": "**Mercedes C 53 (eldriven)** har ett 94 kWh-batteri som enligt WLTP ger upp till 666 km räckvidd, och snabbladdar med upp till 330 kW DC – från 10 till 80 % på cirka 22 minuter.", "kalla": "Teknikens Värld", "insikter": [2471]}
+    {"datum": "2026-12-12", "typ": "laddtips", "ikon": "⏱️", "text": "**Mercedes C 53 (eldriven)** har ett 94 kWh-batteri som enligt WLTP ger upp till 666 km räckvidd, och snabbladdar med upp till 330 kW DC – från 10 till 80 % på cirka 22 minuter.", "kalla": "Teknikens Värld", "insikter": [2471]},
+    {"datum": "2026-12-17", "typ": "laddtips", "ikon": "⏱️", "text": "Vid upprepade snabbladdningar kan laddeffekten på **BMW iX3** sjunka till 100–140 kW, vilket förlänger laddtiden från 21 till omkring 35 minuter och kan kvarstå i flera dagar.", "kalla": "Vi Bilägare", "insikter": [2536]}
   ]
 }
