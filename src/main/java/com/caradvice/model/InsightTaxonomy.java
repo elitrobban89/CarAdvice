@@ -336,10 +336,22 @@ public final class InsightTaxonomy {
      * <b>noll</b> falska. Fyra av de sju fångade textreglerna redan; modellregelns egna bidrag är
      * exakt de tre rader som beskrivs ovan. Att 24 av markörerna inte träffar något i dag är
      * meningen — vakten finns för raderna som kommer, inte för en städning.
+     *
+     * <p><b>{@code volvo 140} bytt mot {@code volvo 142}/{@code 144}/{@code 145} 2026-12-17.</b>
+     * Id 2544 (CarUp, "Volvo 144 säljs ... efter att ha varit lagrad i över fyra decennier")
+     * låg kvar som {@code familjebil} — varken {@link #SAMLARORD} ("lagrad" är inte "gömd i N
+     * år") eller {@link #MODELLAR} (inget årtal i texten) fällde den, och markören
+     * {@code volvo 140} kunde aldrig fälla den heller: "140" var bara Volvos interna namn för
+     * serien, bilarna säljs och heter 142 (2-dörrars), 144 (4-dörrars) och 145 (kombi), 1966–1974.
+     * Ingen bil i tabellen heter bara "Volvo 140" (kontrollerat mot hela {@code /api/cars}), så
+     * den gamla markören täckte noll rader. Samma kontroll visar inga nutida Volvo-modeller
+     * numrerade 142/144/145 att krocka med.
      */
     public static final Map<String, Integer> UTGANGNA_MODELLER = Map.ofEntries(
             Map.entry("volvo pv", 1965),      Map.entry("volvo duett", 1969),
-            Map.entry("volvo amazon", 1970),  Map.entry("volvo 140", 1974),
+            Map.entry("volvo amazon", 1970),
+            Map.entry("volvo 142", 1974),     Map.entry("volvo 144", 1974),
+            Map.entry("volvo 145", 1974),
             Map.entry("volvo 164", 1975),     Map.entry("volvo 260", 1985),
             Map.entry("volvo 760", 1990),     Map.entry("volvo 780", 1990),
             Map.entry("volvo 740", 1992),     Map.entry("volvo 240", 1993),
