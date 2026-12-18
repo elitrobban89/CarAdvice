@@ -1,4 +1,9 @@
 {
   "_om": "Nattrutinens köbeslut. Appen utför varje rad EN gång vid uppstart (MorgonfixAtgarder). Typer: slapp, parkera, dolj, radera. Högst 12 nya slapp/parkera/dolj och högst 20 radera per fil. Skriv över listan varje natt - utförda rader minns appen själv.",
-  "atgarder": []
+  "atgarder": [
+    {"datum": "2026-12-18", "typ": "slapp", "id": 2551, "skal": "TESTBEVISREGELN: Euro NCAP-krocktest (Teknikens Värld) av en färdig bil bevisar att Renault Twingo E-Tech finns i handeln; /api/ev-spec har redan ett svenskt pris (241 000 kr, 27,5 kWh) - samma syskonrad som 2552-2554"},
+    {"datum": "2026-12-18", "typ": "slapp", "id": 2552, "skal": "TESTBEVISREGELN: Euro NCAP-krocktest (Teknikens Värld) av en färdig bil bevisar att Renault Twingo E-Tech finns i handeln; /api/ev-spec har redan ett svenskt pris (241 000 kr, 27,5 kWh) - samma syskonrad som 2551/2553/2554"},
+    {"datum": "2026-12-18", "typ": "slapp", "id": 2553, "skal": "TESTBEVISREGELN: Euro NCAP-krocktest (Teknikens Värld) av en färdig bil bevisar att Renault Twingo E-Tech finns i handeln; /api/ev-spec har redan ett svenskt pris (241 000 kr, 27,5 kWh) - samma syskonrad som 2551/2552/2554"},
+    {"datum": "2026-12-18", "typ": "slapp", "id": 2554, "skal": "TESTBEVISREGELN: Euro NCAP-krocktest (Teknikens Värld) av en färdig bil bevisar att Renault Twingo E-Tech finns i handeln; /api/ev-spec har redan ett svenskt pris (241 000 kr, 27,5 kWh) - samma syskonrad som 2551-2553"}
+  ]
 }
