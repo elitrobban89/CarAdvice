@@ -1,5 +1,152 @@
 # Morgonfix-logg
 
+## 2026-12-18
+
+**DOM: KOLLA** - natten är ren (grundkollen, nattkörningen, Groq, vPIC,
+drivmedelsräknaren, kategorivakten, kommandevakten, elprisremsan och
+splashvakten är alla gröna och stämmer exakt mot baslinjen), men den öppna
+frågan från 12-17 (Mercedes EQS/EQE felaktigt suv-taggade) är fortfarande
+obesvarad, och natten gav ett nytt köbeslut som krävde ett eget resonemang
+(se Kommandevakten).
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-18 00:29:51 (vintertidsfönstret
+00:15-00:50), status OK, databasen OK, deployad commit **9521869** matchar
+origin/main exakt. uptimeSeconds 85091 (~23,6 h) - ingen omstart under natten.
+
+**Nattens körning:** status OK, newInsights 21. perSource: Teknikens Värld 5
+av 2 lästa, Vi Bilägare 2 av 9, M Sverige 0 av 0 (tyst natt, normalt), M3 8
+av 6, Auto Motor & Sport 0 av 3 (motorsportnatt, en enda natt är inget fynd),
+CarUp 6 av 12, Folksam 0 av 0. ev-specs: uppdaterade 7, nya 0 (kollisioner
+171 - samma tal som 12-16 och 12-17, tredje natten i rad, stabilt mönster,
+ingen avvikelse eftersom talet inte rör sig mot 290; varav pris 2, räckvidd
+6, batteri 1, dc 2, ac 0) - inom 0-25. cargo-specs: 0 nya bilnamn, 0 av 0
+bagagevolymer (0 omprövningar), 0 av 0 generationsår - båda arbetslistorna
+tomma (KB=0/KG=0), "still" är alltså OK enligt 3f/3a, ingen avvikelse.
+
+**Groq-modellerna:** HTTP 200, {"status":"OK","models":["openai/gpt-oss-120b",
+"openai/gpt-oss-20b","qwen/qwen3.8-27b"]} - exakt referensen, fjärde platsen
+tom som väntat.
+
+**Täckningen:** cargo total 1889 (still, cargo-specs gjorde 0), evSpecs 677
+(still), ice_consumption 960 (still, via kontrollräkningen). Kontrollräkning
+**1889+677+960=3526=variants**, går ihop. medVolym 1069 (still) /
+bagageMissar 865 (still) - par enligt 3f: KB=0 och KG=0 gör
+"still+OFÖRÄNDRAD" till **OK**. evPowers 568 (still, följer evSpecs).
+Generationsåren: 291/19 (still, total+missar=310). Nästa fönster för
+omprövning av missarna stänger 2026-12-20 (forsöktDag 2026-11-20,
+dagarKvar 2) - notis, ingen avvikelse. vPIC: kontrollerade 291, hoppade 0,
+vpicAnrop 275, OK 126, INGEN_DATA 165, **AVVIKER 0** - exakt referensen.
+Drivmedel: 532/445/87/16 - oförändrat, de elva el-raderna och de fem
+handsatta ice-raderna kontrollerade mot listan, ingen flip. Kö **77->82
+rader / 42->44 bilar** (+5/+2) - helt förklarat av nattens två nya bilar i
+kön (VinFast VF6, 1 rad; Renault Twingo E-Tech, 4 rader), ingen oförklarad
+tillväxt. models 2377 (still), insights 2057->**2078** (+21, matchar
+newInsights exakt), hösta insikts-id 2549->**2570** (+21, samma diff).
+
+**Kategorivakten:** totalt 0, iBufferten 0, uptimeSeconds 85091 (~23,6 h,
+täcker hela natten) - inga utslag sedan senaste omstarten.
+
+**Render-loggen (WARN+ERROR, 0 fel, 28 varningar):** inga ERROR. vPIC-404or
+för Land Rover/Alfa Romeo (INGEN_DATA-årtal, väntat). EvDatabaseScraperService
+171 kollisioner (känd spärr). Två timeout-varningar (ElectricityPriceService
+mot Elbilsladdning, FuelPriceService mot Bilresa) - ett annat repos prisfält,
+utanför CarAdvice-rutinen. UpcomingAutoReleaseService släppte Mercedes VLE
+(rad 2550) samma natt den skrevs - 1 Blocket-annons och raden säger inget om
+framtiden, rätt enligt ANVANDARENS LINJE, ingen regression (inte parkerad
+genom ett beslut).
+
+**Nattens nya rader (id 2550-2570), 21 av 21 sakligt bra:**
+- **2550** (Teknikens Värld, Mercedes VLE, rating 10) - fem stjärnor i Euro
+  NCAP:s kollisionsundvikande testmoment, äkta testutmärkelse. Släpptes av
+  autosläppet, se Render-loggen ovan.
+- **2551-2554** (Teknikens Värld, Renault Twingo E-Tech, smaabil) - Euro
+  NCAP-krocktest (87 % automatisk bromsning/eCall, 74 % krockskydd, 0 poäng
+  sidokollision, saknar förarassistans). **KÖFYND, åtgärdat i natt** - se
+  Kommandevakten nedan.
+- **2555** (Vi Bilägare, Mercedes W114/W115) - historisk notis om
+  tillverkningsvolym, inget samlarord eller årtal i modellårsposition i
+  texten, ingen trigger för veteranvakten. Kategori familjebil kvarstår
+  med rätta.
+- **2556** (Vi Bilägare, Dacia Spring, smaabil) - allmän omdöme om priset
+  och kompromisserna, rätt kategori.
+- **2557-2559** (M3, Tesla Model Y/Model 3, leasingpriser) - bilens egna
+  priser, relevanta utan marknadsangivelse.
+- **2560-2564** (M3, Toyota bZ4X Touring, familjebil) - bagage, laddeffekt,
+  räckvidd, prestanda. **2562 verifierat mot /api/ev-spec** (maxDcKw 150,
+  exakt match) - **skrivet som laddtips i natt**, se Laddtipsen nedan.
+- **2565-2570** (CarUp, mil-serien: Lexus GS 450h, BMW 540i xDrive Touring,
+  VinFast VF6, Volvo V90 CC D5, Audi A6 Avant 40 TDI, Mercedes E 220 d) -
+  tillförlitlighet/livslängd efter 3 700-11 500 mil, dokumenterade fel
+  (styrväxel, kamaxelställare, ytrost, rost i trösklar/hjulhus) och
+  friskrivningar, alla svenska (CarUp, mil-enhet). **2567** (VinFast VF6)
+  är samtidigt en ny **köfynd**: 0 Blocket-annonser, /api/ev-spec `{}`
+  (ingen rad), inget svenskt pris - korrekt kvar i kön, ingen åtgärd.
+
+**Tre regler (skatter, renoveringsobjekt, avvecklade modeller):** 0 rena
+skatterader i natt. 0 renoveringsobjekt. Avvecklade modeller: inget drar åt
+överblockeringshållet - inget underlag.
+
+**Värdeminskning:** 5 rader i natt (2565, 2566, 2568, 2569, 2570 -
+CarUp:s mil-serie om tillförlitlighet/livslängd). Alla svenska (mil-enhet,
+ingen utländsk källa namngiven), marknadsangivelsekravet inte utlöst. 0 rena
+värdeminsknings-/restvärdesrader.
+
+**Kommandevakten:** annonskollen (ad-check) gav **0 LARM, 12 GRANSKA (alla
+låsta genom tidigare beslut - raderBeslutade == rader för varje), 0
+ANNAN_DRIVLINA, 32 INGA_ANNONSER, 0 hoppade, 82 rader / 44 bilar**. Två nya
+bilar sedan baslinjen:
+- **VinFast VF6 (2567):** INGA_ANNONSER, car_model rätt stavat, inget
+  svenskt pris i /api/ev-spec. Korrekt kvar i kön, ingen åtgärd.
+- **Renault Twingo E-Tech (2551-2554):** gav INGA_ANNONSER (0
+  Blocket-annonser - för ny för andrahandsmarknaden) men **/api/ev-spec har
+  redan en fullständig rad med svenskt pris** (241 000 kr, 27,5 kWh, 263 km
+  WLTP) - bilen säljs alltså redan NY i Sverige, bara inte på Blocket ännu.
+  Autosläppet rörde den inte eftersom det kräver Blocket-träffar. Detta är
+  TESTBEVISREGELN/ARSMODELLSREGELN-mönstret (jämför C 53-fallet 12-11): en
+  rad om en bil som redan har ett utskrivet svenskt pris är köpbar och ska
+  inte vänta i kön. **Släppt i natt (atgarder.json): id 2551, 2552, 2553,
+  2554**, skäl: ev_spec-priset + Euro NCAP-testet.
+
+**Marknadsregeln:** inget märke/modell i nattens rader saknade uppenbart
+svensk marknad - alla etablerade (Mercedes, Toyota, BMW, Audi, Volvo,
+Renault, Dacia, Tesla, VinFast som redan har ett svenskt pris). Inget
+uppslag gjordes.
+
+**Splashvakten:** `node scripts/splash-vakt.js`, exitkod 0, "Dom:
+splasharna stämmer." 6 appar, Java 27.0.1.1 i alla, Spring Boot 4.2.0 i
+fem, PostgreSQL 18.7 i tre. Bara kända INFO-rader hos Elbilsladdning.
+
+**Elprisremsan (varje natt, 13b):** `/api/elkostnad` HTTP 200
+(energiskattOre 36,0, elnatRorligOre 28,0, kontrollerad 2026-12-13 - inom
+10 dagar). Bilresa electricity-price: `_source` "elprisetjustnu", `updated`
+2026-12-18T01:45 (2 min gammal) - live, inte fallback. Elprisremsan:
+elkostnad OK, spot elprisetjustnu.
+
+**Vantar på dig:** EQS/EQE felaktigt suv-taggade (2507, 2548) - olöst sedan
+12-17, se den loggposten för hela resonemanget. GitHub-åtkomsten i den här
+sessionen är fortfarande avgränsad till enbart elitrobban89/CarAdvice (inga
+andra repon att kontrollera för versionskollen/CI).
+
+**Morgonfixen:**
+- Gren: ingen öppen `auto/morgonfix` fanns - föregående natts PR (#117) var
+  redan mergad. Ny gren `auto/morgonfix` från `origin/main` (9521869).
+- **Ingen kodfix i natt** - inget entydigt kodfel pekades ut (EQS/EQE-frågan
+  kvarstår olöst av samma skäl som 12-17: en mekanisk fix i
+  LAGA_MODELLER/STORA_MODELLER riskerar att träffa de äkta
+  EQS/EQE-SUV-raderna, för stort för en natt).
+- **Bygge och testsvit:** `mvn -q -DskipTests package` grönt.
+  `mvn -q test` grönt (1304 test, 0 fel, 0 skippade).
+- **Baslinjen:** `node scripts/mat-baslinje.js docs/baslinje.json` körd
+  EFTER att den här rapporten skrevs. Kontrollräkning GÅR IHOP (3526/3526).
+- **Laddtips (1 nytt, inom taket på 3):** Toyota bZ4X Touring (id 2562,
+  150 kW DC, cirka 28 min 10-80 %), källa M3, verifierad mot /api/ev-spec
+  (maxDcKw 150, exakt match). `LaddtipsServiceTest` kört grönt (14 test).
+- **Köbeslut (atgarder.json, 4 rader, inom taket på 12):** släpp 2551,
+  2552, 2553, 2554 (Renault Twingo E-Tech) - se Kommandevakten ovan för
+  hela resonemanget. `MorgonfixAtgarderTest` kört grönt (11 test).
+- **Vad jag INTE fixade:** EQS/EQE suv-kategoriseringen - olöst, se Väntar
+  på dig.
+
 ## 2026-12-17
 
 **DOM: KOLLA** - natten i sig är ren (grundkollen, nattkörningen, Groq, vPIC,
