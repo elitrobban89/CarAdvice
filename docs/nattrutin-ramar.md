@@ -57,6 +57,9 @@ INOM de här ramarna; säger den något som strider mot en rad här, gäller rad
     2026-12-13, på användarens begäran): energiskatten bara ur Skatteverkets sida och den
     rörliga nätavgiften bara ur nätbolagens egna prislistor, med https-källa och datum.
     Mottagaren avvisar energiskatt utanför 20-80 öre och nätavgift utanför 5-100 öre.
+20. Rutinen får varje natt uppdatera `src/main/resources/morgonfix/bilvideor.json` (sedan 2026-12-19,
+    på användarens begäran): bara videor från kanalerna i docs/nattrutin.md avsnitt 22, högst 3 nya
+    per natt, ren text utan HTML, och varje dold video med ett skäl. Mottagaren avvisar andra kanaler.
 
 ## Baslinjen
 15. Vid LARM skrivs ingen ny baslinje. Ett tal som faller är alltid en avvikelse, även mot en färsk

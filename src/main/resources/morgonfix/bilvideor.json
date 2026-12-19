@@ -1,0 +1,8 @@
+{
+  "_om": "Nattrutinens urval till Bilvideor i elbilsappen (docs/nattrutin.md avsnitt 22). Appen hamtar sjalv de senaste klippen; har star bara det som ska lyftas fram med en textrad (videor) eller doljas (dolda: reklam, dubbletter, sadant som inte handlar om bilar). Bara kanalerna i avsnitt 22. Ren text utan HTML. En rad faller bort 45 dagar efter datum.",
+  "videor": [
+    {"id": "Ic9g3OcJcCM", "titel": "Varför har Trump skadeskjutit sin egen bilindustri", "kanal": "Alriks Bilar", "datum": "2026-12-17", "text": "Podden Varför? Därför! med Alrik och Felix: tullarna, elbilsbakslaget och om kinesiska bilar någonsin släpps in i USA."},
+    {"id": "-xCzo-8sPpE", "titel": "I honestly couldn't believe it myself. Is it really over now? Li Auto L8 Livis REVIEW", "kanal": "Autogefühl", "datum": "2026-12-09", "text": "Kinesisk lyx-SUV med 5D-bio, på engelska. Är loppet kört för Europas biltillverkare? Resonemanget om Kina mot väst börjar vid 57:00. Ford slutar bygga bilar i Köln 2028, och Li Auto kommer till Europa i början av 2027, först med modellen Li 6."}
+  ],
+  "dolda": []
+}
