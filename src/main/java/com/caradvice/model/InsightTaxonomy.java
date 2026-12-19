@@ -190,12 +190,18 @@ public final class InsightTaxonomy {
      * <p><b>{@code zeekr 001} tillkom 2026-12-10</b> efter id 2469 (CarUp, "Zeekr 001") kom in
      * som {@code smaabil}. Zeekr 001 är en stor lyxig shooting-brake (ca 4,97 m), samma hylla
      * som {@code model 3}/{@code polestar 2} här i listan.
+     *
+     * <p><b>{@code smart #5} tillkom 2026-12-19</b> efter id 2571 (Teknikens Värld, "Smart #5")
+     * kom in som {@code smaabil} - raden själv säger "en av de tre suvarna", och ev_spec har en
+     * fullständig rad (96 kWh, 540 km WLTP, 684 000 kr). Markören bär hela modellnamnet med
+     * flit, precis som {@code byd seal}, eftersom {@code #5} ensamt är för löst.
      */
     public static final List<String> STORA_MODELLER = List.of(
             "model 3", "model s", "model x", "model y", "id.3", "id3", "id.7", "polestar 2",
             "polestar 3", "polestar 4", "saab 9-3", "saab 9-5", "cadillac bls", "jogger",
             "duster", "yaris cross", "passat", "octavia", "superb", "insignia", "mondeo",
-            "ceed", "born", "focus", "byd seal", "cascada", "atto 3", "golf", "zeekr 001");
+            "ceed", "born", "focus", "byd seal", "cascada", "atto 3", "golf", "zeekr 001",
+            "smart #5");
 
     /**
      * Lyxbilar och sportbilar — modeller som ALDRIG får bära {@code smaabil} eller {@code familjebil}.

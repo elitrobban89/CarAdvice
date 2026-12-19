@@ -1,5 +1,194 @@
 # Morgonfix-logg
 
+## 2026-12-19
+
+**DOM: KOLLA** - natten i sig är ren (grundkollen, nattkörningen, Groq, vPIC,
+drivmedelsräknaren, kommandevakten, elprisremsan och splashvakten är alla
+gröna och stämmer mot baslinjen), men kategorigenomgången av fönstret hittade
+ett nytt vakthål (Smart #5 felaktigt smaabil-taggad trots att raden själv
+säger "suv") som är lagat i natt, och den öppna frågan från 12-17
+(Mercedes EQS/EQE felaktigt suv-taggade) är fortfarande olöst.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-19 00:27:22 (vintertidsfönstret
+00:15-00:50), status OK, databasen OK, deployad commit **7af9e3c** matchar
+origin/main exakt. uptimeSeconds 85209 (~23,7 h) - ingen omstart under natten.
+
+**Nattens körning:** status OK, newInsights 18. perSource: Teknikens Värld 2
+av 2 lästa, Vi Bilägare 8 av 9, M Sverige 0 av 0 (tyst natt, normalt), M3 0
+av 2, Auto Motor & Sport 2 av 3, CarUp 6 av 12, Folksam 0 av 0. ev-specs:
+uppdaterade 7, nya 0 (kollisioner 171 - samma tal som de senaste nätterna,
+stabilt mönster, ingen avvikelse eftersom talet inte rör sig mot 290; varav
+pris 2, räckvidd 6, batteri 1, dc 2, ac 0) - inom 0-25. cargo-specs: 4 nya
+bilnamn (inom 2-20), 0 av 6 bagagevolymer (2 omprövningar), 0 av 0
+generationsår. **Bagagelarmet (3f):** KB=6, O=2 (KB-O=4>0, nya namn fanns)
+men medVolym rörde sig inte - kontrollerat i /api/admin/cargo-specs/missar:
+exakt 6 rader bär dagens provadDag (**2026-12-18, UTC-datum** - jobbet körde
+00:12-00:17 svensk tid, alltså fortfarande 2026-12-18 i UTC), alla med orsak
+`ej-hittad` (Citroën C-Crosser, Ford Capri EV, Ford Explorer EV, Mazda BT-50,
+Mercedes R320, Nissan Almera) - käll­an svarade alltså, bara utan en volym
+för just de namnen. KB stämmer exakt mot antalet dagsfärska rader - enligt
+undantaget i 3f är "still + OFÖRÄNDRAD" därmed **OK**, inget hål i
+skrivvägen.
+
+**Groq-modellerna:** HTTP 200, {"status":"OK","models":["openai/gpt-oss-120b",
+"openai/gpt-oss-20b","qwen/qwen3.8-27b"]} - exakt referensen, fjärde platsen
+tom som väntat.
+
+**Täckningen:** cargo total 1889->**1893** (+4, matchar cargo-specs nya
+bilnamn), evSpecs 677 (still), ice_consumption 960 (still). Kontrollräkning
+**1893+677+960=3530=variants**, går ihop. medVolym 1069 (still) /
+bagageMissar 865->**869** (+4) - par enligt 3f: medVolym still + bagageMissar
+VUXIT = **VÄNTAT**, inte avvikelse (arbete på nya namn, se ovan). evPowers
+568 (still, väntat - larmar bara om den sjunker). utanVolym 820->824 (+4).
+Generationsåren: 291/19 (still, total+missar=310, KG=0 så "still" är OK
+enligt 3a/3f). vPIC: kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, **AVVIKER 0** - exakt referensen. Drivmedel: 532/445/87/16 -
+**exakt oförändrat**, de elva el-raderna och de fem handsatta ice-raderna
+kontrollerade mot listan, ingen flip. Kö **82->79 rader / 44->44 bilar**
+(-3) - helt förklarat: -4 (gårdagens släpp av Renault Twingo E-Tech
+2551-2554 syns nu i diffen) +1 (natten lade till en ny rad, Smart #5 2571).
+models 2377->**2381** (+4, matchar cargo total), apiCars 2164->**2168** (+4).
+insights 2078->**2096** (+18, matchar newInsights exakt), högsta insikts-id
+2570->**2588** (+18, samma diff).
+
+**Kategorivakten:** totalt 2, iBufferten 2, uptimeSeconds 85631 (~23,8 h,
+täcker hela natten). Två utslag, båda vakten som gjorde sitt jobb: **Audi S8**
+(familjebil motsagd av "audi s8 är en lyx- eller sportbil", LYX_OCH_SPORT-
+MODELLER) och **Volvo 122S Sport Kombi** (veteranvakten, årsmodell 1967).
+Kategorierna ströks korrekt, ingen åtgärd. Kategorisummorna: suv 913->917
+(+4), familjebil 388->389 (+1), tom 240->252 (+12), smaabil 331->332 (+1),
+elbil/laddhybrid oförändrade - summan av deltana (18) matchar nattens 18 nya
+rader exakt.
+
+**Render-loggen (WARN+ERROR, 0 fel, 60 varningar):** inga ERROR. vPIC-404or
+för Land Rover/Alfa Romeo (INGEN_DATA-årtal, väntat), EvDatabaseScraperService
+171 kollisioner (känd spärr), två timeout-varningar (ElectricityPriceService
+mot Elbilsladdning, FuelPriceService mot Bilresa - ett annat repos prisfält,
+utanför CarAdvice-rutinen). **UpcomingAutoReleaseService släppte KGM Musso EV
+rad 2573 och 2580** samma natt de skrevs (extravakten hade parkerat dem i
+kön, annonskollen hittade 34 riktiga annonser och raderna säger inget om
+framtiden) - rätt enligt ANVANDARENS LINJE, ingen regression (ej parkerade
+genom ett beslut). **Ny observation, ingen åtgärd:** 26 st WARN från
+`DefaultHandlerExceptionResolver` ("Request method 'GET' is not supported")
+utspridda 2026-12-18 17:45-21:57, alltså under dagtid och inte i nattkedjan.
+Loggraden saknar sökväg/endpoint, så orsaken går inte att fastställa härifrån
+- ingen koppling till databasen, hälsan eller nattens jobb. Skriver det som
+en notis att hålla koll på om mönstret återkommer.
+
+**Nattens nya rader (id 2571-2588), 18 av 18 sakligt bra, ett kategorifynd:**
+- **2571** (Teknikens Värld, Smart #5, taggad smaabil) - **KATEGORIFEL-FYND,
+  lagat i natt.** Texten säger själv "en av de tre suvarna", och /api/ev-spec
+  har en fullständig rad (96 kWh, 540 km WLTP, 684 000 kr) - en riktig SUV.
+  `smart #5` saknades i `InsightTaxonomy.STORA_MODELLER`. Se Morgonfixen.
+  Extravakten hade redan parkerat samma rad i kommande-kön (INGA_ANNONSER,
+  0 Blocket-annonser - för ny för andrahandsmarknaden); **samma ev_spec-pris
+  visar att bilen redan säljs i Sverige, släppt ur kön i natt** (se
+  Kommandevakten).
+- **2572** (Teknikens Värld, Tesla Model Y, suv) - EU-godkänd TAD-teknik
+  (tidigare FSD) för nya bilar, saklig produktnyhet, rätt kategori.
+- **2573, 2580** (Vi Bilägare, KGM Musso EV) - ANCAP 0 stjärnor (saknar
+  mitt-/knäkrockkudde trots 8 krockkuddar i säljmaterialet) respektive KNCAP
+  Sydkorea 4 av 5 stjärnor - olika testprotokoll om samma bil, inga dubbletter.
+  Parkerades av extravakten, släpptes av autosläppet samma natt (se ovan).
+- **2574-2578** (Vi Bilägare, VW Caravelle T7/Transporter T7, Ford Tourneo
+  Courier/Tourneo Custom/Transit Courier) - återkallelser för defekta
+  gasfjädrar i bakluckan. Återkallelser är relevanta kända fel; kategori
+  None är väntat (skåpbilar/transportbilar passar ingen av formulärets
+  kategorier) - rätt hantering.
+- **2579** (Vi Bilägare, Volvo XC60, suv) - ny generation laddhybrid,
+  "officiell elräckvidd på omkring tio mil". /api/ev-spec?car=Volvo XC60 T8
+  visar fortfarande FÖREGÅENDE generationen (18,8 kWh/76 km, se AVGJORT
+  12-02: den nya long range-varianten, 18,5-20 mil, saknas ännu i ev_spec).
+  10 mil ligger mellan den gamla (7,6 mil) och den redan avgjorda nya
+  long range-varianten (18-20 mil) - **kan vara en annan (icke-long-range)
+  trimnivå av den nya generationen, går inte att belägga eller motbevisa
+  härifrån.** Skriver det som öppen fråga, rör inte raden.
+- **2581-2582** (Auto Motor & Sport, Audi RS 3 400 hk, BMW M2 480 hk) -
+  jämförelsetest, bilens egna märkvärden, ingen marknadsangivelse krävs.
+- **2583** (CarUp, Audi S8, kategori struken) - se Kategorivakten ovan.
+  Värdeminskningsrad (prisras 77 %), pris i kr - svensk marknad underförstådd.
+- **2584** (CarUp, Seat Tarraco, suv) - äldre bilar utan 4G kan tappa
+  uppkopplade tjänster när 3G stängs ner, saklig teknisk begränsning.
+- **2585** (CarUp, Mercedes "Mercedes", kategori None) - samma 3G/4G-fråga,
+  men märkesbred (carModel upprepar carMake, ingen specifik modell namnges)
+  - tunn, men inte felaktig. Ingen åtgärd möjlig utan en namngiven modell.
+- **2586** (CarUp, Volvo 122S Sport Kombi, kategori struken) - se
+  Kategorivakten ovan, veteranbil från 1967.
+- **2587-2588** (CarUp, Volvo S60/XC60) - äldre SPA-generationens 2G/3G-modem
+  riskerar att tappa uppkopplade tjänster (SOS-knapp, fjärrvärme) - samma
+  sorts teknisk begränsningsfakta som 2584/2585, rätt kategori.
+
+**Tre regler (skatter, renoveringsobjekt, avvecklade modeller):** 0 rena
+skatterader i natt. 0 öppna renoveringsobjekt-fynd (Volvo 122S hanterades
+redan av veteranvakten, se ovan). Avvecklade modeller: inget drar åt
+överblockeringshållet - inget underlag.
+
+**Värdeminskning:** 1 rad i natt (2583, Audi S8, prisras 77 % jämfört med
+nybilspriset 2008). Pris i kr, svensk marknad underförstådd - marknads-
+angivelsekravet inte utlöst.
+
+**Kommandevakten:** annonskollen (ad-check) gav **0 LARM, 12 GRANSKA (alla
+låsta genom tidigare beslut - raderBeslutade == rader för varje), 0
+ANNAN_DRIVLINA, 32 INGA_ANNONSER, 0 hoppade, 79 rader / 44 bilar**. En ny
+bil sedan baslinjen:
+- **Smart #5 (2571):** INGA_ANNONSER (0 Blocket-annonser - för ny för
+  andrahandsmarknaden), men **/api/ev-spec har redan en fullständig rad med
+  svenskt pris** (684 000 kr, 96 kWh, 540 km WLTP) - bilen säljs alltså
+  redan i Sverige. Samma ARSMODELLSREGELN/TESTBEVISREGELN-mönster som
+  Twingo E-Tech 12-18. **Släppt i natt (atgarder.json): id 2571**, skäl:
+  ev_spec-priset.
+
+**Marknadsregeln:** inget märke/modell i nattens rader saknade uppenbart
+svensk marknad - alla etablerade (Teknikens Värld, Vi Bilägare, CarUp,
+Auto Motor & Sport om Tesla, KGM, VW, Ford, Audi, BMW, Seat, Mercedes,
+Volvo, Smart - Smart #5 redan prissatt i ev_spec). Inget uppslag gjordes.
+
+**Splashvakten:** `node scripts/splash-vakt.js`, exitkod 0, "Dom:
+splasharna stämmer." 6 appar, Java 27.0.1.1 i alla, Spring Boot 4.2.0 i
+fem, PostgreSQL 18.7 i tre, Node/Express i Bränslekostnad. Bara kända
+INFO-rader hos Elbilsladdning.
+
+**Elprisremsan (varje natt, 13b):** `/api/elkostnad` HTTP 200
+(energiskattOre 36,0, elnatRorligOre 28,0, kontrollerad 2026-12-13 - inom
+10 dagar, ingen mandagskoll missad). Bilresa electricity-price: `_source`
+"elprisetjustnu", `updated` 2026-12-19T01:30 (minuter gammal) - live, inte
+fallback. Elprisremsan: elkostnad OK, spot elprisetjustnu.
+
+**Laddtipsen:** inga nya i natt - fyndlistan (`ev-fact-candidates`) gav
+samma fem kandidater som tidigare nätter, och de två högst poängsatta
+(BMW iX3 2536, Toyota bZ4X Touring 2562) är redan skrivna som laddtips
+(se 12-17/12-18 i den här loggen). Ingen utfyllnad.
+
+**Vantar på dig:** EQS/EQE felaktigt suv-taggade (2507, 2548) - olöst
+sedan 12-17, se den loggposten för hela resonemanget (en mekanisk fix i
+LAGA_MODELLER/STORA_MODELLER riskerar att träffa de äkta EQS/EQE-SUV-
+raderna). Ny öppen fråga: **Volvo XC60 laddhybrid "omkring tio mils
+elräckvidd" (2579)** - kan vara en ny, lägre trimnivå av den redan avgjorda
+nya generationen, eller en felskrivning; går inte att belägga härifrån.
+Notis: 26 st `DefaultHandlerExceptionResolver`-varningar dagtid 12-18 (se
+Render-loggen ovan) - ingen åtgärd, håll koll på om mönstret återkommer.
+
+**Morgonfixen:**
+- Gren: ingen öppen `auto/morgonfix` fanns - gårdagens PR (#118) var redan
+  mergad. Ny gren `auto/morgonfix` från `origin/main` (7af9e3c).
+- **Kodfix (1 fil + 1 testfil, inom taket på 5):**
+  `src/main/java/com/caradvice/model/InsightTaxonomy.java` - lade till
+  `"smart #5"` i `STORA_MODELLER` (id 2571, Teknikens Värld, kom in som
+  `smaabil` fast raden själv säger "suv" och ev_spec bevisar en riktig SUV,
+  se Nattens nya rader ovan). Prov: `InsightTaxonomyTest.
+  smartHashtag5ArIngenSmaabil` - RÖTT före ändringen (förväntade
+  "smart #5 är ingen småbil", fick null), GRÖNT efter.
+- **Bygge och testsvit:** `mvn -q -DskipTests package` grönt.
+  `mvn -q test` grönt (1305 test, 0 fel, 0 skippade).
+- **Baslinjen:** `node scripts/mat-baslinje.js docs/baslinje.json` körd
+  EFTER att den här rapporten skrevs. Kontrollräkning GÅR IHOP (3530/3530).
+- **Köbeslut (atgarder.json, 1 rad, inom taket på 12):** släpp 2571
+  (Smart #5) - se Kommandevakten ovan för hela resonemanget.
+  `MorgonfixAtgarderTest` kört grönt (11 test).
+- **Laddtips:** inga nya i natt, se Laddtipsen ovan.
+- **Vad jag INTE fixade:** EQS/EQE suv-kategoriseringen (2507, 2548) och
+  Volvo XC60-laddhybridfrågan (2579) - båda olösta, se Väntar på dig.
+
 ## 2026-12-18
 
 **DOM: KOLLA** - natten är ren (grundkollen, nattkörningen, Groq, vPIC,

@@ -310,6 +310,16 @@ class InsightTaxonomyTest {
     }
 
     @Test
+    void smartHashtag5ArIngenSmaabil() {
+        // Natten mot 2026-12-19: id 2571 (Teknikens Värld) kom in som smaabil, fast raden
+        // själv säger "en av de tre suvarna" - ev_spec har en fullständig rad (96 kWh,
+        // 540 km WLTP, 684 000 kr), så Smart #5 är en riktig SUV, inte en stadsbil.
+        assertThat(InsightTaxonomy.kategoriMotsagelse("smaabil", "Smart", "#5"))
+                .isEqualTo("smart #5 är ingen småbil");
+        assertThat(InsightTaxonomy.canonicalCategory("suv", "Smart", "#5")).isEqualTo("suv");
+    }
+
+    @Test
     void okandKategoriArFortfarandeNull() {
         // Whitelisten gäller som förut — vakten läggs till, den ersätter ingenting
         assertThat(InsightTaxonomy.canonicalCategory("sportbil", "Porsche", "911")).isNull();
