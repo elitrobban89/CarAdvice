@@ -63,6 +63,7 @@ const APPAR = [
   { namn: 'Dokumentläsaren', repo: 'dokumentlasaren', gren: 'main', rot: '',
     system: 'https://dokumentlasaren.onrender.com/api/system', db: /^mongodb \d/i,
     splash: ['src/main/resources/static/splash.js'],
+    kopia: 'src/main/resources/static/dokumentlasaren-splash.js',   // WordPress hämtar den härifrån
     siffror: d => [['dokument', d.dokument > 0], ['textbitar', d.bitar > 0], ['cachens version', !!d.cache], ['Voyage-modellen', !!d.modell]] },
   { namn: 'Fångdjupet', repo: 'fangdjupet-web', gren: 'main', rot: '', ramverk: false,
     system: 'https://fangdjupet.onrender.com/api/system', db: false,
@@ -354,6 +355,14 @@ async function granska(app) {
     try { const j = await hamtaVaken(app.extra.url); f(app.extra.ok(j) ? 'OK' : 'LARM', `${app.extra.namn}: ` + (app.extra.ok(j) ? 'på plats' : 'tomt svar')); }
     catch (e) { f('LARM', `${app.extra.namn}: ${e.message}`); }
   }
+
+  // 4b. Ett exemplar av splashen serveras av CarAdvice: de ska vara lika
+  if (app.kopia) try {
+    const carAdvice = { repo: 'CarAdvice', gren: 'main' };
+    const [original, kopia] = await Promise.all([raw(app, app.splash[0]), raw(carAdvice, app.kopia)]);
+    const lika = original.replace(/\r/g, '') === kopia.replace(/\r/g, '');
+    f(lika ? 'OK' : 'VARNING', lika ? 'exemplaret i CarAdvice är lika' : `${app.kopia} i CarAdvice skiljer sig från ${app.splash[0]} — kopiera om den`);
+  } catch (e) { f('VARNING', 'kunde inte jämföra exemplaret i CarAdvice: ' + e.message); }
 
   // 5. Integrationer i koden mot splashens text
   try {
