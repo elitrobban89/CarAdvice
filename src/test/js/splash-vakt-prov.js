@@ -45,6 +45,17 @@ prov('trasig package.json → null', v.nodeIPaket('{inte json') === null);
 prov('låst express ur package-lock', v.lastVersion('{"packages":{"node_modules/express":{"version":"5.2.1"}}}', 'express') === '5.2.1');
 prov('paket som saknas i låsfilen → null', v.lastVersion('{"packages":{}}', 'express') === null);
 
+// --- skolprojekten (2026-12-19): ren Java och andra databaser än PostgreSQL ---
+prov('pom: java.version 27 → 27', v.javaIPom('<java.version>27</java.version>') === 27);
+prov('pom: maven.compiler.release 27 → 27', v.javaIPom('<maven.compiler.release>27</maven.compiler.release>') === 27);
+prov('pom utan Java-version → null', v.javaIPom('<project/>') === null);
+prov('db: true betyder PostgreSQL', v.bedomDatabas(true, 'PostgreSQL 18.4').niva === 'OK' && v.bedomDatabas(true, 'H2 2.4').niva === 'LARM');
+prov('MySQL godkänns där MySQL väntas', v.bedomDatabas(/^mysql \d/i, 'MySQL 9.7.4').niva === 'OK');
+prov('PostgreSQL där MySQL väntas → LARM', v.bedomDatabas(/^mysql \d/i, 'PostgreSQL 18.4').niva === 'LARM');
+prov('tomt databassvar → LARM', v.bedomDatabas(/^mongodb \d/i, null).niva === 'LARM');
+const voy = v.bedomIntegrationer(['api.voyageai.com'], 'voyage ai gör text till tal');
+prov('Voyage AI är en känd värd', voy[0] && voy[0].niva === 'OK', JSON.stringify(voy));
+
 // --- deploy bakom grenen: bara dokumentation är ingen fastnad deploy (Elbilsladdning 10-07) ---
 prov('README ensam = bara dokument', v.baraDokument(['README.md']));
 prov('docs/ + NOTICE = bara dokument', v.baraDokument(['docs/nattrutin.md', 'NOTICE']));

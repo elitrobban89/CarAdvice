@@ -77,6 +77,36 @@ class LaddtipsServiceTest {
     }
 
     @Test
+    void ettKunskapstipsMastePekaPaEnGodkandKalla() {
+        String mall = "{\"typ\":\"kunskap\",\"datum\":\"2026-09-20\",\"ikon\":\"❄️\",\"text\":\"" + BRA
+                + "\",\"kalla\":\"Energimyndigheten\",\"insikter\":[],\"lank\":\"%s\"}";
+        assertThat(med(mall.formatted("https://www.energimyndigheten.se/laddning")).aktuella())
+                .singleElement().satisfies(m -> assertThat(m.get("lank")).isEqualTo("https://www.energimyndigheten.se/laddning"));
+        assertThat(med(mall.formatted("")).aktuella()).isEmpty();
+        assertThat(med(mall.formatted("https://energimyndigheten.se.ond.com/")).aktuella()).isEmpty();
+        assertThat(med(mall.formatted("http://www.energimyndigheten.se/")).aktuella()).isEmpty();
+    }
+
+    @Test
+    void ettVideotipsMastePekaPaEnYouTubeVideo() {
+        String mall = "{\"typ\":\"video\",\"datum\":\"2026-09-20\",\"ikon\":\"🎬\",\"text\":\"" + BRA
+                + "\",\"kalla\":\"Elbilsmagasinet\",\"insikter\":[],\"lank\":\"%s\"}";
+        assertThat(med(mall.formatted("https://www.youtube.com/watch?v=FTq3NMq26WI&t=88s")).aktuella()).hasSize(1);
+        assertThat(med(mall.formatted("https://www.youtube.com/@elbilsmagasinet")).aktuella()).isEmpty();
+        assertThat(med(mall.formatted("")).aktuella()).isEmpty();
+    }
+
+    @Test
+    void diagrammetFarBaraVisaTalSomStarITexten() {
+        String mall = "{\"datum\":\"2026-09-20\",\"ikon\":\"⚡\",\"text\":\"" + BRA + " Räckvidden är 26 mil och 1 250 bilar har sålts.\","
+                + "\"kalla\":\"M3\",\"insikter\":[],\"stapel\":{\"enhet\":\"%s\",\"rader\":[{\"namn\":\"A\",\"varde\":%s},{\"namn\":\"B\",\"varde\":%s}]}}";
+        assertThat(med(mall.formatted("km", "260", "70")).aktuella()).singleElement().satisfies(m -> assertThat(m).containsKey("stapel"));
+        assertThat(med(mall.formatted("bilar", "1250", "26")).aktuella()).hasSize(1);
+        assertThat(med(mall.formatted("kW", "260", "70")).aktuella()).as("26 mil är inte 260 kW").isEmpty();
+        assertThat(med(mall.formatted("km", "260", "999")).aktuella()).isEmpty();
+    }
+
+    @Test
     void gamlaTipsFallerBort() {
         assertThat(med(tips("2026-01-01", BRA, 1)).aktuella()).isEmpty();
         assertThat(med(tips("2026-06-01", BRA, 1)).aktuella()).hasSize(1);
