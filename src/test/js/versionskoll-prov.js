@@ -26,6 +26,7 @@ prov('RC räknas inte', v.senasteStabila(meta(['4.1.1', '4.1.2', '4.2.0-M1', '4.
 prov('early access räknas inte', v.senasteStabila(meta(['27', '27.0.1', '28-ea+12'])) === '27.0.1', v.senasteStabila(meta(['27', '27.0.1', '28-ea+12'])));
 prov('-jdk5 räknas inte', v.senasteStabila(meta(['1.18.14', '1.18.17', '1.18.17-jdk5'])) === '1.18.17', v.senasteStabila(meta(['1.18.17', '1.18.17-jdk5'])));
 prov('beta räknas inte', v.senasteStabila(meta(['34.0.0', '34.1.0', '34.2.0-beta.1'])) === '34.1.0', '');
+prov('utgåva med namn före siffran räknas inte', v.senasteStabila(meta(['8.1.0', 'jedis-3.6.2'])) === '8.1.0', '');
 prov('1.10 > 1.9', v.jamfor('1.10.0', '1.9.3') > 0, v.jamfor('1.10.0', '1.9.3'));
 prov('fyrdelad sqlite-version', v.jamfor('3.54.1.0', '3.53.4.0') > 0, '');
 prov('lika är lika', v.jamfor('6.1.3', '6.1.3') === 0, '');
@@ -58,6 +59,18 @@ prov('Java-versionen läses', las.java === '27', las.java);
 const pkg = v.lasPackage('{"engines":{"node":">=24"},"dependencies":{"express":"^5.2.1"},"devDependencies":{"lokal":"file:../x"}}');
 prov('npm: ^ tas bort', pkg.beroenden.length === 1 && pkg.beroenden[0].v === '5.2.1', JSON.stringify(pkg.beroenden));
 prov('npm: node-versionen läses', pkg.node === '>=24', pkg.node);
+
+const egen = v.lasPom(`<project><properties><java.version>27</java.version><jedis.version>8.0.1</jedis.version><mongodb.version>5.17.0</mongodb.version></properties>
+  <dependencies><dependency><groupId>redis.clients</groupId><artifactId>jedis</artifactId></dependency>
+  <dependency><groupId>org.mongodb</groupId><artifactId>mongodb-driver-sync</artifactId></dependency>
+  <dependency><groupId>com.auth0</groupId><artifactId>java-jwt</artifactId></dependency></dependencies></project>`).beroenden.map(b => b.a + ':' + b.v);
+prov('egen version av ett BOM-beroende läses', egen.join() === 'jedis:8.0.1,mongodb-driver-sync:5.17.0', egen.join());
+
+// --- databasens image i databasWebb (2026-12-19) ---
+const dock = v.lasDocker('ARG MYSQL_TAG=9.7.4\nFROM eclipse-temurin:27-jdk AS build\nFROM mysql:${MYSQL_TAG}\n');
+prov('Dockerfile: bara databasens image', dock.beroenden.length === 1 && dock.beroenden[0].a === 'mysql' && dock.beroenden[0].v === '9.7.4', JSON.stringify(dock));
+const serie = v.senasteISerien(['9.8.0', '9.7.10', '9.7.4', '9.7.10-oracle', '9.7.4.1', '9.7'], '9.7.4');
+prov('Docker: högsta i samma serie, inga varianter', serie === '9.7.10', serie);
 
 console.log(fel ? `\n${fel} FEL` : '\nalla prov gröna');
 process.exit(fel ? 1 : 0);

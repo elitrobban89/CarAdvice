@@ -1,0 +1,4 @@
+{
+  "_om": "Elbilsnyheter som INTE ska visas i elbilsappen, skrivna av nattrutinen (docs/nattrutin.md avsnitt 23). Appen hamtar nyheterna sjalv varje timme; har star bara undantagen: {\"lank\": \"https://...\", \"datum\": \"YYYY-MM-DD\", \"skal\": \"kort skal\"}. Ta bort rader aldre an 14 dagar.",
+  "dolda": []
+}

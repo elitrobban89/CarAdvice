@@ -16,8 +16,9 @@
 // register-värd gick att nå, för då säger rapporten ingenting.
 
 // Bara apparna som är live på elitrobban.se (användarens beslut 2026-12-13: "det är enbart
-// projekten i elitrobban.se som ska hållas uppdaterade"). Labbar och skolprojekt är borttagna.
-// Samma sju repon uppgraderas av uppgraderingsjobbet, docs/versionsuppgradering.md.
+// projekten i elitrobban.se som ska hållas uppdaterade"). De fyra skolprojekten som också ligger live där
+// kom med 2026-12-19 på användarens begäran. Samma repon uppgraderas av uppgraderingsjobbet,
+// docs/versionsuppgradering.md. En Dockerfile läses för databasens image; den höjs alltid för hand.
 const PROJEKT = [
   { namn: 'CarAdvice', repo: 'elitrobban89/CarAdvice', gren: 'main', filer: ['pom.xml'] },
   { namn: 'MiniPrisTåget', repo: 'elitrobban89/Tag', gren: 'main', filer: ['backend/pom.xml'] },
@@ -26,6 +27,10 @@ const PROJEKT = [
   { namn: 'BiltUthyrning', repo: 'elitrobban89/BiltUthyrning', gren: 'main', filer: ['pom.xml'] },
   { namn: 'Bankomat 2.0', repo: 'elitrobban89/Bankomat2.0', gren: 'main', filer: ['pom.xml', 'web/pom.xml'] },
   { namn: 'Bränslekostnad', repo: 'elitrobban89/BensinKostnad', gren: 'main', filer: ['package.json'] },
+  { namn: 'Databaser', repo: 'elitrobban89/databasWebb', gren: 'main', filer: ['pom.xml', 'Dockerfile'] },
+  { namn: 'Dokumentläsaren', repo: 'elitrobban89/dokumentlasaren', gren: 'main', filer: ['pom.xml'] },
+  { namn: 'Fångdjupet', repo: 'elitrobban89/fangdjupet-web', gren: 'main', filer: ['pom.xml'] },
+  { namn: 'Java-labbar', repo: 'elitrobban89/Java-labbar', gren: 'main', filer: ['pom.xml'] },
 ];
 
 const TIMEOUT = 30000;
@@ -34,7 +39,8 @@ const TIMEOUT = 30000;
 
 /** Förhandsversioner räknas aldrig som "senaste": RC, milstolpar, beta, early access, -jdk5 m.fl. */
 const FORHAND = /(alpha|beta|[.-]rc|[.-]cr\d|[.-]m\d|milestone|snapshot|[.-]ea\b|\bea[+.-]|preview|-jdk\d|-android|-b\d+$|incubat)/i;
-function arStabil(v) { return !FORHAND.test(v); }
+/** Måste också börja med en siffra: Jedis har gamla utgåvor som heter "jedis-3.6.2" och sorterar sist. */
+function arStabil(v) { return /^\d/.test(v) && !FORHAND.test(v); }
 
 /** Jämför versioner del för del: siffror som tal, annat som text. "1.10" > "1.9". */
 function jamfor(a, b) {
@@ -63,6 +69,16 @@ function steg(nu, senast) {
   return 'patch';
 }
 
+/**
+ * Ett beroende utan <version> styrs av Spring Boots BOM, utom när pom.xml själv sätter BOM:ens
+ * egenskap: <jedis.version> för jedis, <mongodb.version> för mongodb-driver-sync. Utan den här
+ * raden syntes aldrig att Jedis 8.0.1 låg efter 8.1.0 (2026-12-19).
+ */
+function egenVersion(props, artefakt) {
+  const bas = String(artefakt).split('-')[0];
+  return props[artefakt + '.version'] || (bas === 'java' || bas === 'spring' ? undefined : props[bas + '.version']);
+}
+
 /** Beroenden, pluginer och parent ur en pom.xml, med ${egenskaper} upplösta. */
 function lasPom(xml) {
   const utanKommentarer = xml.replace(/<!--[\s\S]*?-->/g, '');
@@ -76,7 +92,7 @@ function lasPom(xml) {
   if (parent) ut.push({ typ: 'parent', g: falt(parent[1], 'groupId'), a: falt(parent[1], 'artifactId'), v: los(falt(parent[1], 'version')) });
   for (const typ of ['dependency', 'plugin']) {
     for (const m of utanKommentarer.matchAll(new RegExp('<' + typ + '>([\\s\\S]*?)</' + typ + '>', 'g'))) {
-      const v = los(falt(m[1], 'version'));
+      const v = los(falt(m[1], 'version')) || egenVersion(props, falt(m[1], 'artifactId'));
       if (!v || v.includes('${')) continue;            // versionen styrs av parent/BOM
       const g = falt(m[1], 'groupId') || (typ === 'plugin' ? 'org.apache.maven.plugins' : undefined);
       if (g) ut.push({ typ, g, a: falt(m[1], 'artifactId'), v });
@@ -93,6 +109,20 @@ function lasPackage(json) {
   return { node: p.engines?.node, beroenden: Object.entries(alla)
     .map(([namn, spec]) => ({ typ: 'npm', a: namn, v: String(spec).replace(/^[\^~>=<\s]+/, '') }))
     .filter(b => /^\d/.test(b.v)) };
+}
+
+/** Databasens image ur en Dockerfile: "FROM mysql:9.7.4" → mysql 9.7.4, även via ARG. Bara exakta X.Y.Z-taggar. */
+function lasDocker(dockerfile) {
+  const arg = Object.fromEntries([...dockerfile.matchAll(/^ARG\s+(\w+)=(\S+)/gm)].map(m => [m[1], m[2]]));
+  const text = dockerfile.replace(/\$\{(\w+)\}/g, (h, k) => arg[k] ?? h);
+  return { beroenden: [...text.matchAll(/^FROM\s+(mysql|postgres|mongo|redis):(\d+\.\d+\.\d+)\b/gmi)]
+    .map(m => ({ typ: 'docker', a: m[1].toLowerCase(), v: m[2] })) };
+}
+
+/** Högsta X.Y.Z i samma serie X.Y. MySQL 9.7 är LTS; nästa serie är ett eget beslut. */
+function senasteISerien(taggar, nu) {
+  const serie = nu.split('.').slice(0, 2).join('.') + '.';
+  return taggar.filter(t => /^\d+\.\d+\.\d+$/.test(t) && t.startsWith(serie)).sort(jamfor).pop();
 }
 
 // ---------- nätet ----------
@@ -114,6 +144,12 @@ function senasteNpm(namn) {
   return cache.get(k);
 }
 
+function senasteDocker(image, nu) {
+  const serie = nu.split('.').slice(0, 2).join('.');
+  return hamta(`https://hub.docker.com/v2/repositories/library/${image}/tags?page_size=100&name=${serie}.`)
+    .then(t => senasteISerien(JSON.parse(t).results.map(x => x.name), nu));
+}
+
 async function granska(projekt) {
   const rader = [], fel = [];
   let java;
@@ -121,11 +157,11 @@ async function granska(projekt) {
     let text;
     try { text = await hamta(`https://raw.githubusercontent.com/${projekt.repo}/${projekt.gren}/${fil}`); }
     catch (e) { fel.push(`${projekt.namn} (${projekt.gren}:${fil}): ${e.message}`); continue; }
-    const las = fil.endsWith('.json') ? lasPackage(text) : lasPom(text);
+    const las = fil.endsWith('.json') ? lasPackage(text) : fil.endsWith('Dockerfile') ? lasDocker(text) : lasPom(text);
     java = java || las.java || las.node;
     for (const b of las.beroenden) {
       try {
-        const senast = b.typ === 'npm' ? await senasteNpm(b.a) : await senasteMaven(b.g, b.a);
+        const senast = b.typ === 'npm' ? await senasteNpm(b.a) : b.typ === 'docker' ? await senasteDocker(b.a, b.v) : await senasteMaven(b.g, b.a);
         if (senast && jamfor(senast, b.v) > 0) rader.push({ fil, namn: b.a, nu: b.v, senast, steg: steg(b.v, senast) });
       } catch (e) { fel.push(`${projekt.namn} ${b.a}: ${e.message}`); }
     }
@@ -155,4 +191,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
-module.exports = { arStabil, jamfor, senasteStabila, steg, lasPom, lasPackage };
+module.exports = { arStabil, jamfor, senasteStabila, steg, lasPom, lasPackage, lasDocker, senasteISerien };

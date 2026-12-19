@@ -12,7 +12,7 @@ att hälsokollen svarar; annars gör den en revert-commit på main.
 
 ## Ramarna - jobbet ändrar aldrig den här filen
 
-1. **Bara de sju apparna på elitrobban.se:**
+1. **Bara de elva apparna på elitrobban.se** (de fyra sista sedan 2026-12-19, på användarens begäran):
 
    | App | Repo | Byggfil | Bygg och testa |
    |---|---|---|---|
@@ -23,6 +23,13 @@ att hälsokollen svarar; annars gör den en revert-commit på main.
    | BiltUthyrning | elitrobban89/BiltUthyrning | `pom.xml` | `mvn -B verify` (mergas för hand, ingen deploykoll) |
    | Bankomat 2.0 | elitrobban89/Bankomat2.0 | `pom.xml`, `web/pom.xml` | `mvn -B -ntp test` i roten och i `web/` |
    | Bränslekostnad | elitrobban89/BensinKostnad | `package.json` (+ `package-lock.json`) | `npm ci && npm test` |
+   | Databaser | elitrobban89/databasWebb | `pom.xml` | `./mvnw -B verify` (mergas för hand, inget CI) |
+   | Dokumentläsaren | elitrobban89/dokumentlasaren | `pom.xml` | `./mvnw -B verify` (mergas för hand, ingen deploykoll) |
+   | Fångdjupet | elitrobban89/fangdjupet-web | `pom.xml` | `mvn -B verify` (mergas för hand, inget CI) |
+   | Java-labbar | elitrobban89/Java-labbar | `pom.xml` | `./mvnw -B verify` (mergas för hand, inget CI) |
+
+   MySQL-imagen i databasWebbs Dockerfile (`FROM mysql:X.Y.Z`) läses av versionskollen men höjs aldrig
+   av jobbet: skriv den under "Väntar på dig". Gruppernas egna repon (ithsjava26) rörs aldrig.
 
 2. **Bara patch och minor.** Aldrig en ny major. Aldrig `java.version`, `maven.compiler.*`,
    `release`/`source`/`target`, Java-versionen i en Dockerfile eller Node-versionen (`engines`).
@@ -41,7 +48,8 @@ att hälsokollen svarar; annars gör den en revert-commit på main.
 
 ## Steg
 
-**0. Hitta repona.** De sju är utcheckade som egna kataloger. Para ihop katalog och repo med
+**0. Hitta repona.** De är utcheckade som egna kataloger. Saknas ett repo i tabellen bland jobbets
+källor: hoppa över det och skriv under "Väntar på dig" att det behöver läggas till. Para ihop katalog och repo med
 `git -C <katalog> remote get-url origin`. Kör `git fetch origin` i varje.
 
 **1. Vad ligger efter.** I CarAdvice-katalogen: `node scripts/versionskoll.js --json` (läser
@@ -78,7 +86,7 @@ Finns en: gör ingen ny i det repot. Rapportera dess CI-status (`gh pr checks`) 
   rapporten och PR-texten och lita på CI - vakten mergar bara på grönt CI.
 - `git commit -m "Uppgradering <YYYY-MM-DD>: <beroende> <gammal> -> <ny>, ..."`
 - `git push origin auto/uppgradering`
-- `gh pr create -R <repo> --base main --head auto/uppgradering --title "Uppgradering <YYYY-MM-DD>" --body "<tabell: beroende, gammal, ny, steg> + vad Context7/release notes sa + hur bygget gick. Mergas automatiskt av uppgradering-automerge.yml när CI är grönt (BiltUthyrning: för hand)."`
+- `gh pr create -R <repo> --base main --head auto/uppgradering --title "Uppgradering <YYYY-MM-DD>" --body "<tabell: beroende, gammal, ny, steg> + vad Context7/release notes sa + hur bygget gick. Mergas automatiskt av uppgradering-automerge.yml när CI är grönt (de repon som tabellen säger mergas för hand: för hand)."`
 
 **5. Rapporten** (på svenska, sista meddelandet):
 - Överst en domrad: `UPPGRADERING: N PR:er öppnade, M beroenden hoppade över, K majors väntar`.

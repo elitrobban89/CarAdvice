@@ -11,7 +11,7 @@
 // trafik och priser ur samma endpoints som appen). Det som kunde glida isär utan att någon såg
 // det var därför inte TALEN utan KOPPLINGEN mellan kod och skärm:
 //   1. Java      — kör tjänsten den Java som pom.xml säger? (en uppgradering som inte deployats)
-//   2. Databas   — får splashen ett riktigt PostgreSQL-svar, eller tomt / H2 i drift?
+//   2. Databas   — får splashen ett riktigt svar (PostgreSQL, MySQL, MongoDB), eller tomt / H2 i drift?
 //   3. Deploy    — är det toppen av main som kör? (en autodeploy som fastnat)
 //   4. Siffror   — är live-talen på plats, eller har en källa slutat svara?
 //   5. Integrationer — varje extern API-värd i koden ska synas i splashen. En NY värd som
@@ -54,6 +54,24 @@ const APPAR = [
     system: 'https://bilresa.onrender.com/health', db: false,
     splash: ['src/bensinkostnad-wpcode.js'], splashFran: 'uppstartssplash',
     kod: ['server.js', 'src/bensinkostnad-wpcode.js'] },
+  // Skolprojekten (sedan 2026-12-19). `db` = mönstret databasens svar ska följa, `ramverk: false` = ren Java.
+  { namn: 'Databaser', repo: 'databasWebb', gren: 'main', rot: '',
+    system: 'https://databaswebb.onrender.com/api/system', db: /^mysql \d/i,
+    splash: ['src/main/resources/static/splash.js'],
+    siffror: d => [['bilverkstadens rader', d.databaser?.bilverkstad?.rader > 0], ['veterinärklinikens rader', d.databaser?.vetclinic?.rader > 0],
+                   ['Hibernate', !!d.hibernate], ['Docker-imagen', !!d.image]] },
+  { namn: 'Dokumentläsaren', repo: 'dokumentlasaren', gren: 'main', rot: '',
+    system: 'https://dokumentlasaren.onrender.com/api/system', db: /^mongodb \d/i,
+    splash: ['src/main/resources/static/splash.js'],
+    siffror: d => [['dokument', d.dokument > 0], ['textbitar', d.bitar > 0], ['cachens version', !!d.cache], ['Voyage-modellen', !!d.modell]] },
+  { namn: 'Fångdjupet', repo: 'fangdjupet-web', gren: 'main', rot: '', ramverk: false,
+    system: 'https://fangdjupet.onrender.com/api/system', db: false,
+    splash: ['src/main/resources/static/splash.js'],
+    siffror: d => [['antal platser', d.maxSpel > 0], ['spelets commit', !!d.spelCommit]] },
+  { namn: 'Java-labbar', repo: 'Java-labbar', gren: 'main', rot: '', ramverk: false,
+    system: 'https://java-labbar.onrender.com/api/info', db: false,
+    splash: ['src/main/resources/public/splash.js'],
+    siffror: d => [['Bibliotekshanterarens commit', !!d.bibliotek?.commit], ['Budgethanterarens commit', !!d.budget?.commit]] },
 ];
 
 /**
@@ -80,6 +98,7 @@ const INTEGRATIONER = [
   { vard: /(mobilitysweden\.se|vpic\.nhtsa\.dot\.gov|auto-data\.net|bilweb\.se|volvocars\.com|vwfs\.io)$/,
     namn: 'Bildata (registreringar, VIN, specar, nypriser)', ord: ['bildatabas'], sekundar: 'källor bakom Bildatabas-raden' },
   { vard: /globalpetrolprices\.com$/,         namn: 'GlobalPetrolPrices',            ord: ['globalpetrolprices'] },
+  { vard: /voyageai\.com$/,                   namn: 'Voyage AI',                     ord: ['voyage'] },
   { vard: /elprisetjustnu\.se$/,              namn: 'Elpriset just nu',              ord: ['elprisetjustnu'] },
   // Nominatim före den allmänna OSM-raden — första träffen vinner.
   { vard: /nominatim\.openstreetmap\.org$/,   namn: 'Nominatim',                     ord: ['nominatim'] },
@@ -125,6 +144,23 @@ function javaMajor(v) {
 function bootIPom(pom) {
   const m = String(pom || '').match(/<artifactId>\s*spring-boot-starter-parent\s*<\/artifactId>\s*<version>\s*([^<\s]+)/);
   return m ? m[1] : null;
+}
+
+/** Java-majorn byggfilen säger: java.version (Spring Boot) eller maven.compiler.release (ren Java). */
+function javaIPom(pom) {
+  const m = String(pom || '').match(/<(?:java\.version|maven\.compiler\.release)>\s*(\d+)/);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * Databasens svar mot det appen ska köra. `db: true` = PostgreSQL, annars ett mönster. Tomt svar
+ * och fel databas (H2 i drift) är båda larm.
+ */
+function bedomDatabas(db, svar) {
+  const monster = db === true ? /^postgres/i : db;
+  if (!svar) return { niva: 'LARM', text: 'ingen databasversion — splashen visar raden utan nummer' };
+  if (!monster.test(svar)) return { niva: 'LARM', text: `databasen i drift är "${svar}", inte den väntade (${monster})` };
+  return { niva: 'OK', text: svar };
 }
 
 /** Node-majorn ur package.json:s engines.node (">=24", "^24.1", "24.x") → 24, annars null. */
@@ -260,6 +296,7 @@ async function granska(app) {
   let d;
   try { d = app.html ? await bankomatData(app.html) : await hamtaVaken(app.system); }
   catch (e) { f('LARM', 'tjänsten svarade inte: ' + e.message); return { app: app.namn, fynd }; }
+  d.deployCommit = d.deployCommit || d.deploy;   // Java-labbar kallar fältet deploy
 
   // 1 (Node). Node mot package.json, Express mot package-lock.json
   if (app.plattform === 'node') {
@@ -279,23 +316,23 @@ async function granska(app) {
   // 1. Java mot pom.xml
   if (app.plattform !== 'node') try {
     const pom = await raw(app, app.rot + 'pom.xml');
-    const onskad = Number((pom.match(/<java\.version>\s*(\d+)/) || [])[1]);
+    const onskad = javaIPom(pom);
     const kor = javaMajor(d.java);
     if (!kor) f('LARM', 'splashen får ingen Java-version');
     else if (onskad && kor !== onskad) f('LARM', `kör Java ${kor} men pom.xml säger ${onskad} — uppgraderingen är inte driftsatt`);
     else f('OK', `Java ${d.java}`);
     // 1b. Spring Boot mot pom.xml — samma fälla: en uppgradering som ligger i koden men inte kör
     const onskadBoot = bootIPom(pom);
-    if (!d.springBoot) f('LARM', 'splashen får ingen Spring Boot-version');
+    if (app.ramverk === false) { /* ren Java: ingen Spring Boot att jämföra */ }
+    else if (!d.springBoot) f('LARM', 'splashen får ingen Spring Boot-version');
     else if (onskadBoot && d.springBoot !== onskadBoot) f('LARM', `kör Spring Boot ${d.springBoot} men pom.xml säger ${onskadBoot} — uppgraderingen är inte driftsatt`);
     else f('OK', `Spring Boot ${d.springBoot}`);
   } catch (e) { f('VARNING', 'kunde inte läsa pom.xml: ' + e.message); }
 
   // 2. Databasen
   if (app.db) {
-    if (!d.db) f('LARM', 'ingen databasversion — splashen visar raden utan PostgreSQL-nummer');
-    else if (!/^postgres/i.test(d.db)) f('LARM', `databasen i drift är "${d.db}", inte PostgreSQL`);
-    else f('OK', d.db);
+    const dom = bedomDatabas(app.db, d.db);
+    f(dom.niva, dom.text);
   }
 
   // 3. Deployen mot grenens topp
@@ -356,4 +393,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
-module.exports = { vardarI, splashText, javaMajor, bootIPom, nodeIPaket, lastVersion, baraDokument, splashDel, bedomIntegrationer, forsokIgen, INTEGRATIONER, IGNORERA };
+module.exports = { vardarI, splashText, javaMajor, javaIPom, bedomDatabas, bootIPom, nodeIPaket, lastVersion, baraDokument, splashDel, bedomIntegrationer, forsokIgen, INTEGRATIONER, IGNORERA };

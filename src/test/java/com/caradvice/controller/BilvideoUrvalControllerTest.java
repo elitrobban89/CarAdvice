@@ -25,13 +25,14 @@ class BilvideoUrvalControllerTest {
         BilvideoUrvalService service = mock(BilvideoUrvalService.class);
         when(service.aktuellt()).thenReturn(new BilvideoUrvalService.Urval(
                 List.of(new BilvideoUrvalService.Video("-xCzo-8sPpE", "Titel", "Autogefühl", "2026-12-09", "Text")),
-                List.of("UdNmU7t2-2g")));
+                List.of("UdNmU7t2-2g"), java.util.Map.of("-xCzo-8sPpE", "Svensk titel")));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new BilvideoUrvalController(service)).build();
 
         mvc.perform(get("/api/bilvideo-urval"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.videor[0].id").value("-xCzo-8sPpE"))
                 .andExpect(jsonPath("$.videor[0].text").value("Text"))
-                .andExpect(jsonPath("$.dolda[0]").value("UdNmU7t2-2g"));
+                .andExpect(jsonPath("$.dolda[0]").value("UdNmU7t2-2g"))
+                .andExpect(jsonPath("$.titlar['-xCzo-8sPpE']").value("Svensk titel"));
     }
 }

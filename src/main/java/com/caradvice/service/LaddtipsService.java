@@ -10,16 +10,20 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
+import java.net.URI;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Laddtipsen i elbilsassistentens "Visste du att"-karusell, skrivna av nattrutinen.
@@ -50,7 +54,30 @@ public class LaddtipsService {
     static final int MAX_VISADE = 12;
     static final int MAX_TECKEN = 420;
 
-    public record Tips(String datum, String ikon, String text, String kalla, List<Long> insikter) {}
+    public record Rad(String namn, double varde) {}
+
+    /** Talen i ett tips som diagram. Alla rader har samma enhet. */
+    public record Stapel(String enhet, List<Rad> rader) {}
+
+    /**
+     * @param lank   sidan tipset bygger på, eller null när underlaget är insikter
+     * @param stapel diagrammet under texten, eller null: då visar appen en bild av begreppet
+     */
+    public record Tips(String datum, String ikon, String text, String kalla, List<Long> insikter, String lank,
+                       Stapel stapel) {
+        public Tips(String datum, String ikon, String text, String kalla, List<Long> insikter) {
+            this(datum, ikon, text, kalla, insikter, null, null);
+        }
+    }
+
+    /**
+     * Källorna för tips av typ "kunskap" (2026-12-19): laddning i kyla, elpris, regler och skatter.
+     * De tipsen vilar inte på någon insikt, så de måste peka på en sida hos en myndighet som går
+     * att kontrollera.
+     */
+    static final Set<String> KUNSKAPSKALLOR = Set.of("energimyndigheten.se", "transportstyrelsen.se", "skatteverket.se",
+            "elsakerhetsverket.se", "konsumentverket.se", "hallakonsument.se", "trafikverket.se", "ei.se",
+            "naturvardsverket.se", "regeringen.se", "riksdagen.se", "europa.eu", "msb.se", "vti.se");
 
     private final ExpertInsightService insikter;
     private final UpcomingInsightService kon;
@@ -138,6 +165,8 @@ public class LaddtipsService {
             m.put("text", t.text());
             m.put("kalla", t.kalla());
             m.put("datum", t.datum());
+            if (t.lank() != null) m.put("lank", t.lank());
+            if (t.stapel() != null) m.put("stapel", t.stapel());
             ut.add(m);
         }
         return ut;
@@ -162,7 +191,8 @@ public class LaddtipsService {
                 List<Long> ids = new ArrayList<>();
                 n.path("insikter").forEach(i -> ids.add(i.asLong(0)));
                 ut.add(new Tips(n.path("datum").asString(""), n.path("ikon").asString(""),
-                        n.path("text").asString("").trim(), n.path("kalla").asString("").trim(), ids));
+                        n.path("text").asString("").trim(), n.path("kalla").asString("").trim(), ids,
+                        n.path("lank").asString("").isBlank() ? null : n.path("lank").asString(""), stapel(n.path("stapel"))));
             }
             return ut;
         } catch (Exception e) {
@@ -186,6 +216,50 @@ public class LaddtipsService {
         if (kalla.isEmpty()) return "källa saknas";
         if (kalla.contains("<") || kalla.contains(">")) return "HTML i källan";
         if (ikon.isEmpty() || ikon.codePointCount(0, ikon.length()) > 2) return "ikon";
+        String lank = n.path("lank").asString("");
+        if (!lank.isBlank() && !lank.matches("https://[^\\s<>\"]+")) return "länk";
+        if (n.path("typ").asString("").equals("kunskap") && !kunskapskalla(lank)) return "kunskapstips utan länk till en godkänd källa";
+        if (n.path("typ").asString("").equals("video")
+                && !lank.matches("https://www\\.youtube\\.com/watch\\?v=[A-Za-z0-9_-]{11}(&t=\\d{1,5}s)?")) return "videotips utan YouTube-länk";
+        if (n.path("stapel").isObject()) return stapelfel(n.path("stapel"), text);
         return null;
+    }
+
+    private static Stapel stapel(JsonNode n) {
+        if (!n.isObject()) return null;
+        List<Rad> rader = new ArrayList<>();
+        n.path("rader").forEach(r -> rader.add(new Rad(r.path("namn").asString("").trim(), r.path("varde").asDouble(0))));
+        return new Stapel(n.path("enhet").asString("").trim(), rader);
+    }
+
+    private static final Pattern TAL = Pattern.compile("\\d{1,3}(?:[ \\u00a0]\\d{3})+(?:,\\d+)?|\\d+(?:,\\d+)?");
+
+    /**
+     * Varje värde i diagrammet måste stå i tipsets text, annars kan en siffra som ingen kontrollerat
+     * nå besökaren i bild. Mil i texten får ritas som kilometer.
+     */
+    static String stapelfel(JsonNode stapel, String text) {
+        Stapel s = stapel(stapel);
+        if (s.enhet().isEmpty() || s.enhet().length() > 20) return "diagram utan enhet";
+        if (s.rader().size() < 2 || s.rader().size() > 5) return "diagram med fel antal rader";
+        Set<Double> tal = new HashSet<>();
+        Matcher m = TAL.matcher(text);
+        while (m.find()) tal.add(Double.parseDouble(m.group().replaceAll("[ \\u00a0]", "").replace(',', '.')));
+        for (Rad r : s.rader()) {
+            if (r.namn().isEmpty() || r.namn().length() > 40 || (r.namn() + s.enhet()).matches(".*[<>].*")) return "diagramrad utan giltigt namn";
+            if (r.varde() <= 0) return "diagramrad utan värde";
+            boolean somMil = s.enhet().equals("km") && tal.contains(r.varde() / 10);
+            if (!tal.contains(r.varde()) && !somMil) return "diagrammets tal " + r.varde() + " står inte i texten";
+        }
+        return null;
+    }
+
+    private static boolean kunskapskalla(String lank) {
+        try {
+            String vard = String.valueOf(URI.create(lank).getHost());
+            return KUNSKAPSKALLOR.stream().anyMatch(k -> vard.equals(k) || vard.endsWith("." + k));
+        } catch (Exception e) {
+            return false;
+        }
     }
 }
