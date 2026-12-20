@@ -2840,19 +2840,15 @@ function caResetForm() {
   if (caHasSearched) caCheckChanges();
 }
 
+/** Väntläget har scenens form, så att sidan inte hoppar när bilarna kommer. */
 function caSkeletonHTML() {
-  var card = '<div class="ca-skeleton">' +
-    '<div class="ca-skeleton-line" style="width:28%;height:10px;margin-bottom:18px"></div>' +
-    '<div class="ca-skeleton-line" style="width:68%;height:15px;margin-bottom:8px"></div>' +
-    '<div class="ca-skeleton-line" style="width:38%;height:11px;margin-bottom:20px"></div>' +
-    '<div class="ca-skeleton-line" style="width:100%;height:52px;border-radius:8px;margin-bottom:18px"></div>' +
-    '<div class="ca-skeleton-line" style="width:88%"></div>' +
-    '<div class="ca-skeleton-line" style="width:72%"></div>' +
-    '<div class="ca-skeleton-line" style="width:80%;margin-bottom:18px"></div>' +
-    '<div class="ca-skeleton-line" style="width:100%;height:36px;border-radius:8px;margin-bottom:14px"></div>' +
-    '<div class="ca-skeleton-line" style="width:60%"></div>' +
-    '</div>';
-  return card + card + card;
+  function rad(stil) { return '<span class="ca-skeleton-line" style="display:block;' + stil + '"></span>'; }
+  var kort = [1, 2, 3].map(function(n) {
+    return '<span class="ca-scenkort ca-scenkort-' + n + '"><span class="ca-scen-skal"><span class="ca-scen-bild"></span>' +
+      '<span class="ca-scen-info">' + rad('width:78%;height:15px') + rad('width:50%;height:11px;margin-bottom:22px') +
+      rad('height:10px') + rad('height:10px') + rad('width:80%;height:10px') + '</span></span></span>';
+  }).join('');
+  return '<div class="ca-scen ca-scen-vantar" aria-hidden="true"><div class="ca-scen-spar" style="overflow:hidden">' + kort + '</div></div>';
 }
 
 function caCargoChip(cargo) {
@@ -3182,6 +3178,266 @@ function caEmblemHtml(title) {
   return '';
 }
 
+// ── Bilscenen: de tre förslagen i 3D, ett i taget i detalj ───────────────────
+// Förut låg tre fulla bilkort staplade på varandra. Bil 3 började flera skärmar ned, och man
+// fick minnas bil 1 för att kunna jämföra. Nu står alla tre bredvid varandra i en böjd scen
+// (samma grepp som Elbilsassistentens väggar), den valda kliver fram, och bara dess detaljkort
+// visas under. Korten själva finns kvar i DOM:en, så kopiera listan, chatten, insikterna och
+// videorna fungerar som förut.
+(function caScenCss() {
+  if (document.getElementById('ca-scen-css')) return;
+  var s = document.createElement('style');
+  s.id = 'ca-scen-css';
+  s.textContent = [
+    '.ca-scen{--ca-ton:#a78bfa;position:relative;margin:0 0 18px;border-radius:20px;border:1px solid rgba(167,139,250,.18);',
+      'background:radial-gradient(75% 60% at 50% 100%,color-mix(in srgb,var(--ca-ton) 26%,transparent),transparent 72%),',
+      'radial-gradient(120% 80% at 50% 0%,rgba(99,102,241,.22),rgba(10,8,32,.62) 78%);}',
+    '.ca-scen-spar{display:grid;grid-template-columns:repeat(var(--ca-antal,3),minmax(0,1fr));gap:14px;padding:26px 20px 24px;}',
+    // Knappen står stilla och bär klicket och perspektivet. Det som vrids är skalet inuti: annars
+    // glider kortets kant undan för pekaren när det rör sig och hovringen börjar flimra.
+    '.ca-scenkort{position:relative;display:block;min-width:0;width:100%;margin:0;padding:0;border:0;background:none;color:#fff;',
+      'font:inherit;text-align:left;cursor:pointer;perspective:1000px;-webkit-tap-highlight-color:transparent;}',
+    '.ca-scenkort-1{--ca-ton:#a78bfa;}.ca-scenkort-2{--ca-ton:#38bdf8;}.ca-scenkort-3{--ca-ton:#34d399;}',
+    '.ca-scenkort[aria-selected="true"]{z-index:3;}.ca-scenkort:hover{z-index:4;}',
+    '.ca-scen-skal{position:relative;display:flex;flex-direction:column;height:100%;box-sizing:border-box;border-radius:16px;overflow:hidden;',
+      'pointer-events:none;background:#17123a;border:1px solid rgba(255,255,255,.13);box-shadow:0 10px 22px rgba(0,0,0,.42);',
+      'transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .35s,border-color .25s,box-shadow .3s;}',
+    '.ca-scenkort[aria-selected="true"] .ca-scen-skal{border-color:var(--ca-ton);',
+      'box-shadow:0 0 0 1px var(--ca-ton),0 0 34px 4px color-mix(in srgb,var(--ca-ton) 48%,transparent),0 20px 38px rgba(0,0,0,.6);}',
+    '.ca-scenkort[aria-selected="false"] .ca-scen-skal{opacity:.8;}',
+    '.ca-scenkort:hover .ca-scen-skal{opacity:1;border-color:var(--ca-ton);}',
+    '.ca-scenkort:focus-visible{outline:3px solid #fff;outline-offset:6px;border-radius:16px;}',
+    // Skimret sveper en gång när man pekar eller väljer.
+    '@keyframes ca-scen-skimmer{from{transform:translateX(-110%)}to{transform:translateX(110%)}}',
+    '.ca-scen-skal::after{content:"";position:absolute;inset:0;transform:translateX(-110%);',
+      'background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.2) 50%,transparent 68%);}',
+    '.ca-scenkort:hover .ca-scen-skal::after,.ca-scenkort[aria-selected="true"] .ca-scen-skal::after{animation:ca-scen-skimmer .9s ease-out 1;}',
+    // Fotoytan har fast höjd, så korten är lika höga innan och efter att bilderna kommit.
+    '.ca-scen-bild{position:relative;display:block;aspect-ratio:3/2;overflow:hidden;',
+      'background:linear-gradient(160deg,color-mix(in srgb,var(--ca-ton) 34%,#17123a),#120d2e);}',
+    '.ca-scen-bild>.ca-scen-tom{position:absolute;inset:0;display:grid;place-items:center;font-size:2.4rem;font-weight:800;color:rgba(255,255,255,.28);}',
+    '.ca-scen-tom .ca-emblem{width:64px;height:64px;padding:9px;opacity:.9;}',
+    '.ca-scen-foto{position:absolute;inset:0;background:#120d2e;}',
+    '.ca-scen-foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 60%;}',
+    '.ca-scen-foto img.ca-scen-bred{object-fit:contain;}',
+    '.ca-scen-nr{position:absolute;left:9px;top:9px;padding:3px 10px;border-radius:99px;font-size:.72rem;font-weight:800;color:#0d0a26;background:var(--ca-ton);}',
+    '.ca-scen-info{display:flex;flex-direction:column;flex:1;gap:4px;padding:13px 14px 13px;}',
+    '.ca-scen-namn{display:block;font-size:1rem;line-height:1.28;font-weight:800;color:#fff;overflow-wrap:anywhere;text-wrap:balance;}',
+    '.ca-scen-pris{display:block;font-size:.88rem;font-weight:700;color:color-mix(in srgb,var(--ca-ton) 70%,#fff);}',
+    '.ca-scen-fakta{display:grid;gap:6px;margin-top:auto;padding-top:11px;}',
+    '.ca-scen-rad{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:.78rem;color:rgba(226,232,240,.74);}',
+    '.ca-scen-rad b{font-weight:700;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;}',
+    '.ca-scen-bast b{color:#fcd34d;}.ca-scen-bast b::before{content:"\\2605\\00a0";font-size:.85em;}',
+    '.ca-scen-val{display:block;margin-top:11px;padding:8px 6px;border-radius:9px;text-align:center;font-size:.8rem;font-weight:700;',
+      'color:#fff;background:rgba(255,255,255,.08);transition:background .25s,color .25s;}',
+    '.ca-scenkort:hover .ca-scen-val{background:rgba(255,255,255,.15);}',
+    '.ca-scenkort[aria-selected="true"] .ca-scen-val{background:var(--ca-ton);color:#0d0a26;}',
+    // Detaljkorten: ett i taget, i två spalter där det finns plats.
+    '#ca-cards .ca-kort-dold{display:none;}',
+    '#ca-cards.ca-har-scen .ca-card{margin-bottom:22px!important;}',
+    '@media(max-width:799px){#ca-cards.ca-har-scen .ca-kort-spalter{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;}}',
+    '@media(min-width:800px){',
+      '#ca-cards.ca-har-scen .ca-kort-spalter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 30px;align-items:start;padding-top:18px;}',
+      '#ca-cards.ca-har-scen .ca-kort-spalter>div>:first-child{margin-top:0!important;}',
+      '#ca-cards.ca-har-scen .ca-kort-spalter>div>.ca-divider:first-child{display:none;}',
+    '}',
+    // Smal skärm: en bil i taget i mitten och grannarna vikta bakåt i kanterna. Svep byter bil.
+    '@media(max-width:699px){',
+      '.ca-scen{margin-left:-6px;margin-right:-6px;}',
+      '.ca-scen-spar{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding:24px 17% 22px;}',
+      '.ca-scen-spar::-webkit-scrollbar{display:none;}',
+      '.ca-scenkort{flex:0 0 100%;scroll-snap-align:center;}',
+      // Lutningen följer fingret här, så den får inte släpa efter med en övergång.
+      '.ca-scen-skal{transition:opacity .25s,border-color .25s,box-shadow .3s;}',
+      '.ca-scen-namn{font-size:1.1rem;}.ca-scen-rad{font-size:.86rem;}',
+    '}',
+    '.ca-scen-vantar .ca-scenkort{cursor:default;}.ca-scen-vantar .ca-scen-skal{padding-bottom:14px;}',
+    '@media(prefers-reduced-motion:reduce){.ca-scen-skal{transition:none;}',
+      '.ca-scenkort .ca-scen-skal::after{animation:none!important;}}'
+  ].join('');
+  (document.body || document.documentElement).appendChild(s);
+})();
+
+/** Ägandekostnaden för en bil med samma kalkyl som detaljkortet och jämförelsetabellen. */
+function caScenTco(r) {
+  return caIsLeasing
+    ? caTcoLeasingCalc(r, caCurrentKm, parseInt(document.getElementById('ca-budget-slider').value) || 0)
+    : caTcoCalc(r, caCurrentKm);
+}
+
+/**
+ * De siffror som skiljer bilarna åt, per bil: [{etikett, varde, bast}].
+ *
+ * Bara det som faktiskt finns visas - en bil utan uppgift får ingen rad. "Bäst" kommer ur
+ * caCmpVinnare, så scenen och jämförelsetabellen kan aldrig utse olika vinnare. Laddhybridens
+ * literförbrukning är med flit inte med: den gäller bara när batteriet är fullt och hade slagit
+ * varje bensinbil.
+ */
+function caScenFakta(recs) {
+  function elbil(r) { return r.evSpec && r.evSpec.carType !== 'PHEV' ? r.evSpec.wltpKm || 0 : 0; }
+  function liter(r) { return !r.evSpec && r.fuelSpec ? r.fuelSpec.consumptionLiterPerMil || 0 : 0; }
+  var matt = [
+    { etikett: 'Totalkostnad', rikt: 'lag', tal: function(r) { var t = caScenTco(r); return t ? t.perMonth : 0; },
+      text: function(n) { return n.toLocaleString('sv-SE') + ' kr/mån'; } },
+    { etikett: 'Räckvidd', rikt: 'hog', tal: elbil, text: function(n) { return n + ' km'; } },
+    { etikett: 'Räckvidd el', rikt: 'hog',
+      tal: function(r) { return r.evSpec && r.evSpec.carType === 'PHEV' ? r.evSpec.wltpKm || 0 : 0; },
+      text: function(n) { return n + ' km'; } },
+    { etikett: 'Förbrukning', rikt: 'lag', tal: liter,
+      text: function(n) { return (n / 10).toFixed(2).replace('.', ',') + ' l/mil'; } },
+    { etikett: 'Bagage', rikt: 'hog', tal: function(r) { return r.cargoSpec ? r.cargoSpec.cargoLiters || 0 : 0; },
+      text: function(n) { return n + ' liter'; } },
+    { etikett: 'Effekt', rikt: 'hog',
+      tal: function(r) { var f = caIceSpec(r); return r.horsepower || (f && f.horsepower) || 0; },
+      text: function(n) { return n + ' hk'; } }
+  ];
+  var ut = recs.map(function() { return []; });
+  matt.forEach(function(m) {
+    var vinnare = caCmpVinnare(recs, m.tal, m.rikt);
+    recs.forEach(function(r, i) {
+      var n = m.tal(r);
+      if (n > 0) ut[i].push({ etikett: m.etikett, varde: m.text(n), bast: i === vinnare });
+    });
+  });
+  return ut;
+}
+
+function caScenHtml(recs) {
+  var fakta = caScenFakta(recs);
+  return '<div class="ca-scen" style="--ca-antal:' + recs.length + '">' +
+    '<div class="ca-scen-spar" role="tablist" aria-label="Dina bilförslag">' +
+    recs.map(function(r, i) {
+      var pris = r.blocketPrice || (caIsLeasing && !caParseLeaseMonthly(r.price) ? 'Ingen leasing hittad' : r.price);
+      return '<button type="button" class="ca-scenkort ca-scenkort-' + (i + 1) + '" role="tab" id="ca-scenkort-' + i + '"' +
+          ' aria-controls="ca-kort-' + i + '" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '">' +
+        '<span class="ca-scen-skal">' +
+          '<span class="ca-scen-bild">' +
+            '<span class="ca-scen-tom" aria-hidden="true">' + (caEmblemHtml(r.title) || caEsc(String(r.title || '?').charAt(0))) + '</span>' +
+            // caFetchOneImage visar och döljer omslaget med display, precis som på korten förut.
+            '<span class="ca-scen-foto" id="ca-img-wrap-' + i + '" style="display:none"><img id="ca-img-' + i + '" alt=""></span>' +
+            '<span class="ca-scen-nr">Bil ' + (i + 1) + '</span>' +
+          '</span>' +
+          '<span class="ca-scen-info">' +
+            '<span class="ca-scen-namn">' + caEsc(r.title) + '</span>' +
+            '<span class="ca-scen-pris">' + caEsc(pris) + '</span>' +
+            '<span class="ca-scen-fakta">' + fakta[i].map(function(f) {
+              return '<span class="ca-scen-rad' + (f.bast ? ' ca-scen-bast" title="Bäst av bilarna' : '') + '"><span>' + f.etikett + '</span><b>' + f.varde + '</b></span>';
+            }).join('') + '</span>' +
+            '<span class="ca-scen-val"></span>' +
+          '</span>' +
+        '</span></button>';
+    }).join('') + '</div></div>';
+}
+
+/**
+ * Kopplar scenen: klick, piltangenter och svep väljer bil, och bara den valda bilens kort visas.
+ *
+ * Lutningen räknas på avståndet till det valda kortet (bred skärm) eller till mitten av
+ * svepytan (smal skärm), så korten vänder sig alltid in mot bilen man tittar på.
+ */
+function caKopplaScen(container) {
+  var scen = container.querySelector('.ca-scen');
+  if (!scen) return;
+  var spar = scen.querySelector('.ca-scen-spar');
+  var flikar = Array.prototype.slice.call(scen.querySelectorAll('.ca-scenkort'));
+  var skal = flikar.map(function(f) { return f.querySelector('.ca-scen-skal'); });
+  var toner = ['#a78bfa', '#38bdf8', '#34d399'];
+  var lugnt = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var vald = 0, peka = -1, lutX = 0, lutY = 0, ram = 0, svepslut = 0;
+
+  function svepbar() { return spar.scrollWidth > spar.clientWidth + 2; }
+  function luta() {
+    ram = 0;
+    if (lugnt) return;
+    var svep = svepbar(), mitt = spar.scrollLeft + spar.clientWidth / 2;
+    // Läs alla mått innan något skrivs.
+    var lagen = flikar.map(function(f, i) {
+      return svep ? (f.offsetLeft + f.offsetWidth / 2 - mitt) / (f.offsetWidth + 6) : i - vald;
+    });
+    lagen.forEach(function(lage, i) {
+      var langt = Math.min(Math.abs(lage), 1.6);
+      var ry = Math.max(-1.6, Math.min(1.6, lage)) * (svep ? -24 : -15);
+      var rx = 0;
+      if (i === peka) { ry = ry * 0.4 + lutX * 7; rx = -lutY * 5; }
+      skal[i].style.transform = 'translateZ(' + (langt < 0.5 && !svep ? 38 : (svep ? -40 : -70) * langt).toFixed(0) + 'px) rotateX(' +
+        rx.toFixed(1) + 'deg) rotateY(' + ry.toFixed(1) + 'deg)';
+    });
+  }
+  function bestall() { if (!ram) ram = requestAnimationFrame(luta); }
+
+  function valj(i, rulla) {
+    vald = i;
+    flikar.forEach(function(f, n) {
+      f.setAttribute('aria-selected', String(n === i));
+      f.tabIndex = n === i ? 0 : -1;
+      f.querySelector('.ca-scen-val').textContent = n === i ? 'Detaljer nedanför' : 'Visa bilen';
+      var kort = document.getElementById('ca-kort-' + n);
+      if (kort) kort.classList.toggle('ca-kort-dold', n !== i);
+    });
+    scen.style.setProperty('--ca-ton', toner[i % toner.length]);
+    if (rulla && svepbar()) {
+      var f = flikar[i];
+      spar.scrollTo({ left: f.offsetLeft + f.offsetWidth / 2 - spar.clientWidth / 2, behavior: lugnt ? 'auto' : 'smooth' });
+    }
+    bestall();
+  }
+
+  flikar.forEach(function(f, i) {
+    f.addEventListener('click', function() { valj(i, true); });
+    f.addEventListener('keydown', function(e) {
+      var n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: flikar.length - 1 }[e.key];
+      if (n === undefined) return;
+      e.preventDefault();
+      n = (n + flikar.length) % flikar.length;
+      valj(n, true);
+      flikar[n].focus({ preventScroll: true });
+    });
+    f.addEventListener('pointermove', function(e) {
+      if (e.pointerType === 'touch' || lugnt) return;
+      var b = f.getBoundingClientRect();
+      peka = i;
+      lutX = (e.clientX - b.left) / b.width * 2 - 1;
+      lutY = (e.clientY - b.top) / b.height * 2 - 1;
+      bestall();
+    });
+    f.addEventListener('pointerleave', function() { if (peka === i) { peka = -1; bestall(); } });
+    // Panoramabilder visas hela i stället för att beskäras till en dörr.
+    var img = f.querySelector('.ca-scen-foto img');
+    img.addEventListener('load', function() {
+      img.classList.toggle('ca-scen-bred', img.naturalWidth > img.naturalHeight * 2);
+    });
+  });
+  spar.addEventListener('scroll', function() {
+    bestall();
+    // Bilen i mitten blir vald först när svepet stannat, annars byts detaljkortet under fingret.
+    clearTimeout(svepslut);
+    svepslut = setTimeout(function() {
+      if (!svepbar()) return;
+      var mitt = spar.scrollLeft + spar.clientWidth / 2, narmast = 0, minst = Infinity;
+      flikar.forEach(function(f, i) {
+        var d = Math.abs(f.offsetLeft + f.offsetWidth / 2 - mitt);
+        if (d < minst) { minst = d; narmast = i; }
+      });
+      if (narmast !== vald) valj(narmast, false);
+    }, 120);
+  }, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(bestall).observe(spar);
+
+  // Entrén: korten svänger in från djupet, ett i taget.
+  if (!lugnt) {
+    skal.forEach(function(k, i) {
+      k.style.transition = 'none';
+      k.style.opacity = '0';
+      k.style.transform = 'translateZ(-420px) rotateY(' + (i === 0 ? 50 : -50) + 'deg)';
+      void k.offsetWidth;
+      k.style.transition = 'transform .8s cubic-bezier(.22,1,.36,1) ' + i * 90 + 'ms,opacity .4s ' + i * 90 + 'ms';
+      k.style.opacity = '';
+    });
+    setTimeout(function() { skal.forEach(function(k) { k.style.transition = ''; }); }, 1100);
+  }
+  valj(0, false);
+}
+
 function caRenderCards(recommendations) {
   caRestoreResults();
   var container = document.getElementById('ca-cards');
@@ -3192,7 +3448,10 @@ function caRenderCards(recommendations) {
   caRenderNarrowNotice();
   setTimeout(function() {
     container.classList.remove('fading');
-    container.innerHTML = recommendations.map(function(r, i) {
+    // Ett ensamt förslag har inget att stå bredvid: då visas kortet som det är, med fotot i kortet.
+    var harScen = recommendations.length > 1;
+    container.classList.toggle('ca-har-scen', harScen);
+    container.innerHTML = (harScen ? caScenHtml(recommendations) : '') + recommendations.map(function(r, i) {
       var prosHtml = (r.pros || []).map(function(p) { return '<li>' + caEsc(p) + '</li>'; }).join('');
       // Leasing: verkliga privatleasingannonser (blocketPrice är kr/mån här), annars AI:ns
       // kr/mån. Saknas båda sägs det rakt ut — förr räknades listpris/85 fram i stället.
@@ -3208,16 +3467,16 @@ function caRenderCards(recommendations) {
       } else {
         priceRow = '<div class="ca-price"><span style="font-size:.62rem;font-weight:600;color:rgba(255,255,255,.35);margin-right:4px;text-transform:uppercase;letter-spacing:.04em">Pris</span>' + caEsc(r.price) + '</div>';
       }
-      return '<div class="ca-card ca-card-'+(i+1)+'">' +
+      return '<div class="ca-card ca-card-'+(i+1)+'" id="ca-kort-'+i+'"' + (harScen ? ' role="tabpanel" aria-labelledby="ca-scenkort-'+i+'"' : '') + '>' +
         // Remsan var 80 px hög med en egen ljus platta som bakgrund. Med object-fit:contain
         // blev ett 16:9-foto ~142 px brett i ett 814 px brett fält — 83 % av ytan var tom
         // platta, vilket läste som ett fel snarare än ett designval. Nu: dubbelt så hög remsa
         // (fotot blir ~2× större) och genomskinlig bakgrund så överskottsytan smälter in i
         // kortet i stället för att bilda ett eget grått band. contain behålls — Wikipedia-
         // bilderna har vitt spretiga proportioner och cover hade beskurit bilar på måfå.
-        '<div id="ca-img-wrap-'+i+'" style="width:100%;height:150px;overflow:hidden;border-radius:inherit;background:transparent;margin-bottom:0;display:none">' +
+        (harScen ? '' : '<div id="ca-img-wrap-'+i+'" style="width:100%;height:150px;overflow:hidden;border-radius:inherit;background:transparent;margin-bottom:0;display:none">' +
           '<img id="ca-img-'+i+'" src="" alt="'+caEsc(r.title)+'" style="width:100%;height:100%;object-fit:contain;object-position:center center;transition:opacity .4s">' +
-        '</div>' +
+        '</div>') +
         '<div class="ca-card-head">' +
           '<span class="ca-card-num">Bil ' + (i + 1) + '</span>' +
           '<div class="ca-title-rad">' + caEmblemHtml(r.title) + '<h3>' + caEsc(r.title) + '</h3></div>' +
@@ -3225,6 +3484,7 @@ function caRenderCards(recommendations) {
         '</div>' +
         '<div class="ca-card-body">' +
           '<div class="ca-why">' + caEsc(r.whyRecommended) + '</div>' +
+          '<div class="ca-kort-spalter"><div>' +
           '<span class="ca-section-label">F\xf6rdelar</span>' +
           '<ul class="ca-pros">' + prosHtml + '</ul>' +
           '<hr class="ca-divider">' +
@@ -3235,6 +3495,7 @@ function caRenderCards(recommendations) {
           (r.expertOpinion ? '<hr class="ca-divider"><div class="ca-expert"><span class="ca-expert-name">&#x1F3AF; Bilexpert</span><span class="ca-expert-text">'+caEsc(r.expertOpinion)+'</span></div>' : '') +
           (r.safetyRating ? '<div class="ca-safety"><span class="ca-safety-badge">Euro NCAP</span><span class="ca-safety-text">'+caEsc(r.safetyRating)+'</span></div>' : '') +
           '<div id="ca-insights-'+i+'"></div>' +
+          '</div><div>' +
           (r.evSpec ? caEvChips(r.evSpec, r.horsepower) : '') +
           (caIceSpec(r) ? caFuelChips(caIceSpec(r), caParsePrice(r.price)) : '') +
           (r.cargoSpec ? caCargoChip(r.cargoSpec) : '') +
@@ -3252,6 +3513,7 @@ function caRenderCards(recommendations) {
               '<button class="ca-fb-btn" data-vote="down" title="D\xe5ligt f\xf6rslag" style="background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.35);border-radius:8px;padding:5px 14px;cursor:pointer;font-size:1rem;line-height:1.3;transition:transform .15s,background .15s">&#x1F44E;</button>' +
             '</div>' +
           '</div>' +
+          '</div></div>' +
         '</div>' +
         '</div>';
     }).join('') +
@@ -3263,6 +3525,7 @@ function caRenderCards(recommendations) {
       '<div class="ca-ai-disclaimer" style="grid-column:1/-1;margin-top:8px;padding:0 4px;font-size:.72rem;color:rgba(255,255,255,.35);line-height:1.4">' +
         '&#x1F916; F\xf6rslagen \xe4r AI-genererade. Priser stäms av mot Blocket-annonser men fritext (f\xf6rdelar, expertomd\xf6me m.m.) kan innehålla fel &mdash; dubbelkolla alltid mot annonsen innan k\xf6p.' +
       '</div>';
+    caKopplaScen(container);
     caFetchCarImages(recommendations);
     caFetchInsights(recommendations);
     caFetchVideos(recommendations);
@@ -3283,15 +3546,15 @@ function caRenderCards(recommendations) {
         if (window.caChatFocusCar) window.caChatFocusCar(parseInt(btn.dataset.idx), title);
       });
     });
-    caScrollaTillForstaBilen(container.querySelector('.ca-card-1'));
+    caScrollaTillForstaBilen(container.querySelector('.ca-scen') || container.querySelector('.ca-card-1'));
   }, 250);
 }
 
 /**
- * Rullar ned till första bilen när ett resultat ritats (sökning, historik eller sparad sökning).
+ * Rullar ned till bilscenen när ett resultat ritats (sökning, historik eller sparad sökning).
  *
  * Laddaren står mitt i bild när svaret kommer, och korten ritas under den — förr fick man själv
- * leta sig ned till resultatet. Rullar bara när det behövs: står bil 1:s överkant redan i övre
+ * leta sig ned till resultatet. Rullar bara när det behövs: står scenens överkant redan i övre
  * delen av skärmen sitter sidan still. 16 px luft ovanför kortet så att kanten syns.
  */
 function caScrollaTillForstaBilen(kort) {

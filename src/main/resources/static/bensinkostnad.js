@@ -1121,6 +1121,7 @@ function bcRenderBrandGrid() {
     });
     box.innerHTML = html;
   }
+  bcMarkesvagg(box);
   var valt = sel.value;
   var knappar = box.querySelectorAll ? box.querySelectorAll('.bc-brand-chip') : [];
   var valdKnapp = null;
@@ -1794,6 +1795,8 @@ function bcFetchSuggestions(query) {
 
 function bcShowSuggestions(results) {
   if (!bcSuggestEl || !results) { bcHideSuggestions(); return; }
+  // Svaret kan komma efter att man gått vidare till nästa fält, och listan täckte då Destination.
+  if (document.activeElement && document.activeElement.id !== 'bc-start') { bcHideSuggestions(); return; }
   bcSuggestEl.innerHTML = '';
   if (!results.length) { bcSuggestEl.style.display = 'none'; return; }
   results.forEach(function(item) {
@@ -2317,6 +2320,172 @@ function bcGlasknapp() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bcGlasknapp);
 else bcGlasknapp();
+
+/**
+ * Kalkylatorn som en böjd 3D-scen (2026-12-20): hela formuläret syns på en gång.
+ *
+ * Förut var appen 560 px bred på alla skärmar, så sträcka, fordon, pris och knappen låg under
+ * varandra och man rullade två skärmar för att nå resultatet. Från 1000 px står de tre stegen nu
+ * bredvid varandra. Ytterspalterna är vinklade inåt, och den man pekar på eller skriver i
+ * vänder sig rakt fram. Resultatet får kartan till vänster och siffrorna till höger.
+ *
+ * Formuläret och utfallet (karta, laddstopp, resultat) läggs i varsin behållare, .bc-form och
+ * .bc-utfall. Perspektivet sitter på .bc-form och inte på varje kort: priset, formeln och knappen
+ * är tre syskon i samma spalt, och med en gemensam flyktpunkt ligger de i samma plan.
+ *
+ * Injiceras härifrån eftersom WP-blocket är en manuell kopia. Korten får sina klasser av
+ * ordningen i blocket; saknas något av dem lämnas sidan som den var.
+ */
+function bcScen() {
+  var wrap = document.querySelector('.bc-wrap');
+  if (!wrap || !wrap.querySelectorAll) return;
+  var kort = wrap.querySelectorAll('.bc-card');
+  if (!kort || kort.length !== 3) return;
+  for (var i = 0; i < 3; i++) kort[i].classList.add('bc-k' + (i + 1));
+  wrap.classList.add('bc-scen');
+  bcSamla(wrap, 'bc-form', [kort[0], kort[1], kort[2], wrap.querySelector('.bc-formula'),
+    document.getElementById('bc-error'), document.getElementById('bc-calcBtn'), document.getElementById('bc-calcStatus')]);
+  bcSamla(wrap, 'bc-utfall', [document.getElementById('bc-mapCard'), document.getElementById('bc-results')]);
+  if (document.getElementById('bc-scen-css')) return;
+  var s = document.createElement('style');
+  s.id = 'bc-scen-css';
+  s.textContent =
+    // ── Alla bredder: mörk panel i toppytans färger, så att de vita korten och texten runt dem syns
+    '.bc-wrap.bc-scen{padding-bottom:18px;background:linear-gradient(180deg,#2b2468 0%,#1a1642 55%,#14112f 100%)!important;' +
+      'border-color:rgba(167,139,250,.35)!important;box-shadow:0 0 60px rgba(139,92,246,.5),0 0 130px rgba(236,72,153,.28),0 24px 70px rgba(30,16,80,.45),inset 0 1px 0 rgba(255,255,255,.14)!important}' +
+    // Skenet runt panelen låg i ::before med z-index:-1. Panelen är en egen stapelkontext, så det
+    // målades OVANPÅ panelens bakgrund och grumlade allt runt korten. Nu är det en skugga.
+    '.bc-wrap.bc-scen::before{display:none}' +
+    // Stegraden var alltid helt tänd och upprepade kortens egna nummer.
+    '.bc-scen .bc-steps{display:none}' +
+    '.bc-scen .bc-header{margin-bottom:14px;box-shadow:none;border-color:transparent}' +
+    '.bc-scen .bc-header p{color:rgba(255,255,255,.86)}' +
+    '.bc-scen .bc-demo-banner{padding:8px 14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#e6e3ff}' +
+    '.bc-scen .bc-demo-banner a.bc-kortlank{color:#fff;background:rgba(139,92,246,.35);border-color:rgba(196,181,253,.5)}' +
+    '.bc-scen .bc-calc-status{color:#c7d2fe;margin:0;min-height:0}' +
+    '.bc-scen .bc-hint{color:#64748b}.bc-scen .bc-hint.loading{color:#2563eb}.bc-scen .bc-hint.error{color:#dc2626}' +
+    // Ovalda drivmedel var bleka som avstängda knappar, fast de går att trycka på.
+    '.bc-scen .bc-fuel-badges .bc-fuel-badge{opacity:.9;padding:7px 13px}.bc-scen .bc-fuel-badges .bc-fuel-badge.active{opacity:1;border-color:currentColor}' +
+    '.bc-scen .bc-hint:empty{display:none}.bc-scen .bc-two-col{margin-bottom:14px}' +
+    '.bc-scen .bc-fuel-hint{margin:-6px 0 10px;font-weight:500}' +
+    // ── Märkesväggen: raderna viker sig bakåt i över- och underkanten (vinkeln sätts i bcMarkesvagg)
+    '.bc-scen .bc-brand-grid{position:relative;gap:8px 6px;max-height:232px;padding:12px 10px;margin-bottom:10px;border:0;border-radius:14px;' +
+      'background:radial-gradient(90% 60% at 50% 50%,#4338ca 0%,#26206b 60%,#17133f 100%);box-shadow:inset 0 0 0 1px rgba(167,139,250,.3);' +
+      'scrollbar-width:thin;scrollbar-color:rgba(199,210,254,.5) transparent}' +
+    '.bc-scen .bc-brand-chip{padding:6px 2px 5px}' +
+    '.bc-scen .bc-brand-chip:hover{background:rgba(255,255,255,.14)}' +
+    '.bc-scen .bc-brand-chip .bc-emblem{width:38px;height:38px;border-radius:10px;box-shadow:0 5px 10px rgba(5,3,25,.45);transition:transform .16s ease-out}' +
+    '.bc-scen .bc-brand-chip:hover .bc-emblem,.bc-scen .bc-brand-chip:focus-visible .bc-emblem{transform:scale(1.14)}' +
+    '.bc-scen .bc-brand-chip:focus-visible{box-shadow:0 0 0 2px #fff}' +
+    '.bc-scen .bc-brand-namn{font-size:.68rem;color:#dfe3ff}' +
+    '.bc-scen .bc-brand-chip.vald{background:rgba(251,191,36,.18);box-shadow:0 0 0 2px #fbbf24}.bc-scen .bc-brand-chip.vald .bc-brand-namn{color:#fde68a}' +
+    // ── Resultatet: kostnaden först och närmast, de andra talen i en båge under
+    '.bc-scen .bc-res-header{color:#6ee7b7;font-size:.8rem}' +
+    '.bc-scen .bc-res-grid{perspective:900px}' +
+    '.bc-scen .bc-res-item.bc-big{order:-1;text-align:center;padding:20px 16px}' +
+    '.bc-scen .bc-big .bc-rvalue{font-size:2.9rem;font-variant-numeric:tabular-nums}.bc-scen .bc-big .bc-rlabel,.bc-scen .bc-big .bc-runit{color:rgba(255,255,255,.9)}' +
+    '.bc-scen .bc-rlabel{color:#64748b}.bc-scen .bc-res-item:not(.bc-big) .bc-rvalue{font-size:1.55rem;font-variant-numeric:tabular-nums}' +
+    '.bc-scen .bc-extras{background:#fff;border-color:#e2e8f0;color:#374151;margin:0 0 14px}' +
+    '.bc-scen .bc-stops{margin:0 12px 14px;background:#fffbeb;border-color:#fcd34d;color:#422006}' +
+    // ── Telefon: lägre toppyta, så att första fältet syns direkt
+    '@media(max-width:999px){' +
+      '.bc-scen .bc-header{padding:22px 18px 18px}.bc-scen .bc-header-icon{display:none}.bc-scen .bc-header h2{font-size:1.7rem}' +
+      '.bc-scen .bc-card{padding:18px 16px}.bc-scen .bc-card-title{margin-bottom:14px}' +
+      '.bc-scen .bc-res-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-scen .bc-res-item:not(.bc-big){padding:13px 14px}' +
+      '.bc-scen .bc-res-item:nth-child(odd):not(.bc-big){transform:rotateY(9deg)}.bc-scen .bc-res-item:nth-child(even):not(.bc-big){transform:rotateY(-9deg)}' +
+    '}' +
+    '@media(max-width:440px){.bc-scen .bc-two-col{row-gap:14px}.bc-scen .bc-two-col .bc-field{margin:0}}' +
+    // ── Bred skärm: tre spalter
+    '@media(min-width:1000px){' +
+      '.bc-wrap.bc-scen{max-width:1160px}' +
+      '.bc-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr) minmax(0,1fr);' +
+        'grid-template-rows:1fr auto auto auto auto auto 1fr;align-items:start;perspective:1500px}' +
+      // Toppytan blir en rad: ikon och rubrik till vänster, drivmedlen till höger.
+      '.bc-scen .bc-header{display:grid;grid-template-columns:auto 1fr auto;column-gap:16px;align-items:center;text-align:left;padding:18px 26px}' +
+      '.bc-scen .bc-header-icon{grid-row:1/3;margin:0}.bc-scen .bc-header h2{font-size:1.6rem;margin:0 0 2px;align-self:end}' +
+      '.bc-scen .bc-header p{grid-column:2;align-self:start}.bc-scen .bc-header-fuel-row{grid-column:3;grid-row:1/3;margin:0}' +
+      // Ytterspalterna är lägre än mitten och centreras mot den: lika mycket luft över som under.
+      '.bc-form>.bc-k1,.bc-form>.bc-k2{grid-row:1/8;align-self:center;box-sizing:border-box}' +
+      '.bc-form>.bc-k1{grid-column:1}.bc-form>.bc-k2{grid-column:2}' +
+      '.bc-form>.bc-k3,.bc-form>.bc-formula,.bc-form>.bc-error,.bc-form>.bc-btn,.bc-form>.bc-calc-status{grid-column:3}' +
+      '.bc-form>.bc-k3{grid-row:2}.bc-form>.bc-formula{grid-row:3}.bc-form>.bc-error{grid-row:4}.bc-form>.bc-btn{grid-row:5}.bc-form>.bc-calc-status{grid-row:6}' +
+      '.bc-form>.bc-card{padding:20px 20px}.bc-scen .bc-card-title{margin-bottom:16px}' +
+      // I en smal spalt blir start och mål för trånga bredvid varandra.
+      '.bc-scen .bc-k1 .bc-two-col{grid-template-columns:1fr;gap:14px}.bc-scen .bc-k1 .bc-two-col .bc-field{margin:0}' +
+      '.bc-scen .bc-brand-grid{max-height:236px}' +
+      // Vinklarna. Den spalt man använder vänds rakt fram och kliver närmare.
+      '.bc-form>.bc-k1,.bc-form>.bc-k3,.bc-form>.bc-formula,.bc-form>.bc-btn{transition:transform .45s cubic-bezier(.22,1,.36,1),box-shadow .25s,border-color .25s}' +
+      '.bc-form>.bc-k1{transform-origin:100% 50%;transform:translateZ(-50px) rotateY(12deg)}' +
+      '.bc-form>.bc-k2{transform:none}' +
+      '.bc-form>.bc-k3,.bc-form>.bc-formula,.bc-form>.bc-btn{transform-origin:0 50%;transform:translateZ(-50px) rotateY(-12deg)}' +
+      '.bc-form>.bc-k1:hover,.bc-form>.bc-k1:focus-within{transform:none;z-index:6}' +
+      '.bc-form:has(>.bc-k3:hover,>.bc-k3:focus-within,>.bc-formula:hover,>.bc-btn:hover,>.bc-btn:focus-visible)>:is(.bc-k3,.bc-formula,.bc-btn){transform:none}' +
+      // Resultatet
+      '.bc-utfall:has(>.bc-map-card.show){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.22fr);grid-template-rows:auto 1fr;align-items:start}' +
+      '.bc-utfall>.bc-map-card,.bc-utfall>.bc-stops{grid-column:1}' +
+      '.bc-utfall:has(>.bc-map-card.show)>.bc-results{grid-column:2;grid-row:1/3}' +
+      // Utan resultat än får kartan hela bredden.
+      '.bc-utfall:not(:has(>.bc-results.show))>.bc-map-card{grid-column:1/-1}' +
+      '.bc-utfall:has(>.bc-results.show)>.bc-map-card{margin-top:38px}.bc-scen #bc-map{height:400px}' +
+      '.bc-scen .bc-results-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:0 14px;align-items:start}' +
+      '.bc-scen .bc-res-header,.bc-scen .bc-res-grid,.bc-scen .bc-login-cta{grid-column:1/-1}' +
+      '.bc-scen .bc-trace,.bc-scen .bc-extras,.bc-scen .bc-share-row{grid-column:1}' +
+      '.bc-scen .bc-compare{grid-column:2;grid-row:3/7}' +
+      '.bc-scen .bc-res-grid{grid-template-columns:repeat(4,minmax(0,1fr))}' +
+      '.bc-scen .bc-res-item:nth-child(1){transform:rotateY(16deg)}.bc-scen .bc-res-item:nth-child(2){transform:rotateY(6deg)}' +
+      '.bc-scen .bc-res-item:nth-child(3){transform:rotateY(-6deg)}.bc-scen .bc-res-item:nth-child(4){transform:rotateY(-16deg)}' +
+      '.bc-scen .bc-res-item.bc-big{transform:none}.bc-scen .bc-res-item:not(.bc-big):hover{transform:scale(1.04)}' +
+    '}' +
+    '@media(prefers-reduced-motion:reduce){.bc-form>*,.bc-scen .bc-res-item{transform:none!important;transition:none!important}}';
+  (document.head || document.documentElement).appendChild(s);
+}
+/** Flyttar elementen till en ny behållare på det första elementets plats. */
+function bcSamla(wrap, klass, delar) {
+  if (wrap.querySelector('.' + klass)) return;
+  var ruta = document.createElement('div');
+  ruta.className = klass;
+  delar[0].parentNode.insertBefore(ruta, delar[0]);
+  delar.forEach(function(d) { if (d) ruta.appendChild(d); });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bcScen);
+else bcScen();
+
+/**
+ * Böjer märkesrutan: raderna nära över- och underkanten viker sig bakåt och ytterkolumnerna
+ * vinklas inåt, som Elbilsassistentens väggar. Mitten är plan, så det man läser är rakt.
+ *
+ * Måtten läses en gång när rutan byggs om eller byter storlek, aldrig under rullningen.
+ */
+function bcMarkesvagg(box) {
+  if (!box || box._bcVagg || !box.addEventListener || typeof MutationObserver === 'undefined') return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  box._bcVagg = true;
+  var matt = null, ram = 0;
+  function luta() {
+    ram = 0;
+    var halva = box.clientHeight / 2, b = box.clientWidth / 2;
+    if (!halva || !b) return;   // hopfälld: ResizeObserver räknar om när den öppnas
+    if (!matt) {
+      matt = Array.prototype.map.call(box.children, function(k) {
+        return { k: k, mitt: k.offsetTop + k.offsetHeight / 2, x: (k.offsetLeft + k.offsetWidth / 2 - b) / b };
+      });
+    }
+    var centrum = box.scrollTop + halva;
+    matt.forEach(function(m) {
+      var y = (m.mitt - centrum) / halva;
+      if (Math.abs(y) > 1.5) return;
+      y = Math.max(-1.15, Math.min(1.15, y));
+      m.k.style.transform = 'perspective(420px) translateZ(' + (-60 * y * y * y * y).toFixed(0) + 'px) rotateX(' +
+        (-34 * y * y * y).toFixed(1) + 'deg) rotateY(' + (-16 * m.x).toFixed(1) + 'deg)';
+    });
+  }
+  function bestall() { if (!ram) ram = requestAnimationFrame(luta); }
+  function matOm() { matt = null; bestall(); }
+  box.addEventListener('scroll', bestall, { passive: true });
+  new MutationObserver(matOm).observe(box, { childList: true });
+  if (window.ResizeObserver) new ResizeObserver(matOm).observe(box);
+  matOm();
+}
 
 function bcKortIkonPaCta() {
   bcInjectKortStyles();
