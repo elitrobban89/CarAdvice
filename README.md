@@ -99,6 +99,7 @@ inte finns, och en okänd kategori lämnar modellen utan exempel — 2026-08-22 
 normaliseras i backenden också.
 
 ### Bilkortsdesign
+- **Bilarna i en 3D-scen** (2026-12-20, `caScenHtml`/`caKopplaScen` i `car-advice-main.js`) — förslagen står sida vid sida med bild, pris och nyckeltal (månadskostnad, räckvidd, förbrukning, bagage, effekt), och ★ markerar bästa värdet. Den valda bilen står rakt fram och grannarna är vinklade. Byt bil med klick, svep eller piltangenter; bara den valda bilens detaljkort visas under, i två spalter från 800 px. Med ett enda förslag visas ingen scen. Respekterar `prefers-reduced-motion`. Prov: `src/test/js/bilscen-prov.js`
 - Tre kort med **per-kort accentfärger**: Bil 1 lila, Bil 2 blå, Bil 3 grön
 - **Aurora-glödeffekt** — animerat radiellt gradient-orb bakom varje kort (CSS `@keyframes` med staggerade delays)
 - **Vandrande färgkant** — samma grepp som chattpanelen: en conic-gradient ritad som ring med `mask-composite` och roterad via den registrerade vinkelvariabeln `--ca-rim-ang`. Heron får hela färgskalan på 9 s; korten håller sig i sin egen accentfärg (så numreringen fortfarande går att läsa på färgen), går långsammare (14 s), svagare (opacity .55) och med förskjutna starter så de tre inte pulserar i lockstep. Tänds vid hover. Ringen ligger i `::after` eftersom `::before` redan är upptaget av aurora-orben, och innehållet lyfts med `z-index` — en absolut pseudo utan det tvättar ur korttexten. Utan `@property`-stöd står vinkeln still och kanten blir en statisk färgring i stället för att sluta fungera
