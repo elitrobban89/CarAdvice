@@ -1,6 +1,1 @@
-{
-  "_om": "Nattrutinens köbeslut. Appen utför varje rad EN gång vid uppstart (MorgonfixAtgarder). Typer: slapp, parkera, dolj, radera. Högst 12 nya slapp/parkera/dolj och högst 20 radera per fil. Skriv över listan varje natt - utförda rader minns appen själv.",
-  "atgarder": [
-    {"datum": "2026-12-19", "typ": "slapp", "id": 2571, "skal": "ARSMODELLSREGELN/TESTBEVISREGELN: /api/ev-spec har redan en fullständig rad för Smart #5 med svenskt pris (684 000 kr, 96 kWh, 540 km WLTP) - bilen säljs alltså redan i Sverige, INGA_ANNONSER berodde bara på att den är för ny för andrahandsmarknaden (0 Blocket-annonser)"}
-  ]
-}
+{"_om": "Nattens kobeslut, skrivs over varje natt (appen minns sjalv vad som ar utfort) - se docs/nattrutin.md avsnitt 9h.", "atgarder": [{"datum": "2026-12-20", "typ": "parkera", "id": 2567, "skal": "MARKNADSREGELN (3c): VinFast VF6 saljs i Tyskland, Frankrike och Nederlanderna sedan 2024 (electrive.com, prnewswire.com), men ingen svensk importor eller prislista hittades - bilen gar inte att kopa i Sverige an. 0 Blocket-annonser (annonskollen, server-side) stammer med det. Slapp nar en svensk lansering bekraftas."}]}

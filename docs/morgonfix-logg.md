@@ -1,5 +1,222 @@
 # Morgonfix-logg
 
+## 2026-12-20
+
+**DOM: KOLLA** - natten i sig är ren (grundkollen, nattkörningen, Groq, vPIC,
+drivmedelsräknaren, kommandevakten och elprisremsan är alla gröna och
+stämmer mot baslinjen), men splashvakten kan inte nå de fyra skolprojekten
+som lades till 12-19 (molnmiljöns Allowed domains saknar deras domäner),
+M3:s samlingssida för Bästa elbilarna är av samma skäl onåbar, och
+kategorigenomgången hittade ett nytt veteranvakt-hål (Mercedes W114/W115).
+De två sedan tidigare öppna frågorna (EQS/EQE suv-tagg, Volvo XC60-hybrid)
+är fortfarande olösta.
+
+**Grundkollen:** lastScrapeFinishedAt 2026-12-20 00:25:09 (vintertids-
+fönstret 00:15-00:50), status OK, databasen OK, deployad commit **c495571**
+matchar origin/main exakt. uptimeSeconds 23213 (~6,4 h) - ingen omstart
+under natten (appen startade 18:09 UTC 12-19, före nattkedjan).
+
+**Nattens körning:** status OK, newInsights 6. perSource: Teknikens Värld 0
+av 2, Vi Bilägare 0 av 0, M Sverige 0 av 0, M3 0 av 0, Auto Motor & Sport 0
+av 0 (tyst natt för alla fyra, normalt), CarUp 6 av 12, Folksam 0 av 0.
+ev-specs: uppdaterade 7, nya 0 (kollisioner 171 - samma tal som senaste
+nätterna, stabilt, ingen avvikelse; varav pris 2, räckvidd 6, batteri 1, dc
+2, ac 0) - inom 0-25. cargo-specs: 1 nytt bilnamn (inom 2-20, i underkant
+men inget larmvärde), 0 av 5 bagagevolymer (4 omprövningar), 0 av 0
+generationsår. **Bagagelarmet (3f):** medVolym still (1069) + bagageMissar
++1 (869->870) = **VÄNTAT** enligt domregeln (VUXIT, inte oförändrat).
+Generationsår: KG=0, still+oförändrat = OK enligt undantaget.
+
+**Groq-modellerna:** HTTP 200, {"status":"OK","models":["openai/gpt-oss-120b",
+"openai/gpt-oss-20b","qwen/qwen3.8-27b"]} - exakt referensen, fjärde
+platsen tom som väntat.
+
+**Täckningen:** cargo total 1893->**1894** (+1, matchar cargo-specs nya
+bilnamn), evSpecs 677 (still), ice_consumption 960 (still). Kontrollräkning
+**1894+677+960=3531=variants**, går ihop. medVolym/bagageMissar: se
+bagagelarmet ovan. evPowers 568 (still, väntat). utanVolym 824->825 (+1).
+Generationsåren 291/19 (still, total+missar=310). vPIC: kontrollerade 291,
+hoppade 0, vpicAnrop 275, OK 126, INGEN_DATA 165, **AVVIKER 0** - exakt
+referensen. Drivmedel: 532/445/87/16 - **exakt oförändrat**, de elva
+el-raderna och de fem handsatta ice-raderna kontrollerade, ingen flip.
+Kö **79->78 rader / 44->43 bilar** (-1/-1) - helt förklarat: gårdagens
+släpp av Smart #5 (2571, utförd 2026-12-19 01:55). models 2381->**2382**
+(+1, matchar cargo total), apiCars 2168->**2169** (+1). insights
+2096->**2102** (+6, matchar newInsights exakt), högsta insikts-id
+2588->**2594** (+6, samma diff).
+
+**Kategorivakten:** totalt 1, iBufferten 1, uptimeSeconds 23213 (~6,4 h,
+täcker hela natten). Ett utslag, vakten som gjorde sitt jobb: **Volvo 240**
+(veteranvakten, "från slutet av 1980-talet" - modellen slutade tillverkas
+1993, över 30 år). Kategorierna ströks korrekt. Kategorisummorna: suv
+917->921 (+4), tom 252->253 (+1), smaabil 332->333 (+1), familjebil 389
+(oförändrad) - summan av deltana (6) matchar nattens 6 nya rader exakt.
+
+**Render-loggen:** 0 ERROR i bufferten (iBufferten 52) - ingen avvikelse
+triggade en sökning i natt, så ingen specifik rad söktes.
+
+**Nattens nya rader (id 2589-2594), 6 av 6 sakligt bra, inget kategorifel:**
+- **2589** (CarUp, Smart EQ, smaabil) - batterireparation: tre battericeller
+  bytta höjde kapaciteten från 75 % till 95 % för ~10 000 kr. Sakligt,
+  car-specifikt. Skrivet som laddtips i natt (se Laddtipsen).
+- **2590** (CarUp, Volvo XC70, suv) - 10-årig bil med 250 hk bensinmotor
+  såld på "amerikansk auktionssajt" för ≈278 000 kr. Marknadsangivelse
+  ("amerikansk") finns - uppfyller kravet i punkt 6, ingen åtgärd.
+- **2591** (CarUp, Volvo 240, kategori struken) - se Kategorivakten ovan.
+  Samma artikel-klunga om bilars ökande bredd som 2590/2592-2594
+  (CarUp, en natt, flera modeller, olika siffror per bil - legitim klunga,
+  inte en bugg, samma mönster som Safety Coach-fallet 1253-1257).
+- **2592-2594** (CarUp, Volvo XC60/Land Rover Defender/BMW X5, suv) -
+  breddökning över generationer, bilens egna mått, rätt kategori.
+
+**Tre regler (skatter, renoveringsobjekt, avvecklade modeller):** 0 rena
+skatterader i natt. 0 öppna renoveringsobjekt-fynd. Avvecklade modeller:
+**ett nytt fynd i det rullande fönstret (inte en natt-rad)** - se
+"Fönster-fynd" nedan (Mercedes W114/W115).
+
+**Värdeminskning:** 1 rad i natt (2590, Volvo XC70, 278 000 kr på
+amerikansk auktion). Marknad angiven - kravet uppfyllt.
+
+**Fönster-fynd (rullande 50-raders fönster, äldre än natten):**
+- **2555 (CarUp, Mercedes W114/W115, familjebil, ej natt-rad, PROMPTMISS/
+  vakt-hål):** "Totalt såldes nästan två miljoner exemplar av Mercedes
+  W114/W115, en modell som var vanlig på svenska vägar." W114/W115
+  tillverkades 1968-1976 (slutade för ~50 år sedan) - en äkta veteranbil,
+  men texten saknar både en explicit årsmodell-siffra och samlarord
+  (samlarobjekt/veteranbil/auktion/budkrig), så veteranvaktens textmönster
+  utlöses aldrig och kategorin (familjebil) står kvar. Lämnas åt dig - en
+  textregel kan inte känna till varje modells ålder utan en lista, och en
+  sådan ändring är en ändrad vakttröskel (förbjudet i natt).
+- **2585 (CarUp, Mercedes "Mercedes", kategori None, datakvalitet):**
+  carModel upprepar carMake (ingen specifik modell namngiven) - tunn, inte
+  felaktig, ingen åtgärd möjlig utan en namngiven modell. Noterad tidigare
+  (12-19), kvarstår.
+- **2571 (Teknikens Värld, Smart #5, tunn rad):** "nämns som en av de tre
+  suvarna i artikeln" säger inget om bilen själv - tunn, men redan
+  släppt (12-19) och kräver ingen ny åtgärd.
+
+**Kommandevakten:** annonskollen gav **0 LARM, 12 GRANSKA (alla låsta genom
+tidigare beslut - raderBeslutade == rader för varje), 0 ANNAN_DRIVLINA, 31
+INGA_ANNONSER (varav 30 låsta sedan tidigare), 0 hoppade, 78 rader / 43
+bilar**. En olåst rad:
+- **VinFast VF6 (2567):** INGA_ANNONSER (0 Blocket-annonser). Webbsökning
+  (electrive.com, prnewswire.com) visar försäljning i Tyskland, Frankrike
+  och Nederländerna sedan 2024, men ingen svensk importör eller prislista
+  hittades - bilen säljs alltså utanför Sverige men inte här än.
+  **MARKNADSREGELN (3c)-mönstret "säljs bara utanför Sverige" gäller.**
+  **Parkerad i natt (atgarder.json):** id 2567, skäl enligt ovan.
+
+**Marknadsregeln:** inget märke/modell i nattens egna rader saknade
+uppenbart svensk marknad. Det enda uppslaget i natt gällde kommande-kön
+(VinFast VF6, se Kommandevakten) - inget Blocket-uppslag för en befintlig
+insikt gjordes.
+
+**Splashvakten:** `node scripts/splash-vakt.js`, exitkod 2, skriptets egen
+dom "LARM" - men **4 av de 10 apparna gav "fetch failed" därför att
+databaswebb.onrender.com, dokumentlasaren.onrender.com, fangdjupet.onrender.com
+och java-labbar.onrender.com saknas i den HÄR molnsessionens Allowed
+domains** (verifierat med en direkt curl: agent-proxyn svarar 403 "no rule
+or network setting allows this host", inte ett appfel). Det är FÖRSTA
+natten dessa fyra ingår i skriptet (de kom med i commit ad21e24 efter
+gårdagens körning). Enligt avsnitt 14/384 är ett proxy-403 ALDRIG LARM om
+själva saken - skrivs under Väntar på dig i stället. **De 6 nåbara apparna
+är alla OK:** Java 27.0.1.1 i alla, Spring Boot 4.2.0 i fem, PostgreSQL
+18.7 i tre, Node/Express i Bränslekostnad, bara kända INFO-rader hos
+Elbilsladdning. **Jag försökte lägga till de fyra domänerna i
+molnmiljöns Allowed domains (update_environment), men ingen användare
+var närvarande för att godkänna det** - kvarstår som miljöfråga.
+
+**Versionskollen, Manadssiffrorna, Farskheten, CI på main, Sakerhetshal,
+Datakallorna, elitrobban.se:** inget av detta gäller i natt (dag 20, inte
+01/08/15/22, inte mandag, inte dag 01-10).
+
+**Veckan (söndag 2026-12-20):**
+- Nätternas domar (från `git log origin/main --since="8 days ago"`):
+  12-13 baslinje (GRONT, implicit), 12-14 baslinje+laddpriser (GRONT),
+  12-15 "DOM GRONT, ingen kodfix behövdes", 12-16 baslinje (GRONT),
+  12-17 KOLLA (veteranvakten Volvo 142/144/145-fynd + laddtips), 12-18
+  KOLLA (4 släpp Twingo E-Tech + laddtips), 12-19 KOLLA (Smart #5
+  kategorifix + köbeslut), 12-20 (i natt) KOLLA. **Inga reverter** i
+  `git log origin/main` senaste 8 dagarna - ingen deploy har fallerat.
+- Morgonfixar: 7 commits (12-13 t.o.m. 12-19), alla mergade av
+  auto-merge samma dag (ingen PR äldre än ett dygn).
+- Regeländringar i docs/nattrutin.md: inga gjorda AV RUTINEN senaste
+  veckan (alla ändringar i filen var del av vanliga feature-PR:er från
+  användaren, t.ex. ad21e24 och c8c88f9).
+- Databasbeslut (GET /api/admin/morgonfix-atgarder, senaste 8 dagarna):
+  släppta: Renault Twingo E-Tech x4 (12-18), Smart #5 (12-19), VinFast
+  VF6 parkerad (i natt). Inga "FEL" eller "ej raderad" i perioden.
+- **Väntar på dig:** (1) EQS/EQE felaktigt suv-taggade (2507, 2548) -
+  olöst sedan 12-17, en mekanisk fix i taxonomin riskerar att träffa
+  äkta EQS/EQE-SUV-rader. (2) Volvo XC60 laddhybrid "omkring tio mils
+  elräckvidd" (2579) - kan vara en ny, lägre trimnivå, obelagt sedan
+  12-19. (3) Mercedes W114/W115 (2555) - veteranbil utan kategoriborttag,
+  se Fönster-fynd. (4) Fyra onrender-domäner och www.m3.se saknas i
+  molnmiljöns Allowed domains (se Splashvakten) - jag försökte lägga
+  till de fyra förstnämnda men behöver ett godkännande från dig.
+
+**Laddtipsen:** 1 nytt i natt - fyndlistan gav en ren kandidat som inte
+fanns sedan tidigare (de två tidigare högst poängsatta, BMW iX3 2536 och
+Toyota bZ4X 2562, är redan skrivna 12-17/12-18). **Smart EQ (2589, poäng
+3, batterihälsa):** tre battericeller bytta höjde kapaciteten från 75 %
+till 95 % för ~10 000 kr. Kontrollerat mot /api/laddtips och ev-app.js -
+ingen dublett. Siffrorna är en reparationsanekdot (inte ett spec-tal),
+så ingen ev_spec-jämförelse är tillämplig. `LaddtipsServiceTest` kört
+grönt.
+
+**Bilvideorna:** 3 nya featured (inom taket), 1 ny Autogefühl-titel.
+Kanalerna genomsökta 7 dygn tillbaka (Alriks Bilar, Studio Esse,
+Elbilsmagasinet, BilTV med Perstad, Blocket, Allt om Elbil, CarExplorers,
+Autogefühl). Featured: **Alriks Bilar** (Begagnattest Model Y/ID.4/XC40
+för 300 000 kr), **BilTV med Perstad** (elbil med 10 000 mil - batteritest
+97 % kapacitet kvar), **Elbilsmagasinet** (VW ID.7 Tourer 2027-test).
+Autogefühl-titel: **Genesis GV60 Magma** (ren elbil, 800V E-GMP) översatt
+till "Körtest av Genesis GV60 Magma: Porsche har fått konkurrens".
+`BilvideoUrvalServiceTest` kört grönt.
+
+**Elbilsnyheterna:** `/api/elbilsnyheter` nyaste datum 2026-12-19 (idag/
+igår), alla tre källor svarar (`svarar: true`), senast inom 1-3 dagar.
+Inget att dölja i natt - filen lämnad orörd.
+
+**Bästa elbilarna:** M3:s samlingssida (www.m3.se) är inte i molnsessionens
+Allowed domains - gick inte att kontrollera om ett nytt test tillkommit.
+Filen senast uppdaterad 2026-12-19, lämnad orörd i natt. Domänen läggs
+till i Väntar på dig (se Splashvakten).
+
+**Elprisremsan (varje natt, 13b):** inte mandag, men den dagliga GET-
+kontrollen görs ändå: `/api/elkostnad` HTTP 200 (energiskattOre 36,0,
+elnatRorligOre 28,0, kontrollerad 2026-12-13 - inom 10 dagar). Bilresa
+electricity-price: `_source` "elprisetjustnu", `updated` färsk (minuter
+gammal) - live, inte fallback.
+
+**Avslutning:** nattens rader 6 av 6 bra, hela fönstret (50 rader,
+2545-2594) 49 av 50 bra (en tunn men inte felaktig, 2585). Föreslagna
+åtgärder: se Väntar på dig ovan. Högsta id i fönstret: **2594**.
+
+**Morgonfixen:**
+- Gren: ingen öppen `auto/morgonfix` fanns - gårdagens PR (#119) var
+  redan mergad. Ny gren `auto/morgonfix` från `origin/main` (c495571).
+- **Ingen kodfix i natt** - inget entydigt kodfel pekades ut (Mercedes
+  W114/W115 kräver en modellista, inte en punktfix, och EQS/EQE-frågan
+  är redan dokumenterad som för riskabel för en mekanisk ändring).
+- **Bygge och testsvit:** `mvn -q -DskipTests package` grönt.
+  `mvn -q test` grönt (1338 test, 0 fel, 0 skippade).
+- **Baslinjen:** `node scripts/mat-baslinje.js docs/baslinje.json` körd
+  EFTER att den här rapporten skrevs. Kontrollräkning GÅR IHOP (3531/3531).
+- **Köbeslut (atgarder.json, 1 rad, inom taket på 12):** parkera 2567
+  (VinFast VF6) - se Kommandevakten ovan.
+  `MorgonfixAtgarderTest` kört grönt (11 test).
+- **Laddtips:** 1 nytt (Smart EQ, 2589) - se Laddtipsen ovan.
+- **Bilvideor:** 3 nya featured + 1 ny Autogefühl-titel - se Bilvideorna
+  ovan.
+- **Miljöförslag:** försökte lägga till databaswebb.onrender.com,
+  dokumentlasaren.onrender.com, fangdjupet.onrender.com och
+  java-labbar.onrender.com i molnmiljöns Allowed domains - avvisades
+  eftersom ingen användare var närvarande att godkänna det.
+- **Vad jag INTE fixade:** EQS/EQE-kategoriseringen, Volvo XC60-hybrid-
+  frågan och Mercedes W114/W115-vakthålet - alla tre olösta, se Väntar
+  på dig.
+
 ## 2026-12-19
 
 **DOM: KOLLA** - natten i sig är ren (grundkollen, nattkörningen, Groq, vPIC,
