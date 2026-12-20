@@ -1,6 +1,6 @@
 /* CarAdvice — (c) 2026 Robert Andersson Kopler. Alla rattigheter forbehallna. */
 /*
- * Prov för siffrorna i bilscenen (de tre förslagen i 3D).
+ * Prov för siffrorna i bilscenen (de tre förslagen i 3D) och i jämförelsens staplar.
  *
  * Kör:  node src/test/js/bilscen-prov.js
  *
@@ -24,9 +24,10 @@ function klippUt(namn) {
   throw new Error("hittade inte slutet på " + namn);
 }
 
-const caScenFakta = new Function(
-  "function caScenTco(r) { return r.tco ? { perMonth: r.tco } : null; }\n" +
-  klippUt("caCmpVinnare") + "\n" + klippUt("caIceSpec") + "\n" + klippUt("caScenFakta") + "\nreturn caScenFakta;")();
+const { caScenFakta, caStapelData, caSpecSektioner } = new Function(
+  "var caIsLeasing = false, caCurrentKm = 15000;\nfunction caScenTco(r) { return r.tco ? { perMonth: r.tco } : null; }\n" +
+  ["caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner"].map(klippUt).join("\n") +
+  "\nreturn { caScenFakta, caStapelData, caSpecSektioner };")();
 
 let fel = 0;
 function prov(namn, fn) {
@@ -71,6 +72,60 @@ prov("motorns hk används när bilens egna saknas", () => {
 
 prov("förbrukningen skrivs per mil med decimalkomma", () => {
   assert.strictEqual(rad(caScenFakta([diesel, bensin])[0], "Förbrukning").varde, "0,51 l/mil");
+});
+
+const stapel = (bilar, etikett) => rad(caStapelData(bilar), etikett);
+
+prov("staplarnas höjd räknas från noll mot det största värdet", () => {
+  const s = stapel([diesel, bensin, { ...el, cargoSpec: { cargoLiters: 320 } }], "Bagage").staplar;
+  assert.deepStrictEqual(s.map((x) => +x.hojd.toFixed(3)), [0.827, 1, 0.5]);
+  assert.deepStrictEqual(s.map((x) => x.text), ["529", "640", "320"]);
+});
+
+prov("ett mått som bara en bil har blir ingen stapelgrupp", () => {
+  assert.strictEqual(stapel([diesel, bensin, el], "Räckvidd"), undefined);
+});
+
+prov("uppgift som saknas blir ett streck utan höjd", () => {
+  const s = stapel([diesel, bensin, el], "Förbrukning").staplar;
+  assert.deepStrictEqual(s[2], { hojd: null, text: "–", bast: false });
+  assert.strictEqual(s[0].text, "0,51");
+});
+
+prov("priset tas från annonserna och lägst är bäst", () => {
+  const s = stapel([{ ...diesel, price: "300 000 kr", blocketPrice: "205 000–239 000 kr" }, { ...bensin, price: "189 000 kr" }], "Pris").staplar;
+  assert.deepStrictEqual(s.map((x) => x.text), ["222", "189"]);
+  assert.deepStrictEqual(s.map((x) => x.bast), [false, true]);
+});
+
+prov("högst sex staplgrupper, även för tre elbilar", () => {
+  const e = (n) => ({ title: "El " + n, tco: 3000 + n, price: 200000 + n * 1000 + " kr", horsepower: 200 + n, cargoSpec: { cargoLiters: 400 + n }, evSpec: { carType: "BEV", wltpKm: 400 + n, winterKm: 300 + n, maxDcKw: 100 + n } });
+  assert.strictEqual(caStapelData([e(1), e(2), e(3)]).length, 6);
+});
+
+const delar = (bil) => Object.fromEntries(caSpecSektioner(bil).map((d) => [d.rubrik, Object.fromEntries(d.rader.map((x) => [x.etikett, x.varde]))]));
+
+prov("elbilens uppgifter delas upp efter frågan man har", () => {
+  const d = delar({ horsepower: 225, price: "400 000 kr", cargoSpec: { cargoLiters: 490, cargoMaxLiters: 0 },
+    evSpec: { carType: "EV", wltpKm: 528, summerKm: 448, winterKm: 369, daysLabel: "ladda var 13:e dag", maxDcKw: 233, maxAcKw: 11, batteryKwh: 77.4, chemistry: "NMC", priceKr: 570000, valueLabel: "Bra prisvärdhet" } });
+  assert.deepStrictEqual(Object.keys(d), ["Räckvidd", "Hur ofta ladda?", "Hur snabbt laddar den?", "Batteri", "Motorkraft", "Prisvärdhet", "Bagageutrymme"]);
+  assert.deepStrictEqual(Object.values(d["Räckvidd"]), ["528 km", "~448 km", "~369 km"]);
+  assert.deepStrictEqual(Object.values(d["Hur ofta ladda?"]), ["var 13:e dag"]);
+  assert.deepStrictEqual(d["Batteri"], { Storlek: "77,4 kWh", Typ: "NMC" });
+  assert.deepStrictEqual(d["Prisvärdhet"], { "Omdöme": "Bra", "Listpris från": "570 000 kr" });
+  assert.deepStrictEqual(d["Bagageutrymme"], { "Med baksätet": "490 liter" });
+});
+
+prov("en elbil får aldrig förbrukning eller växellåda, en laddhybrid får båda delarna", () => {
+  const spec = { consumptionLiterPerMil: 1.1, engineVolumeLiters: 1.6, gearbox: "Automat", horsepower: 265 };
+  assert.ok(!("Förbrukning" in delar({ evSpec: { carType: "EV", wltpKm: 500 }, fuelSpec: spec })));
+  const d = delar({ evSpec: { carType: "PHEV", wltpKm: 70 }, fuelSpec: spec });
+  assert.ok(d["Räckvidd på el"] && d["Förbrukning"]);
+  assert.strictEqual(d["Motorkraft"].Effekt, "265 hk");
+});
+
+prov("sektioner utan uppgifter visas inte", () => {
+  assert.deepStrictEqual(caSpecSektioner({ evSpec: { carType: "EV" } }), []);
 });
 
 console.log(fel ? "\n" + fel + " fel" : "\nAllt grönt");
