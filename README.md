@@ -1350,7 +1350,14 @@ Följden: budgetrutan, bagagestegen, kvotrutans trappa och bränslekalkylatorns 
 
 **`ev-app.js` och `ev-splash.js` serveras härifrån sedan 2026-08-20, men hör hemma i Elbilsladdning.** Samma mönster som ovan och av samma skäl: Elbilsladdning ligger på Renders gratisnivå, och `elitrobban.se/elbilsladdning` hämtade renderingsblockerande taggar därifrån — vid kallstart syntes bara rubriken. **Men här är masterkopian INTE den i `static/`, tvärtemot raden ovan:** filerna finns i båda repona och måste vara **identiska**, och proven bor i Elbilsladdning (`backend/src/test/js/kallstart-prov.js`, 45 prov) tillsammans med ett driftprov som hämtar den serverade filen och jämför med repots kopia. Redigeras bara kopian här får ändringen inget prov som ser den. **Samma fälla gäller WP-blocken** (2026-10-06): en fix som görs bara i WordPress kommer tillbaka vid nästa omklistring. Elbilsladdnings sida visade bara rubriken igen efter namnbytet 10-01, och Bilresas repokopia pekade fortfarande på `bilresa.onrender.com/bensinkostnad.js` — båda kopiorna är rättade och pekar hit. Datan hämtas fortfarande från Elbilsladdning — därför är `ASSETS` skilt från `API` i filerna, och basen härleds ur `document.currentScript` så att samma fil fungerar från båda värdarna.
 
-**2026-12-20:** tabellerna i "Jämför bilarna" visas i 3D (pelare för topp tre och din bil, listan som en trumma). Gjord i Elbilsladdning och kopierad hit.
+**Ändringar i `ev-app.js` den 2026-12-20** (gjorda i Elbilsladdning och kopierade hit; detaljerna står i Elbilsladdnings README):
+
+- **Tabellerna i "Jämför bilarna" i 3D**: pelare för topp tre och din bil, listan som en trumma.
+- **3D-menyn med två solsystem**: Min elbil räknar på den valda bilen, Allmänt om elbil samlar tips, nyheter och videor.
+- **Nya sidor för den valda bilen**: Laddning, och Räckvidd & batteri. Elpriset räknas om till bilen.
+- **Laddstationer, karta och AI-råd ligger under "Planera rutt"** och söks först när man öppnar den. Överst väljer man bara bil och årlig körsträcka.
+- **Korten i 3D**: de allmänna korten rör sig och lutar mot muspekaren, och varje kort hamnar i rätt ämne (`evAmne`).
+- **Chatboten håller sig till den valda bilen** när den får frågor om en rutt.
 
 **Ändringar i `ev-app.js` den 2026-12-13** (gjorda i Elbilsladdning och kopierade hit, filerna är identiska utom rad 1; detaljerna står i Elbilsladdnings README):
 
