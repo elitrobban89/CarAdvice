@@ -16,7 +16,7 @@
   var APPAR = {
     elbilsladdning: { titel: 'Elbilsladdning', rubrik: 'Elbilsladdning', tillbaka: 'Elbilsladdning',
                       url: 'https://elitrobban.se/elbilsladdning/' },
-    bransle:        { titel: 'Bränslekostnadberäkning', rubrik: 'Bränslekostnad\u00ADberäkning', tillbaka: 'Bränslekostnad­beräkning',
+    bransle:        { titel: 'Bränslekostnadsberäkning', rubrik: 'Bränslekostnads\u00ADberäkning', tillbaka: 'Bränslekostnads­beräkning',
                       url: 'https://elitrobban.se/branslekostnad-berakning/' },
     bilradgivning:  { titel: 'BilRådgivning', rubrik: 'BilRådgivning', tillbaka: 'bilrådgivningen',
                       url: 'https://elitrobban.se/bilradgivning/' }
