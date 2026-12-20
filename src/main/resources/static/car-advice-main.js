@@ -2957,6 +2957,29 @@ function caSpecSektioner(r) {
   return ut;
 }
 
+// Linjeikoner, 24x24, i rutans egen färg. Nyckeln är rubriken eller etiketten; saknas den blir det ingen ikon.
+var CA_SPEC_IKON = {
+  'Räckvidd': ['#38bdf8', '<circle cx="6" cy="18" r="2.5"/><path d="M18 3.5a3.5 3.5 0 0 1 3.5 3.5c0 2.4-3.5 6-3.5 6s-3.5-3.6-3.5-6A3.5 3.5 0 0 1 18 3.5z"/><path d="M8.5 18H16a2.5 2.5 0 0 0 0-5h-5a2.5 2.5 0 0 1 0-5h1"/>'],
+  'Hur ofta ladda?': ['#a78bfa', '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12.8 12l-2.6 3.6h3.6L11.2 19"/>'],
+  'Hur snabbt laddar den?': ['#facc15', '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>'],
+  'Batteri': ['#34d399', '<rect x="2.5" y="7" width="16" height="10" rx="2.5"/><path d="M21.5 10.5v3M6 10.5v3M9.5 10.5v3M13 10.5v3"/>'],
+  'Motorkraft': ['#fb7185', '<path d="M4.2 18a9 9 0 1 1 15.6 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.6"/><path d="M5.5 13.5h1M17.5 13.5h1M12 6.5v1"/>'],
+  'Prisvärdhet': ['#fbbf24', '<path d="M12.6 3H20a1 1 0 0 1 1 1v7.4a2 2 0 0 1-.6 1.4l-7.6 7.6a2 2 0 0 1-2.8 0l-6.4-6.4a2 2 0 0 1 0-2.8l7.6-7.6a2 2 0 0 1 1.4-.6z"/><circle cx="16.5" cy="7.5" r="1.4"/>'],
+  'Bagageutrymme': ['#fb923c', '<rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M8.5 8V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2M8 8v12M16 8v12"/>'],
+  'Förbrukning': ['#38bdf8', '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/><path d="M9 15a3 3 0 0 0 3 3"/>'],
+  'Motor och växellåda': ['#a78bfa', '<circle cx="6" cy="5.5" r="2"/><circle cx="12" cy="5.5" r="2"/><circle cx="18" cy="5.5" r="2"/><circle cx="6" cy="18.5" r="2"/><circle cx="12" cy="18.5" r="2"/><path d="M6 7.5v9M12 7.5v9M6 12h10a2 2 0 0 0 2-2V7.5"/>'],
+  'WLTP': ['#7dd3fc', '<path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/>'],
+  'Sommar': ['#fcd34d', '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3L7 7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/>'],
+  'Vinter': ['#bae6fd', '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>']
+};
+CA_SPEC_IKON['Räckvidd på el'] = CA_SPEC_IKON['Räckvidd'];
+CA_SPEC_IKON['Pris som ny'] = CA_SPEC_IKON['Prisvärdhet'];
+
+function caSpecIkon(namn) {
+  var i = CA_SPEC_IKON[namn];
+  return i ? '<svg class="ca-spec-ikon" style="--ca-ik:' + i[0] + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + i[1] + '</svg>' : '';
+}
+
 function caSpecHtml(r) {
   var delar = caSpecSektioner(r);
   if (!delar.length) return '';
@@ -2965,8 +2988,8 @@ function caSpecHtml(r) {
   var typ = r.evSpec ? (r.evSpec.carType === 'PHEV' ? '&#x1F50C; Laddhybrid' : '&#x26A1; Elbil') : caIceSpec(r) ? '&#x26FD; Bensin/Diesel' : '';
   return '<div class="ca-spec">' + (typ ? '<span class="ca-ev-badge">' + typ + '</span>' : '') +
     '<div class="ca-spec-rutor">' + delar.map(function(d) {
-      return '<section class="ca-spec-del' + (d.bred ? ' ca-spec-bred' : '') + '"><h4>' + d.rubrik + '</h4><dl>' + d.rader.map(function(x) {
-        return '<div' + (x.tips ? ' title="' + caEsc(x.tips) + '"' : '') + '><dt>' + caEsc(x.etikett) + '</dt><dd>' + caEsc(x.varde) + '</dd></div>';
+      return '<section class="ca-spec-del' + (d.bred ? ' ca-spec-bred' : '') + '"><h4>' + caSpecIkon(d.rubrik) + '<span>' + d.rubrik + '</span></h4><dl>' + d.rader.map(function(x) {
+        return '<div' + (x.tips ? ' title="' + caEsc(x.tips) + '"' : '') + '><dt>' + caSpecIkon(x.etikett) + caEsc(x.etikett) + '</dt><dd>' + caEsc(x.varde) + '</dd></div>';
       }).join('') + '</dl></section>';
     }).join('') + '</div></div>';
 }
@@ -3330,13 +3353,19 @@ function caEmblemHtml(title) {
     '.ca-spec-del{min-width:0;margin:0;padding:11px 13px 12px;border-radius:12px;background:rgba(15,12,44,.42);border:1px solid rgba(255,255,255,.1);}',
     '.ca-spec-bred{grid-column:1/-1;}',
     '#ca-wrap .ca-spec-del h4,.ca-spec-del h4{margin:0 0 7px;padding:0;font-size:.8rem;font-weight:700;line-height:1.3;letter-spacing:0;text-transform:none;color:#c4b5fd;}',
+    '#ca-wrap .ca-spec-del h4,.ca-spec-del h4{display:flex;align-items:center;gap:9px;}',
+    // Fasta mått med !important: temat sätter egna svg-regler.
+    '.ca-spec-ikon{flex:none;display:inline-block;fill:none!important;stroke:var(--ca-ik);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible;}',
+    '.ca-spec-del h4 .ca-spec-ikon{box-sizing:border-box;width:30px!important;height:30px!important;padding:6px;border-radius:9px;background:color-mix(in srgb,var(--ca-ik) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ca-ik) 38%,transparent);}',
+    '.ca-spec-del dt .ca-spec-ikon{width:14px!important;height:14px!important;margin-right:5px;vertical-align:-2px;stroke-width:2;}',
     '.ca-spec-del dl,.ca-spec-del dd,.ca-spec-del dt{margin:0;padding:0;}',
     '.ca-spec-del dl{display:grid;gap:4px;}',
     '.ca-spec-del dl>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 8px;}',
     '.ca-spec-del dt{font-size:.78rem;font-weight:400;color:rgba(226,232,240,.75);}',
     '.ca-spec-del dd{font-size:.9rem;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;}',
     '.ca-spec-bred dl{grid-template-columns:repeat(3,minmax(0,1fr));}.ca-spec-bred dl>div{display:block;}.ca-spec-bred dd{font-size:1.05rem;}',
-    '@media(max-width:520px){.ca-spec-del dl>div{display:block;}.ca-spec-del dl{gap:6px;}}',
+    '@media(max-width:520px){.ca-spec-del dl>div{display:block;}.ca-spec-del dl{gap:6px;}' +
+      '#ca-wrap .ca-spec-del:not(.ca-spec-bred) h4,.ca-spec-del:not(.ca-spec-bred) h4{flex-direction:column;align-items:flex-start;gap:7px;}}',
     // Detaljkorten: ett i taget, i två spalter där det finns plats.
     '#ca-cards .ca-kort-dold{display:none;}',
     '#ca-cards.ca-har-scen .ca-card{margin-bottom:22px!important;}',

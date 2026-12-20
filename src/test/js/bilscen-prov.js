@@ -128,5 +128,12 @@ prov("sektioner utan uppgifter visas inte", () => {
   assert.deepStrictEqual(caSpecSektioner({ evSpec: { carType: "EV" } }), []);
 });
 
+prov("varje sektion har en ikon", () => {
+  const kod = kalla;
+  const rubriker = [...kod.matchAll(/sektion\((?:[^\[\n]*\? )?'([^']+)'(?: : '([^']+)')?, \[/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean);
+  assert.ok(rubriker.length >= 9, rubriker.join());
+  for (const r of rubriker) assert.ok(kod.includes("'" + r + "': ['#") || kod.includes("CA_SPEC_IKON['" + r + "']"), r);
+});
+
 console.log(fel ? "\n" + fel + " fel" : "\nAllt grönt");
 process.exit(fel ? 1 : 0);
