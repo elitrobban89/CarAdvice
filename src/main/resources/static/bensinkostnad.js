@@ -1281,6 +1281,143 @@ function bcOnModelChange() {
   }
 }
 
+// ── Beskriv bilen med egna ord (vektorsökning i CarAdvice) ──
+// Märke och modell är två rullistor med hundratals rader. Här skriver man i stället vad man
+// letar efter ("snål familjebil", "Golf diesel", "elbil med lång räckvidd") och får de bilar
+// vars profil ligger närmast, ur samma tabeller som listorna fylls från. Ett klick väljer
+// bränsle, märke och modell precis som bränsleknapparna och listorna gör. Svarar inte
+// CarAdvice blir listan bara tom: rullistorna fungerar som förut.
+var BC_VEKTOR_API = 'https://caradvice.onrender.com/api/vektor/sok';
+var bcVektorTimer = null;
+var bcVektorSenaste = '';
+
+function bcBilNyckel(s) {
+  return String(s || '').toLowerCase()
+    .replace(/\s*\((el|diesel)\)\s*$/, '')
+    .replace(/[^a-z0-9åäöéü]+/g, ' ')
+    .trim();
+}
+
+// Raden i BC_CAR_DB som en träff motsvarar: "Kia EV9" (elbil) blir Kia / "EV9 (el)".
+function bcHittaBil(namn, drivmedel) {
+  var mal = bcBilNyckel(namn);
+  if (!mal) return null;
+  var vill = drivmedel === 'elbil' ? 'electric' : drivmedel === 'diesel' ? 'diesel' : 'petrol';
+  var marken = Object.keys(BC_CAR_DB);
+  for (var i = 0; i < marken.length; i++) {
+    var rader = BC_CAR_DB[marken[i]];
+    for (var m in rader) {
+      if (!Object.prototype.hasOwnProperty.call(rader, m)) continue;
+      if (bcModellensBransle(m) !== vill) continue;
+      if (bcBilNyckel(marken[i] + ' ' + m) === mal || bcBilNyckel(m) === mal) {
+        return { brand: marken[i], model: m, bransle: vill };
+      }
+    }
+  }
+  return null;
+}
+
+function bcVektorSok(q) {
+  bcVektorSenaste = q;
+  fetch(BC_VEKTOR_API + '?kalla=bil&k=8&min=0.45&q=' + encodeURIComponent(q))
+    .then(function(r) { return r.ok ? r.json() : { traffar: [] }; })
+    .then(function(d) {
+      if (q !== bcVektorSenaste) return;          // svar på en äldre fråga
+      var ut = [], sett = {};
+      (d.traffar || []).forEach(function(t) {
+        var bil = bcHittaBil(t.bil, t.drivmedel);
+        if (!bil || sett[bil.brand + '|' + bil.model]) return;
+        sett[bil.brand + '|' + bil.model] = true;
+        ut.push(bil);
+      });
+      bcVisaVektorTraffar(ut.slice(0, 5), true);
+    })
+    .catch(function() { bcVisaVektorTraffar([], false); });
+}
+
+function bcVisaVektorTraffar(lista, sokt) {
+  var box = document.getElementById('bc-vsokLista');
+  if (!box) return;
+  while (box.firstChild) box.removeChild(box.firstChild);
+  if (!lista.length) {
+    if (sokt) {
+      var tom = document.createElement('p');
+      tom.className = 'bc-vsok-tom';
+      tom.textContent = 'Ingen bil i listan passade. Välj märke och modell nedan.';
+      box.appendChild(tom);
+    }
+    box.style.display = sokt ? 'flex' : 'none';
+    return;
+  }
+  lista.forEach(function(bil) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'bc-vsok-traff';
+    b.textContent = bil.brand + ' ' + bcModellEtikett(bil.model);
+    var tagg = document.createElement('span');
+    tagg.className = 'bc-vsok-tagg';
+    tagg.textContent = bil.bransle === 'electric' ? 'El' : bil.bransle === 'diesel' ? 'Diesel' : 'Bensin';
+    b.appendChild(tagg);
+    b.addEventListener('click', function() { bcValjBil(bil); });
+    box.appendChild(b);
+  });
+  box.style.display = 'flex';
+}
+
+// Samma väg som bränsleknapparna och listorna: läge, filter, märke, modell.
+function bcValjBil(bil) {
+  if ((bil.bransle === 'electric') !== bcIsElectric) bcTomForbrukning();
+  bcSetFuelMode(bil.bransle);
+  bcApplyFuelFilter();
+  var sel = document.getElementById('bc-brand');
+  var modelSel = document.getElementById('bc-model');
+  if (!sel || !modelSel) return;
+  sel.value = bil.brand;
+  bcOnBrandChange();
+  modelSel.value = bil.model;
+  bcOnModelChange();
+  bcVisaVektorTraffar([], false);
+  var input = document.getElementById('bc-vsokInput');
+  if (input) input.value = bil.brand + ' ' + bcModellEtikett(bil.model);
+}
+
+function bcInjectVektorSok() {
+  try {
+    if (document.getElementById('bc-vsok')) return;
+    var brand = document.getElementById('bc-brand');
+    var rad = brand && brand.closest ? brand.closest('.bc-two-col') : null;
+    if (!rad || !rad.parentNode) return;
+    if (!document.getElementById('bc-vsok-stil')) {
+      var s = document.createElement('style');
+      s.id = 'bc-vsok-stil';
+      s.textContent =
+        '.bc-vsok-lista{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}' +
+        '.bc-vsok-traff{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;' +
+        'border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:inherit;font:inherit;' +
+        'font-size:14px;cursor:pointer;transition:background .2s,border-color .2s}' +
+        '.bc-vsok-traff:hover,.bc-vsok-traff:focus-visible{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4)}' +
+        '.bc-vsok-tagg{font-size:12px;opacity:.7}' +
+        '.bc-vsok-tom{margin:0;font-size:13px;opacity:.75}';
+      document.head.appendChild(s);
+    }
+    var box = document.createElement('div');
+    box.className = 'bc-field';
+    box.id = 'bc-vsok';
+    box.innerHTML = '<label for="bc-vsokInput">Beskriv bilen med egna ord</label>' +
+      '<div class="bc-input-wrap"><input id="bc-vsokInput" type="text" autocomplete="off" maxlength="120"' +
+      ' placeholder="t.ex. snål familjebil, Golf diesel, elbil med lång räckvidd"></div>' +
+      '<div id="bc-vsokLista" class="bc-vsok-lista" style="display:none"></div>';
+    rad.parentNode.insertBefore(box, rad);
+    var input = document.getElementById('bc-vsokInput');
+    input.addEventListener('input', function() {
+      clearTimeout(bcVektorTimer);
+      var q = input.value.trim();
+      if (q.length < 3) { bcVektorSenaste = ''; bcVisaVektorTraffar([], false); return; }
+      bcVektorTimer = setTimeout(function() { bcVektorSok(q); }, 450);
+    });
+  } catch (e) { /* rutan är ett tillägg: utan den fungerar listorna som förut */ }
+}
+
 // ── Hämta aktuellt bränslepris ────────────────────────
 var BC_FUEL_CACHE_KEY = 'bc_fuel_cache';
 var BC_FUEL_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 timmar
@@ -3371,6 +3508,7 @@ function bcWireEvents() {
   bcLoadIceConsumption();
   bcInjectDemoUI();
   bcInitStartAutocomplete();
+  bcInjectVektorSok();
   // Delad länk? Fyll i fälten och räkna — annars auto-hämta bensinpris
   if (!bcApplySharedLink()) {
     setTimeout(bcAutoFetchFuelPrice, 600);
