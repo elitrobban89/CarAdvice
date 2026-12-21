@@ -79,6 +79,15 @@ public class VektorService {
     private volatile String senasteFel;
 
     /**
+     * Dokument per anrop till Voyage under synken. Varje omgång sparas direkt, så att ett avbrott
+     * (omstart, 429) inte kastar bort det som redan är klart, och statusen visar hur långt den kommit.
+     */
+    static final int SYNK_OMGANG = 32;
+    private volatile boolean synkPagar;
+    private volatile int synkKlara;
+    private volatile int synkAttGora;
+
+    /**
      * Frågevektorer i minnet. Samma rekommendationsprofil och samma chattfråga återkommer ofta,
      * och varje träff här är ett Voyage-anrop mindre. Nyckeln är frågetexten.
      */
@@ -184,23 +193,33 @@ public class VektorService {
             }
         }
 
-        if (!attGora.isEmpty()) {
-            List<List<Double>> vektorer = embeddings.embedDocuments(attGora.stream().map(Dokument::text).toList());
-            Timestamp nu = Timestamp.from(Instant.now());
-            List<Object[]> rader = new ArrayList<>();
-            for (int i = 0; i < attGora.size(); i++) {
-                Dokument d = attGora.get(i);
-                rader.add(new Object[]{d.kalla(), d.kallaId(), d.bil(), d.drivmedel(), d.text(), hashar.get(i),
-                        vektorLiteral(vektorer.get(i)), nu});
+        synkAttGora = attGora.size();
+        synkKlara = 0;
+        synkPagar = true;
+        try {
+            for (int fran = 0; fran < attGora.size(); fran += SYNK_OMGANG) {
+                int till = Math.min(attGora.size(), fran + SYNK_OMGANG);
+                List<Dokument> omgang = attGora.subList(fran, till);
+                List<List<Double>> vektorer = embeddings.embedDocuments(omgang.stream().map(Dokument::text).toList());
+                Timestamp nu = Timestamp.from(Instant.now());
+                List<Object[]> rader = new ArrayList<>();
+                for (int i = 0; i < omgang.size(); i++) {
+                    Dokument d = omgang.get(i);
+                    rader.add(new Object[]{d.kalla(), d.kallaId(), d.bil(), d.drivmedel(), d.text(),
+                            hashar.get(fran + i), vektorLiteral(vektorer.get(i)), nu});
+                }
+                jdbc.batchUpdate("""
+                    INSERT INTO vektor_dokument (kalla, kalla_id, bil, drivmedel, text, text_hash, embedding, uppdaterad)
+                    VALUES (?, ?, ?, ?, ?, ?, ?::vector, ?)
+                    ON CONFLICT (kalla, kalla_id) DO UPDATE SET
+                        bil = EXCLUDED.bil, drivmedel = EXCLUDED.drivmedel, text = EXCLUDED.text,
+                        text_hash = EXCLUDED.text_hash, embedding = EXCLUDED.embedding,
+                        uppdaterad = EXCLUDED.uppdaterad
+                    """, rader);
+                synkKlara = till;
             }
-            jdbc.batchUpdate("""
-                INSERT INTO vektor_dokument (kalla, kalla_id, bil, drivmedel, text, text_hash, embedding, uppdaterad)
-                VALUES (?, ?, ?, ?, ?, ?, ?::vector, ?)
-                ON CONFLICT (kalla, kalla_id) DO UPDATE SET
-                    bil = EXCLUDED.bil, drivmedel = EXCLUDED.drivmedel, text = EXCLUDED.text,
-                    text_hash = EXCLUDED.text_hash, embedding = EXCLUDED.embedding,
-                    uppdaterad = EXCLUDED.uppdaterad
-                """, rader);
+        } finally {
+            synkPagar = false;
         }
 
         // Bara källor som var med i den här synken rensas: en tom bilkälla får inte radera insikterna
@@ -361,6 +380,10 @@ public class VektorService {
             } catch (DataAccessException e) {
                 s.put("dokument", "kunde inte räknas: " + e.getMessage());
             }
+        }
+        s.put("synkPagar", synkPagar);
+        if (synkPagar || synkKlara < synkAttGora) {
+            s.put("synkKlara", synkKlara + " av " + synkAttGora); // står kvar efter ett avbrott
         }
         s.put("senasteSynk", senasteSynk);
         s.put("senasteSynkTid", senasteSynkTid == null ? null : senasteSynkTid.toString());
