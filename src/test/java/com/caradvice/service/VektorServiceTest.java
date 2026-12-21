@@ -81,6 +81,13 @@ class VektorServiceTest {
     }
 
     @Test
+    void elbilStarBaraEnGangNarKategorinArSammaSomDrivmedlet() {
+        ExpertInsight i = new ExpertInsight("Bilexpert", "Nissan", "Leaf", "elbil", "Elbil",
+                "Batteriet håller längre än väntat.", 7);
+        assertEquals("Nissan Leaf. (elbil) Batteriet håller längre än väntat.", VektorIndexerare.insiktstext(i));
+    }
+
+    @Test
     void avstangdUtanNyckel() {
         EmbeddingService utan = new EmbeddingService("", "voyage-4");
         VektorService v = new VektorService(null, utan);

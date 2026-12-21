@@ -76,24 +76,47 @@ public class ExpertInsightService {
     }
 
     /**
-     * Allmänna insikter (utan märke) som liknar chattfrågan tillräckligt mycket, mest lik först.
-     * Hittar det ordmatchningen inte kan: "hur länge håller batteriet?" nämner inget märke men
-     * har insikter om batterihälsa.
+     * Lägsta likhet för att en insikt om en VISS bil ska följa med när frågan inte nämner något
+     * märke ("vilken bil är bäst i snö?"). Högre än för allmänna insikter: en bilinsikt som bara
+     * nästan passar läses lätt som en rekommendation av just den bilen.
      */
-    private List<ExpertInsight> allmannaSomLiknar(List<ExpertInsight> alla, String fraga, int max) {
-        if (vektor == null || !vektor.aktiv() || max <= 0) return List.of();
+    @org.springframework.beans.factory.annotation.Value("${vektor.chat.min-likhet-bil:0.60}")
+    double chattMinLikhetBil = 0.60;
+
+    /** Högst så många bilinsikter av {@link #MAX_CHAT_INSIGHTS} när frågan saknar märke. */
+    static final int MAX_CHAT_BILINSIKTER = 3;
+
+    /**
+     * Insikter som liknar chattfrågan tillräckligt mycket, mest lik först, när frågan inte nämner
+     * något märke. Hittar det ordmatchningen inte kan: "hur länge håller batteriet?" har allmänna
+     * insikter om batterihälsa, och "vilken bil är bäst i snö?" har insikter om Subaru Forester.
+     * Allmänna insikter (utan märke) kräver {@link #chattMinLikhet}, bilinsikter den högre
+     * {@link #chattMinLikhetBil} och får högst {@link #MAX_CHAT_BILINSIKTER} platser.
+     */
+    private List<ExpertInsight> somLiknar(List<ExpertInsight> alla, String fraga) {
+        if (vektor == null || !vektor.aktiv()) return List.of();
         Map<Long, ExpertInsight> perId = new HashMap<>();
-        for (ExpertInsight i : alla) if (i.getCarMake() == null) perId.put(i.getId(), i);
+        for (ExpertInsight i : alla) if (i.getId() != null) perId.put(i.getId(), i);
+        List<VektorService.Traff> traffar = new ArrayList<>(vektor.sok(fraga, VektorService.KALLA_INSIKT, null, 20));
+        traffar.sort(java.util.Comparator.comparingDouble(VektorService.Traff::likhet).reversed());
         List<ExpertInsight> ut = new ArrayList<>();
-        for (VektorService.Traff t : vektor.sok(fraga, VektorService.KALLA_INSIKT, null, 20)) {
-            if (t.likhet() < chattMinLikhet) continue;
+        int bilinsikter = 0;
+        for (VektorService.Traff t : traffar) {
+            ExpertInsight i;
             try {
-                ExpertInsight i = perId.get(Long.parseLong(t.kallaId()));
-                if (i != null) ut.add(i);
-            } catch (NumberFormatException ignored) {
-                // kalla_id är alltid insiktens id; en annan rad hoppas över
+                i = perId.get(Long.parseLong(t.kallaId()));
+            } catch (NumberFormatException e) {
+                continue; // kalla_id är alltid insiktens id; en annan rad hoppas över
             }
-            if (ut.size() >= max) break;
+            if (i == null) continue; // dold eller kommande insikt: finns inte i alla
+            boolean allman = i.getCarMake() == null;
+            if (t.likhet() < (allman ? chattMinLikhet : chattMinLikhetBil)) continue;
+            if (!allman) {
+                if (bilinsikter >= MAX_CHAT_BILINSIKTER) continue;
+                bilinsikter++;
+            }
+            ut.add(i);
+            if (ut.size() >= MAX_CHAT_INSIGHTS) break;
         }
         return ut;
     }
@@ -185,8 +208,9 @@ public class ExpertInsightService {
         List<ExpertInsight> all = visible(repo.findAll());
         if (all.isEmpty()) return "";
 
-        // Only include insights whose car make is explicitly mentioned in the conversation.
-        // Never add general (carMake == null) insights — they appear regardless of topic and cause off-topic noise.
+        // Nämns ett märke tas bara det märkets insikter med. Nämns inget märke väljer vektorsökningen
+        // insikter som liknar frågan (somLiknar); utan den tas inga med, eftersom allmänna insikter
+        // annars kom med oavsett ämne.
         String combined = flattenSpaces(String.join(" ", recentMessages) + " "
                 + (carContext == null ? "" : carContext));
         List<ExpertInsight> modelMatches = new ArrayList<>();
@@ -209,9 +233,10 @@ public class ExpertInsightService {
                 recentMessages.subList(Math.max(0, recentMessages.size() - 2), recentMessages.size()));
 
         if (modelMatches.isEmpty() && makeMatches.isEmpty()) {
-            List<ExpertInsight> allmanna = allmannaSomLiknar(all, fraga, MAX_CHAT_INSIGHTS);
-            if (allmanna.isEmpty()) return "";
-            return formatInsights(allmanna, "Bilexpertinsikter som liknar frågan (använd BARA om de faktiskt besvarar den):\n");
+            List<ExpertInsight> liknande = somLiknar(all, fraga);
+            if (liknande.isEmpty()) return "";
+            return formatInsights(liknande, "Bilexpertinsikter som liknar frågan (använd BARA om de faktiskt besvarar den; "
+                    + "en insikt om en viss bil gäller bara den bilen):\n");
         }
 
         // Modellträffar går före rena märkesträffar, och märkesträffarna roteras: med fast

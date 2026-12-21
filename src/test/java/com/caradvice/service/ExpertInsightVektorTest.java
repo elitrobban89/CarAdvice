@@ -118,6 +118,42 @@ class ExpertInsightVektorTest {
     }
 
     @Test
+    void fragaUtanMarkeFarBilinsikterOverDenHogreGransen() {
+        ExpertInsight subaru = insikt(30, "Subaru", "Subaru-snö: fyrhjulsdriften gör den bäst i snö.");
+        ExpertInsight yaris = insikt(31, "Toyota", "Toyota-snö: klarade snötestet bäst av tre.");
+        ExpertInsight clio = insikt(32, "Renault", "Renault-växel: manuell låda och liten motor.");
+        ExpertInsight vinterdack = insikt(33, null, "Allmänt-vinter: dubbdäck ger bäst grepp på is.");
+        when(repo.findAll()).thenReturn(List.of(subaru, yaris, clio, vinterdack));
+        LatsadVektor v = new LatsadVektor();
+        v.likhet.put("30", 0.62);
+        v.likhet.put("31", 0.60);
+        v.likhet.put("32", 0.57); // över allmänna gränsen men under bilgränsen
+        v.likhet.put("33", 0.56);
+
+        String kontext = service(v).buildChatExpertContext(List.of("vilken bil är bäst i snö?"));
+
+        assertThat(kontext).contains("Subaru-snö", "Toyota-snö", "Allmänt-vinter");
+        assertThat(kontext).doesNotContain("Renault-växel");
+        assertThat(kontext.indexOf("Subaru-snö")).isLessThan(kontext.indexOf("Toyota-snö"));
+    }
+
+    @Test
+    void hogstTreBilinsikterNarFraganSaknarMarke() {
+        List<ExpertInsight> alla = new ArrayList<>();
+        LatsadVektor v = new LatsadVektor();
+        for (long id = 40; id < 45; id++) {
+            alla.add(insikt(id, "Märke" + id, "bilinsikt-" + id));
+            v.likhet.put(String.valueOf(id), 0.7 + id / 1000.0);
+        }
+        when(repo.findAll()).thenReturn(alla);
+
+        String kontext = service(v).buildChatExpertContext(List.of("vilken bil drar minst?"));
+
+        assertThat(alla.stream().filter(i -> kontext.contains(i.getInsight())).count())
+                .isEqualTo(ExpertInsightService.MAX_CHAT_BILINSIKTER);
+    }
+
+    @Test
     void chattenUtanVektorTarIngaAllmannaInsikter() {
         when(repo.findAll()).thenReturn(List.of(insikt(10, null, "Batterihälsan bör vara minst 80 procent.")));
         ExpertInsightService s = new ExpertInsightService(repo, evSpecService, upcomingService, new KategoriVaktStats());

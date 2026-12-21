@@ -105,7 +105,9 @@ public class VektorIndexerare {
         if (bil != null) sb.append(bil).append(". ");
         List<String> etiketter = new ArrayList<>();
         if (i.getFuelType() != null && !i.getFuelType().isBlank()) etiketter.add(i.getFuelType());
-        if (i.getCategory() != null && !i.getCategory().isBlank()) etiketter.add(i.getCategory());
+        // För elbilar är kategorin ofta samma ord som drivmedlet: "(elbil)", inte "(elbil, elbil)"
+        if (i.getCategory() != null && !i.getCategory().isBlank()
+                && !i.getCategory().equalsIgnoreCase(i.getFuelType())) etiketter.add(i.getCategory());
         if (!etiketter.isEmpty()) sb.append('(').append(String.join(", ", etiketter)).append(") ");
         return sb.append(i.getInsight().strip()).toString();
     }
