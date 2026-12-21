@@ -1714,6 +1714,26 @@ var BC_LADDPRIS = {
 // SNABBLADDARpris hör hemma här, alltså DC-talet — operatörerna tar ca 4–7 kr/kWh.
 var BC_EL_FAST_AVG = BC_LADDPRIS.dc400.kr;
 
+// Circle K:s pris följer nattrutinen (2026-12-21). Rutinen kontrollerar varje måndag nätverkens
+// priser mot deras egna sidor och CarAdvice serverar listan på /api/laddpriser. Talet ovan blir
+// då bara en reserv; förut stod det kvar på 5,89 i tre månader efter att Circle K höjt till 6,69.
+function bcHamtaLaddpriser() {
+  if (typeof fetch !== 'function') return;
+  fetch('https://caradvice.onrender.com/api/laddpriser')
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .then(function(d) {
+      var rad = d && d.priser && d.priser.filter(function(p) { return p.natverk === 'circle k'; })[0];
+      var m = rad && /^~?(\d{1,2}(?:[.,]\d{1,2})?) kr\/kWh$/.exec(rad.pris || '');
+      var kr = m ? parseFloat(m[1].replace(',', '.')) : NaN;
+      if (!(kr >= 1 && kr <= 15)) return;               // samma vakt som hos Elbilsladdning
+      if (BC_EL_FAST_AVG === BC_LADDPRIS.dc400.kr) BC_EL_FAST_AVG = kr;
+      BC_LADDPRIS.dc400.kr = kr;
+    })
+    .catch(function() { /* reserven gäller */ });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bcHamtaLaddpriser);
+else bcHamtaLaddpriser();
+
 // Snabbladdarpris från Elbilsladdning-backenden: närmaste DC-station med känd
 // operatör (kräver position), annars riksgenomsnitt av operatörstabellen
 var BC_FAST_API = 'https://elbilsladdning.onrender.com/api/charging-price';

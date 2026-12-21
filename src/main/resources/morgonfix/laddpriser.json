@@ -6,6 +6,7 @@
     {"natverk": "mer", "pris": "~5,10 kr/kWh", "kalla": "https://se.mer.eco/laddstationer/priser/", "kontrollerad": "2026-12-07"},
     {"natverk": "circle k", "pris": "~6,69 kr/kWh", "kalla": "https://www.circlek.se/laddning/priser", "kontrollerad": "2026-12-14"},
     {"natverk": "circlek", "pris": "~6,69 kr/kWh", "kalla": "https://www.circlek.se/laddning/priser", "kontrollerad": "2026-12-14"},
+    {"natverk": "recharge", "pris": "~6,49 kr/kWh", "kalla": "https://rechargeinfra.com/se/priser/", "kontrollerad": "2026-12-21"},
     {"natverk": "lidl", "pris": "~5,80 kr/kWh", "kalla": "https://www.lidl.se/c/ladda-hos-lidl/s10018428", "kontrollerad": "2026-12-14"}
   ]
 }
