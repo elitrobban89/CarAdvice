@@ -1218,6 +1218,35 @@ public class GroqService {
         return kvar.toString().trim();
     }
 
+    /**
+     * Vektorsökningen, om den finns. Fältinjektion med flit: GroqServiceTest bygger tjänsten
+     * med konstruktorn och får null här, alltså samma prompt som före vektorerna.
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    VektorService vektor;
+
+    /** Hur många bilar ur vektorsökningen som nämns i prompten. Åtta namn ≈ 60 tokens. */
+    static final int MAX_NARMASTE_BILAR = 8;
+
+    /**
+     * Bilarna i vår egen databas vars profil (motor, drivmedel, bagage, räckvidd …) ligger
+     * närmast sökningen. Ett förslag till AI:n, inte en spärr: alla vakter efter svaret gäller
+     * som förut, och namnen kommer ur våra egna tabeller, så hallucinationsvakten känner igen dem.
+     * Tom text när vektorsökningen är avstängd eller inte svarar.
+     */
+    String narmasteBilarKontext(CarPreferences prefs) {
+        if (vektor == null || !vektor.aktiv()) return "";
+        List<String> namn = new ArrayList<>();
+        for (VektorService.Traff t : vektor.sok(VektorService.profil(prefs), VektorService.KALLA_BIL,
+                VektorService.drivmedelFilter(prefs), MAX_NARMASTE_BILAR * 2)) {
+            if (t.bil() != null && !namn.contains(t.bil())) namn.add(t.bil());
+            if (namn.size() >= MAX_NARMASTE_BILAR) break;
+        }
+        if (namn.isEmpty()) return "";
+        return "Bilar i vår databas vars profil ligger närmast användarens behov (vektorsökning; ett underlag att"
+                + " överväga, inte ett krav, och alla regler ovan gäller fortfarande): " + String.join(", ", namn);
+    }
+
     public Result getRecommendation(CarPreferences prefs) throws Exception {
         String key = buildCacheKey(prefs); //Skapar cachen etiketten
         CacheEntry cached = cache.get(key); //Slår upp cachen i lådan av sparade svar (rå post — 429-vägen nedan får använda även en utgången)
@@ -1232,6 +1261,8 @@ public class GroqService {
         String systemPrompt = withEnergyPrices(buildSystemPrompt(expertContext, prefs));
         String feedbackContext = getFeedbackContext();
         if (!feedbackContext.isBlank()) systemPrompt = systemPrompt + "\n" + feedbackContext;
+        String narmasteBilar = narmasteBilarKontext(prefs);
+        if (!narmasteBilar.isBlank()) systemPrompt = systemPrompt + "\n" + narmasteBilar;
 //Här går ett riktigt anrop ifall cachat svar ej finns ovan alltså
         Map<String, Object> primaryBody = jsonCallBody(model, 0.3, systemPrompt, prompt);
         Map<String, Object> fallbackBody = jsonCallBody(chatModel, 0.3, systemPrompt, prompt);

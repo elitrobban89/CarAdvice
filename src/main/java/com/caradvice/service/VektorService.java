@@ -1,0 +1,433 @@
+package com.caradvice.service;
+
+import com.caradvice.model.CarPreferences;
+import com.caradvice.model.InsightTaxonomy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Vektorsökning och fulltextsökning i den gemensamma Postgres-databasen, för CarAdvice,
+ * Elbilsladdning och Bilresa. Alla tre bygger på samma bildata, så tabellen
+ * {@code vektor_dokument} finns en gång och fylls härifrån av {@link VektorIndexerare}.
+ *
+ * <p><b>Två sökningar, ett svar.</b> Vektorn hittar samma betydelse ("tyst familjebil" mot
+ * "låg ljudnivå, stort bagage"), men den är svag på exakta modellnamn: "EV6" och "EV9" ligger
+ * nära varandra. Fulltexten ({@code to_tsvector('swedish', …)}) hittar exakta ord men inte
+ * synonymer. Svaren slås ihop med Reciprocal Rank Fusion: varje rad får 1/(60 + plats) från
+ * varje lista den finns i. Samma metod som Atlas hybridsökning i dokumentläsaren-webb.
+ *
+ * <p><b>Inget HNSW-index, med flit.</b> Tabellen har några tusen rader. En exakt genomsökning
+ * av dem tar millisekunder och missar ingen rad, medan ett HNSW-index med {@code WHERE kalla = ?}
+ * filtrerar EFTER indexsökningen och kan ge färre träffar än {@code LIMIT}. Lägg till indexet
+ * först om tabellen växer förbi ungefär 50 000 rader.
+ *
+ * <p><b>Avstängd utan nyckel eller utan Postgres.</b> Lokalt körs H2, som saknar pgvector, och
+ * utan {@code VOYAGE_API_KEY} finns inga vektorer att söka med. Då svarar {@link #aktiv()} nej,
+ * {@link #sok} ger en tom lista och anroparna använder sin gamla ordmatchning.
+ *
+ * @author Robert Andersson Kopler
+ */
+@Service
+public class VektorService {
+
+    private static final Logger log = LoggerFactory.getLogger(VektorService.class);
+
+    /** Ett dokument att göra vektor av: en insikt eller en bilprofil. */
+    public record Dokument(String kalla, String kallaId, String bil, String drivmedel, String text) {}
+
+    /**
+     * En träff. {@code likhet} är cosinuslikheten mot frågan (närmare 1 är mer likt) och
+     * {@code poang} RRF-summan som träffarna sorteras på.
+     */
+    public record Traff(String kalla, String kallaId, String bil, String drivmedel, String text,
+                        double likhet, double poang) {}
+
+    public record SynkResultat(int dokument, int nyaVektorer, int borttagna, long millis) {}
+
+    public static final String KALLA_INSIKT = "insikt";
+    public static final String KALLA_BIL = "bil";
+
+    /** RRF-konstanten. 60 är standardvärdet från artikeln och från Atlas. */
+    static final int RRF_K = 60;
+    /** Hur många kandidater varje lista bidrar med innan de slås ihop. */
+    static final int KANDIDATER = 50;
+    private static final int MAX_FRAGECACHE = 300;
+    private static final int MAX_FRAGA_TECKEN = 2_000;
+
+    private final JdbcTemplate jdbc;
+    private final EmbeddingService embeddings;
+    private volatile boolean tabellKlar;
+    private volatile SynkResultat senasteSynk;
+    private volatile Instant senasteSynkTid;
+    private volatile String senasteFel;
+
+    /**
+     * Frågevektorer i minnet. Samma rekommendationsprofil och samma chattfråga återkommer ofta,
+     * och varje träff här är ett Voyage-anrop mindre. Nyckeln är frågetexten.
+     */
+    private final Map<String, List<Double>> fragecache = java.util.Collections.synchronizedMap(
+            new LinkedHashMap<>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, List<Double>> eldest) {
+                    return size() > MAX_FRAGECACHE;
+                }
+            });
+
+    public VektorService(JdbcTemplate jdbc, EmbeddingService embeddings) {
+        this.jdbc = jdbc;
+        this.embeddings = embeddings;
+    }
+
+    /**
+     * Slår på pgvector och skapar tabellen. Körs av {@code DataLoader} vid start, som de andra
+     * tabellerna: {@code ddl-auto=validate} skapar inga tabeller själv.
+     *
+     * <p>{@code CREATE EXTENSION IF NOT EXISTS vector} är det Render anger för pgvector. Den
+     * rör inga befintliga tabeller.
+     */
+    public void ensureTable() {
+        if (!embeddings.isConfigured()) {
+            log.info("Vektorsökningen är avstängd: VOYAGE_API_KEY saknas");
+            return;
+        }
+        if (!arPostgres()) {
+            log.info("Vektorsökningen är avstängd: databasen är inte PostgreSQL (lokalt H2)");
+            return;
+        }
+        try {
+            jdbc.execute("CREATE EXTENSION IF NOT EXISTS vector");
+            jdbc.execute("""
+                CREATE TABLE IF NOT EXISTS vektor_dokument (
+                    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+                    kalla VARCHAR(20) NOT NULL,
+                    kalla_id VARCHAR(250) NOT NULL,
+                    bil VARCHAR(250),
+                    drivmedel VARCHAR(20),
+                    text TEXT NOT NULL,
+                    text_hash CHAR(64) NOT NULL,
+                    embedding vector(%d) NOT NULL,
+                    sokord tsvector GENERATED ALWAYS AS (to_tsvector('swedish', text)) STORED,
+                    uppdaterad TIMESTAMP NOT NULL,
+                    UNIQUE (kalla, kalla_id)
+                )
+                """.formatted(EmbeddingService.DIMENSIONS));
+            jdbc.execute("CREATE INDEX IF NOT EXISTS vektor_dokument_sokord ON vektor_dokument USING GIN (sokord)");
+            tabellKlar = true;
+            log.info("Vektorsökningen är på (pgvector, modell {})", embeddings.model());
+        } catch (DataAccessException e) {
+            senasteFel = e.getMessage();
+            log.warn("Vektorsökningen är avstängd: tabellen kunde inte skapas: {}", e.getMessage());
+        }
+    }
+
+    private boolean arPostgres() {
+        try {
+            String produkt = jdbc.execute((java.sql.Connection c) -> c.getMetaData().getDatabaseProductName());
+            return produkt != null && produkt.toLowerCase(java.util.Locale.ROOT).contains("postgres");
+        } catch (DataAccessException e) {
+            return false;
+        }
+    }
+
+    /** Sant när tabellen finns och Voyage-nyckeln är satt. */
+    public boolean aktiv() {
+        return tabellKlar && embeddings.isConfigured();
+    }
+
+    /**
+     * Gör vektorer av de dokument som är nya eller har ändrats, och tar bort dokument som inte
+     * längre finns i sina källor. Oförändrade texter skickas aldrig till Voyage igen: varje rad
+     * bär en SHA-256 av modell och text.
+     *
+     * @param dokument alla dokument från de källor som synkas, till exempel {@code insikt} och {@code bil}
+     */
+    public synchronized SynkResultat synka(List<Dokument> dokument) {
+        if (!aktiv()) return new SynkResultat(dokument.size(), 0, 0, 0);
+        long start = System.currentTimeMillis();
+
+        Set<String> kallor = new HashSet<>();
+        Map<String, Dokument> unika = new LinkedHashMap<>();
+        for (Dokument d : dokument) {
+            if (d.text() == null || d.text().isBlank()) continue;
+            kallor.add(d.kalla());
+            unika.put(nyckel(d.kalla(), d.kallaId()), d);
+        }
+
+        Map<String, String> befintliga = new HashMap<>();
+        jdbc.query("SELECT kalla, kalla_id, text_hash FROM vektor_dokument",
+                rs -> { befintliga.put(nyckel(rs.getString(1), rs.getString(2)), rs.getString(3)); });
+
+        List<Dokument> attGora = new ArrayList<>();
+        List<String> hashar = new ArrayList<>();
+        for (Map.Entry<String, Dokument> e : unika.entrySet()) {
+            String hash = hash(embeddings.model(), e.getValue().text());
+            if (!hash.equals(befintliga.get(e.getKey()))) {
+                attGora.add(e.getValue());
+                hashar.add(hash);
+            }
+        }
+
+        if (!attGora.isEmpty()) {
+            List<List<Double>> vektorer = embeddings.embedDocuments(attGora.stream().map(Dokument::text).toList());
+            Timestamp nu = Timestamp.from(Instant.now());
+            List<Object[]> rader = new ArrayList<>();
+            for (int i = 0; i < attGora.size(); i++) {
+                Dokument d = attGora.get(i);
+                rader.add(new Object[]{d.kalla(), d.kallaId(), d.bil(), d.drivmedel(), d.text(), hashar.get(i),
+                        vektorLiteral(vektorer.get(i)), nu});
+            }
+            jdbc.batchUpdate("""
+                INSERT INTO vektor_dokument (kalla, kalla_id, bil, drivmedel, text, text_hash, embedding, uppdaterad)
+                VALUES (?, ?, ?, ?, ?, ?, ?::vector, ?)
+                ON CONFLICT (kalla, kalla_id) DO UPDATE SET
+                    bil = EXCLUDED.bil, drivmedel = EXCLUDED.drivmedel, text = EXCLUDED.text,
+                    text_hash = EXCLUDED.text_hash, embedding = EXCLUDED.embedding,
+                    uppdaterad = EXCLUDED.uppdaterad
+                """, rader);
+        }
+
+        // Bara källor som var med i den här synken rensas: en tom bilkälla får inte radera insikterna
+        List<Object[]> bort = new ArrayList<>();
+        for (String k : befintliga.keySet()) {
+            String[] delar = k.split("\u0000", 2);
+            if (kallor.contains(delar[0]) && !unika.containsKey(k)) bort.add(new Object[]{delar[0], delar[1]});
+        }
+        if (!bort.isEmpty()) {
+            jdbc.batchUpdate("DELETE FROM vektor_dokument WHERE kalla = ? AND kalla_id = ?", bort);
+        }
+
+        SynkResultat resultat = new SynkResultat(unika.size(), attGora.size(), bort.size(),
+                System.currentTimeMillis() - start);
+        senasteSynk = resultat;
+        senasteSynkTid = Instant.now();
+        senasteFel = null;
+        log.info("Vektorsynk: {} dokument, {} nya eller ändrade vektorer, {} borttagna, {} ms",
+                resultat.dokument(), resultat.nyaVektorer(), resultat.borttagna(), resultat.millis());
+        return resultat;
+    }
+
+    /** Sparar felet så att statusendpointen kan visa det. */
+    public void registreraFel(String fel) {
+        senasteFel = fel;
+    }
+
+    /**
+     * Hybridsökning: vektor och fulltext, ihopslagna med RRF.
+     *
+     * @param fraga     det som söks, en chattfråga eller en rekommendationsprofil
+     * @param kalla     {@link #KALLA_INSIKT} eller {@link #KALLA_BIL}
+     * @param drivmedel tabellens stavning ({@code elbil}, {@code bensin} …), eller null för alla
+     * @param antal     högst så många träffar
+     * @return träffarna, bäst först; tom om sökningen är avstängd eller Voyage inte svarar
+     */
+    public List<Traff> sok(String fraga, String kalla, String drivmedel, int antal) {
+        if (!aktiv() || fraga == null || fraga.isBlank()) return List.of();
+        String text = fraga.strip();
+        if (text.length() > MAX_FRAGA_TECKEN) text = text.substring(0, MAX_FRAGA_TECKEN);
+
+        List<Double> vektor;
+        try {
+            vektor = fragecache.get(text);
+            if (vektor == null) {
+                vektor = embeddings.embedQuery(text);
+                fragecache.put(text, vektor);
+            }
+        } catch (RuntimeException e) {
+            log.warn("Vektorsökningen föll tillbaka på ordmatchning: {}", e.getMessage());
+            return List.of();
+        }
+        try {
+            return hybridsok(vektorLiteral(vektor), text, kalla, drivmedel, antal);
+        } catch (DataAccessException e) {
+            log.warn("Vektorsökningen i databasen misslyckades: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    // Paketsynlig för integrationsprovet, som ger en färdig vektor och slipper Voyage
+    List<Traff> hybridsok(String vektor, String text, String kalla, String drivmedel, int antal) {
+        // Fulltexten ska ge träff på VILKET ord som helst ur frågan: plainto_tsquery binder ihop
+        // orden med & (alla måste finnas), och en profil med tio ord hittar då ingenting.
+        // Bytet till | gör den till en ELLER-fråga; ts_rank lyfter rader med flest ord.
+        return jdbc.query("""
+            WITH v AS (
+                SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> ?::vector) AS plats
+                FROM vektor_dokument
+                WHERE kalla = ? AND (CAST(? AS VARCHAR) IS NULL OR drivmedel = ?)
+                ORDER BY embedding <=> ?::vector
+                LIMIT ?
+            ),
+            q AS (
+                SELECT CASE WHEN plainto_tsquery('swedish', ?)::text = '' THEN NULL
+                            ELSE to_tsquery('swedish', replace(plainto_tsquery('swedish', ?)::text, '&', '|'))
+                       END AS fraga
+            ),
+            f AS (
+                SELECT d.id, ROW_NUMBER() OVER (ORDER BY ts_rank(d.sokord, q.fraga) DESC) AS plats
+                FROM vektor_dokument d, q
+                WHERE q.fraga IS NOT NULL AND d.kalla = ? AND (CAST(? AS VARCHAR) IS NULL OR d.drivmedel = ?)
+                  AND d.sokord @@ q.fraga
+                ORDER BY ts_rank(d.sokord, q.fraga) DESC
+                LIMIT ?
+            )
+            SELECT d.kalla, d.kalla_id, d.bil, d.drivmedel, d.text,
+                   1 - (d.embedding <=> ?::vector) AS likhet,
+                   COALESCE(1.0 / (? + v.plats), 0) + COALESCE(1.0 / (? + f.plats), 0) AS poang
+            FROM vektor_dokument d
+            LEFT JOIN v ON v.id = d.id
+            LEFT JOIN f ON f.id = d.id
+            WHERE v.id IS NOT NULL OR f.id IS NOT NULL
+            ORDER BY poang DESC, likhet DESC
+            LIMIT ?
+            """,
+                (rs, i) -> new Traff(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getString(5), rs.getDouble(6), rs.getDouble(7)),
+                vektor, kalla, drivmedel, drivmedel, vektor, KANDIDATER,
+                text, text,
+                kalla, drivmedel, drivmedel, KANDIDATER,
+                vektor, RRF_K, RRF_K, antal);
+    }
+
+    /**
+     * Cosinuslikheten mellan frågan och vissa bestämda dokument, till exempel insikterna som
+     * redan valts ut på kategori eller märke. Används för att ordna ett urval, inte för att
+     * hitta nytt: ett dokument utan vektor saknas i svaret.
+     *
+     * @return kalla_id → likhet; tom om sökningen är avstängd eller Voyage inte svarar
+     */
+    public Map<String, Double> likhetFor(String fraga, String kalla, java.util.Collection<String> kallaIds) {
+        if (!aktiv() || fraga == null || fraga.isBlank() || kallaIds.isEmpty()) return Map.of();
+        String text = fraga.strip();
+        if (text.length() > MAX_FRAGA_TECKEN) text = text.substring(0, MAX_FRAGA_TECKEN);
+        try {
+            List<Double> vektor = fragecache.get(text);
+            if (vektor == null) {
+                vektor = embeddings.embedQuery(text);
+                fragecache.put(text, vektor);
+            }
+            return likhetForVektor(vektorLiteral(vektor), kalla, kallaIds);
+        } catch (RuntimeException e) {
+            log.warn("Vektorordningen föll tillbaka på slumpordning: {}", e.getMessage());
+            return Map.of();
+        }
+    }
+
+    // Paketsynlig för integrationsprovet
+    Map<String, Double> likhetForVektor(String vektor, String kalla, java.util.Collection<String> kallaIds) {
+        Map<String, Double> ut = new HashMap<>();
+        jdbc.query(con -> {
+            var ps = con.prepareStatement("""
+                SELECT kalla_id, 1 - (embedding <=> ?::vector)
+                FROM vektor_dokument WHERE kalla = ? AND kalla_id = ANY (?)
+                """);
+            ps.setString(1, vektor);
+            ps.setString(2, kalla);
+            ps.setArray(3, con.createArrayOf("varchar", kallaIds.toArray()));
+            return ps;
+        }, rs -> { ut.put(rs.getString(1), rs.getDouble(2)); });
+        return ut;
+    }
+
+    /** Antal rader per källa, för statusendpointen. */
+    public Map<String, Object> status() {
+        Map<String, Object> s = new LinkedHashMap<>();
+        s.put("aktiv", aktiv());
+        s.put("nyckel", embeddings.isConfigured());
+        s.put("modell", embeddings.model());
+        s.put("tabell", tabellKlar);
+        if (tabellKlar) {
+            try {
+                Map<String, Long> perKalla = new LinkedHashMap<>();
+                jdbc.query("SELECT kalla, COUNT(*) FROM vektor_dokument GROUP BY kalla ORDER BY kalla",
+                        rs -> { perKalla.put(rs.getString(1), rs.getLong(2)); });
+                s.put("dokument", perKalla);
+            } catch (DataAccessException e) {
+                s.put("dokument", "kunde inte räknas: " + e.getMessage());
+            }
+        }
+        s.put("senasteSynk", senasteSynk);
+        s.put("senasteSynkTid", senasteSynkTid == null ? null : senasteSynkTid.toString());
+        s.put("senasteFel", senasteFel);
+        s.put("fragecache", fragecache.size());
+        return s;
+    }
+
+    /**
+     * Rekommendationssökningen som text, så att den kan jämföras med insikter och bilprofiler.
+     * Bara det som säger något om behovet tas med. Budgeten står med som ord ("budget runt
+     * 300 000 kr") men är ingen spärr här: priset kontrolleras av vakterna i GroqService.
+     */
+    public static String profil(CarPreferences p) {
+        List<String> delar = new ArrayList<>();
+        String kategori = p.carCategory() == null ? "" : p.canonicalCategory();
+        if (!kategori.isBlank() && !"spelar ingen roll".equals(kategori)) delar.add(kategori);
+        String drivmedel = drivmedelFilter(p);
+        if (drivmedel != null) delar.add(drivmedel);
+        if (p.transmission() != null && !p.transmission().isBlank()
+                && !"spelar ingen roll".equalsIgnoreCase(p.transmission())) delar.add(p.transmission());
+        if (p.passengers() > 0) delar.add("plats för " + p.passengers() + " personer");
+        if (p.minCargoLiters() != null && p.minCargoLiters() > 0)
+            delar.add("minst " + p.minCargoLiters() + " liter bagage");
+        if (p.kmPerYear() > 0) delar.add("kör " + (p.kmPerYear() / 10) + " mil per år");
+        if (p.usage() != null && !p.usage().isBlank()) delar.add(p.usage());
+        delar.add(p.hasCharger() ? "laddbox hemma" : "ingen laddbox hemma");
+        if (p.newCar()) delar.add("ny bil");
+        else if (p.maxAgeYears() != null && p.maxAgeYears() > 0) delar.add("högst " + p.maxAgeYears() + " år gammal");
+        if (p.budget() > 0) {
+            delar.add("leasing".equals(p.budgetType())
+                    ? "leasing runt " + p.budget() + " kr i månaden"
+                    : "budget runt " + p.budget() + " kr");
+        }
+        return "Söker bil: " + String.join(", ", delar);
+    }
+
+    /** Drivmedlet i tabellens stavning, eller null när användaren inte valt något. */
+    public static String drivmedelFilter(CarPreferences p) {
+        String f = p.fuelType();
+        if (f == null || f.isBlank() || "spelar ingen roll".equalsIgnoreCase(f.strip())) return null;
+        return InsightTaxonomy.canonicalFuel(f);
+    }
+
+    /** pgvectors textform: {@code [0.1,0.2,…]}. {@code Double.toString} skriver alltid punkt. */
+    static String vektorLiteral(List<Double> v) {
+        StringBuilder sb = new StringBuilder(v.size() * 12).append('[');
+        for (int i = 0; i < v.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(v.get(i));
+        }
+        return sb.append(']').toString();
+    }
+
+    static String hash(String modell, String text) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            md.update((modell == null ? "" : modell).getBytes(StandardCharsets.UTF_8));
+            md.update((byte) 0);
+            md.update(text.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(md.digest());
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 saknas", e);
+        }
+    }
+
+    private static String nyckel(String kalla, String kallaId) {
+        return kalla + "\u0000" + kallaId;
+    }
+}

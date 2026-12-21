@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +42,60 @@ public class ExpertInsightService {
         this.evSpecService = evSpecService;
         this.upcomingService = upcomingService;
         this.kategoriVaktStats = kategoriVaktStats;
+    }
+
+    /**
+     * Vektorsökningen, om den finns. Fältinjektion med flit: proven bygger tjänsten med
+     * konstruktorn och får då null här, alltså samma slumpurval som före vektorerna.
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    VektorService vektor;
+
+    /**
+     * Lägsta cosinuslikhet för att en ALLMÄN insikt (utan märke) ska följa med i chatten.
+     * Allmänna insikter stängdes ute från chatten för att de kom med oavsett ämne; med vektorn
+     * kommer de bara med när de faktiskt liknar frågan. Kan justeras på Render utan ny kod.
+     */
+    @org.springframework.beans.factory.annotation.Value("${vektor.chat.min-likhet:0.55}")
+    double chattMinLikhet = 0.55;
+
+    /**
+     * Ordnar ett redan valt urval efter hur likt varje insikt är frågan, mest lik först.
+     * Insikter utan vektor hamnar sist i den ordning de hade (alltså slumpad). Utan
+     * vektorsökning ändras ingenting.
+     */
+    private List<ExpertInsight> narmastForst(List<ExpertInsight> urval, String fraga) {
+        if (vektor == null || !vektor.aktiv() || urval.size() < 2) return urval;
+        Map<String, Double> likhet = vektor.likhetFor(fraga, VektorService.KALLA_INSIKT,
+                urval.stream().map(i -> String.valueOf(i.getId())).toList());
+        if (likhet.isEmpty()) return urval;
+        List<ExpertInsight> sorterad = new ArrayList<>(urval);
+        sorterad.sort(java.util.Comparator.comparingDouble(
+                (ExpertInsight i) -> -likhet.getOrDefault(String.valueOf(i.getId()), -2.0)));
+        return sorterad;
+    }
+
+    /**
+     * Allmänna insikter (utan märke) som liknar chattfrågan tillräckligt mycket, mest lik först.
+     * Hittar det ordmatchningen inte kan: "hur länge håller batteriet?" nämner inget märke men
+     * har insikter om batterihälsa.
+     */
+    private List<ExpertInsight> allmannaSomLiknar(List<ExpertInsight> alla, String fraga, int max) {
+        if (vektor == null || !vektor.aktiv() || max <= 0) return List.of();
+        Map<Long, ExpertInsight> perId = new HashMap<>();
+        for (ExpertInsight i : alla) if (i.getCarMake() == null) perId.put(i.getId(), i);
+        List<ExpertInsight> ut = new ArrayList<>();
+        for (VektorService.Traff t : vektor.sok(fraga, VektorService.KALLA_INSIKT, null, 20)) {
+            if (t.likhet() < chattMinLikhet) continue;
+            try {
+                ExpertInsight i = perId.get(Long.parseLong(t.kallaId()));
+                if (i != null) ut.add(i);
+            } catch (NumberFormatException ignored) {
+                // kalla_id är alltid insiktens id; en annan rad hoppas över
+            }
+            if (ut.size() >= max) break;
+        }
+        return ut;
     }
 
     /**
@@ -82,7 +137,19 @@ public class ExpertInsightService {
         // databasordning användes alltid samma äldsta rader och nattens nya insikter nådde aldrig AI:n
         List<ExpertInsight> pool = new ArrayList<>(matched);
         Collections.shuffle(pool);
-        List<ExpertInsight> insights = pool.subList(0, Math.min(MAX_RECOMMEND_INSIGHTS, pool.size()));
+        // Med vektorsökning: de insikter som liknar sökprofilen mest, plus EN slumpad plats så
+        // att nattens nya insikter fortfarande roterar in (skälet till shuffle ovan). Utan
+        // vektorsökning är ordningen oförändrad, alltså helt slumpad.
+        List<ExpertInsight> ordnad = narmastForst(pool, VektorService.profil(prefs));
+        List<ExpertInsight> insights;
+        if (ordnad != pool && ordnad.size() > MAX_RECOMMEND_INSIGHTS) {
+            insights = new ArrayList<>(ordnad.subList(0, MAX_RECOMMEND_INSIGHTS - 1));
+            List<ExpertInsight> resten = new ArrayList<>(ordnad.subList(MAX_RECOMMEND_INSIGHTS - 1, ordnad.size()));
+            Collections.shuffle(resten);
+            insights.add(resten.getFirst());
+        } else {
+            insights = ordnad.subList(0, Math.min(MAX_RECOMMEND_INSIGHTS, ordnad.size()));
+        }
 
         return formatInsights(insights, "Expertinsikter (använd som extra underlag i din analys):\n");
     }
@@ -135,14 +202,26 @@ public class ExpertInsightService {
             else makeMatches.add(i);
         }
 
-        if (modelMatches.isEmpty() && makeMatches.isEmpty()) return "";
+        // Frågan som vektorn jämför med: de två senaste meddelandena, där det senaste väger mest
+        // genom att stå sist och vara kortast väg till ämnet. carContext är ofta en lång billista
+        // och skulle dränka frågan.
+        String fraga = String.join(" ",
+                recentMessages.subList(Math.max(0, recentMessages.size() - 2), recentMessages.size()));
+
+        if (modelMatches.isEmpty() && makeMatches.isEmpty()) {
+            List<ExpertInsight> allmanna = allmannaSomLiknar(all, fraga, MAX_CHAT_INSIGHTS);
+            if (allmanna.isEmpty()) return "";
+            return formatInsights(allmanna, "Bilexpertinsikter som liknar frågan (använd BARA om de faktiskt besvarar den):\n");
+        }
 
         // Modellträffar går före rena märkesträffar, och märkesträffarna roteras: med fast
-        // databasordning vann alltid de äldsta raderna (26 Audi-rader → samma tre varje gång)
+        // databasordning vann alltid de äldsta raderna (26 Audi-rader → samma tre varje gång).
+        // Med vektorsökning ordnas varje grupp efter hur lik insikten är frågan; slumpen avgör
+        // bara ordningen mellan insikter som saknar vektor.
         Collections.shuffle(modelMatches);
         Collections.shuffle(makeMatches);
-        List<ExpertInsight> selected = new ArrayList<>(modelMatches);
-        selected.addAll(makeMatches);
+        List<ExpertInsight> selected = new ArrayList<>(narmastForst(modelMatches, fraga));
+        selected.addAll(narmastForst(makeMatches, fraga));
         if (selected.size() > MAX_CHAT_INSIGHTS) selected = selected.subList(0, MAX_CHAT_INSIGHTS);
 
         return formatInsights(selected, "Bilexpertinsikter (referera BARA till dessa om de direkt gäller den bil användaren frågar om just nu — inkludera dem INTE om de handlar om en annan bil):\n");

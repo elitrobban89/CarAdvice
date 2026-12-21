@@ -41,6 +41,10 @@ public class DataLoader implements CommandLineRunner {
     private final com.caradvice.service.IceGenerationService iceGenerationService;
     private final com.caradvice.service.EvPowerService evPowerService;
 
+    /** Fältinjektion, så att DataLoader-proven som bygger klassen med konstruktorn inte påverkas. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    com.caradvice.service.VektorService vektorService;
+
     public DataLoader(JdbcTemplate jdbc,
                       ExpertInsightRepository expertRepo, SafetyRatingRepository safetyRepo,
                       EvSpecRepository evSpecRepo, CargoSpecRepository cargoRepo,
@@ -72,6 +76,8 @@ public class DataLoader implements CommandLineRunner {
         iceGenerationService.ensureTable();
         evPowerService.ensureTable();
         carVideoService.ensureTable();
+        // pgvector och vektor_dokument; gör ingenting utan VOYAGE_API_KEY eller på H2
+        if (vektorService != null) vektorService.ensureTable();
         if (expertRepo.count() == 0)  seedInsights();
         if (safetyRepo.count() == 0)  seedSafetyRatings();
         if (evSpecRepo.count() == 0)  seedEvSpecs();
