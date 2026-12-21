@@ -1,0 +1,6 @@
+{
+  "_om": "Laddpriser for enskilda platser, skrivna for hand nar Robert last av priset (natverk utan gemensamt pris, som ChargeNode). Elbilsladdning hamtar dem via GET /api/platspriser och lagger dem fore natverkspriserna. plats = en bit av stationens namn i gemener (minst 6 tecken). kontrollerad = dagen priset lastes av. Nattrutinen andrar inget har, men listar rader aldre an 30 dagar under Vantar pa dig.",
+  "priser": [
+    {"plats": "sankt gertrudsgatan", "ort": "Kungsbacka", "natverk": "ChargeNode", "pris": "~5,23 kr/kWh", "kalla": "https://chargefinder.com/se/ladda-elbil-kungsbacka-kungsbacka-sankt-gertrudsgatan/5wenq2", "kontrollerad": "2026-12-21"}
+  ]
+}
