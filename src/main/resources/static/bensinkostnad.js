@@ -1698,7 +1698,7 @@ var BC_EL_CACHE_TTL = 60 * 60 * 1000; // 1 timme — spotpriset ändras varje ti
 var BC_EL_SURCHARGE = 1.25;
 var BC_EL_FALLBACK_TOTAL = 2.00; // används när backend inte svarar alls
 
-// Publika laddpriser, kr/kWh inkl moms (uppmätta 2026-09-06). Hemmaladdningen räknas
+// Publika laddpriser, kr/kWh inkl moms (11 kW uppmätt 2026-09-06, Circle K 2026-12-21). Hemmaladdningen räknas
 // fram ur spotpriset i bcGetElHomePriceAsync — de här två är fasta listpriser.
 //
 // EN KÄLLA FÖR ALLA LADDPRISER I FILEN. 4,75 låg tidigare i BC_EL_FAST_AVG under
@@ -1707,7 +1707,7 @@ var BC_EL_FALLBACK_TOTAL = 2.00; // används när backend inte svarar alls
 // 4,75 är publik 11 kW-laddning — två olika besked om samma tal på samma skärm.
 var BC_LADDPRIS = {
   ac11:  { kr: 4.75, namn: 'Elbil (publik laddning 11 kW)' },
-  dc400: { kr: 5.89, namn: 'Elbil (snabbladdning Circle K 400 kW)' }
+  dc400: { kr: 6.69, namn: 'Elbil (snabbladdning Circle K 400 kW)' }
 };
 
 // Sista reserv när Elbilsladdning-backendens /api/charging-price inte svarar. Ett
