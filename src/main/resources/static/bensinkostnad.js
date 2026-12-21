@@ -2674,6 +2674,49 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else bcScen();
 
 /**
+ * 3D på telefonen (2026-12-21). Under 1000 px står stegen under varandra, och vinklarna från den
+ * breda skärmen kan inte användas. Här böjs sidan i stället i rullningen: ett kort som kommer in
+ * nerifrån lutar bakåt och rätar upp sig mot mitten av skärmen, och ett som lämnar uppåt lutar
+ * bakåt igen. I mittfältet ligger allt plant, och kortet man skriver i ligger alltid plant.
+ *
+ * Måtten läses en gång per bildruta, bara medan man rullar.
+ */
+function bcRullscen() {
+  if (!window.matchMedia || !window.requestAnimationFrame || !window.addEventListener) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var smal = window.matchMedia('(max-width:999px)');
+  var ram = 0;
+  function delar() {
+    return document.querySelectorAll('.bc-scen .bc-form>.bc-card,.bc-scen .bc-form>.bc-formula,.bc-scen .bc-form>.bc-btn,' +
+      '.bc-scen .bc-utfall>.bc-map-card,.bc-scen .bc-utfall>.bc-results');
+  }
+  function luta() {
+    ram = 0;
+    var lista = delar(), vh = window.innerHeight || 700;
+    Array.prototype.forEach.call(lista, function(el) {
+      if (!smal.matches || el.matches(':focus-within')) { el.style.transform = ''; return; }
+      var r = el.getBoundingClientRect(), y = 0, upp = false;
+      if (!r.height) { el.style.transform = ''; return; }                 // dold: kartan och resultatet före en beräkning
+      if (r.top > vh * .5) y = (r.top - vh * .5) / (vh * .5);               // på väg in nerifrån
+      else if (r.bottom < vh * .35) { y = (vh * .35 - r.bottom) / (vh * .35); upp = true; }   // på väg ut uppåt
+      if (y <= 0 || r.bottom < -vh || r.top > vh * 2) { el.style.transform = ''; return; }
+      y = Math.min(1, y);
+      el.style.transformOrigin = upp ? '50% 100%' : '50% 0';
+      el.style.transform = 'perspective(800px) translateZ(' + (-90 * y).toFixed(0) + 'px) rotateX(' + ((upp ? 30 : -30) * y).toFixed(1) + 'deg)';
+    });
+  }
+  function bestall() { if (!ram) ram = requestAnimationFrame(luta); }
+  window.addEventListener('scroll', bestall, { passive: true });
+  window.addEventListener('resize', bestall);
+  document.addEventListener('focusin', bestall);
+  document.addEventListener('focusout', function() { setTimeout(bestall, 0); });
+  if (smal.addEventListener) smal.addEventListener('change', bestall);
+  bestall();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bcRullscen);
+else bcRullscen();
+
+/**
  * Böjer märkesrutan: raderna nära över- och underkanten viker sig bakåt och ytterkolumnerna
  * vinklas inåt, som Elbilsassistentens väggar. Mitten är plan, så det man läser är rakt.
  *
