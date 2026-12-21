@@ -1733,7 +1733,7 @@ function bcKrPerKwh(pris) {
 // Nätverken man kan välja under ⚡ Snabbladdare (2026-12-21), ur samma lista. Ett nätverk med eget
 // medlemsabonnemang (Recharge Move) får ett andra val med abonnemangspriset och månadsavgiften.
 var BC_NATVERK_NAMN = { 'ionity': 'IONITY', 'allego': 'Allego', 'mer': 'Mer', 'circle k': 'Circle K',
-  'lidl': 'Lidl', 'recharge': 'Recharge', 'tesla': 'Tesla', 'e.on': 'E.ON', 'clever': 'Clever' };
+  'lidl': 'Lidl', 'recharge': 'Recharge', 'tesla': 'Tesla', 'e.on': 'E.ON', 'clever': 'Clever', 'eviny': 'Eviny' };
 var bcNatverk = [];
 
 function bcHamtaLaddpriser() {
@@ -1745,7 +1745,7 @@ function bcHamtaLaddpriser() {
       var lista = [];
       d.priser.forEach(function(p) {
         var kr = bcKrPerKwh(p.pris);
-        if (isNaN(kr) || p.natverk === 'circlek') return;   // circlek är samma nät som "circle k"
+        if (isNaN(kr) || p.natverk === 'circlek' || p.natverk === 'eon') return;   // samma nät som "circle k" och "e.on"
         var namn = BC_NATVERK_NAMN[p.natverk] ||
           String(p.natverk).replace(/(^|\s)\S/g, function(c) { return c.toUpperCase(); });
         lista.push({ namn: namn, kr: kr, kalla: p.kalla, kontrollerad: p.kontrollerad });

@@ -8,6 +8,8 @@
     {"natverk": "circlek", "pris": "~6,69 kr/kWh", "kalla": "https://www.circlek.se/laddning/priser", "kontrollerad": "2026-12-14"},
     {"natverk": "recharge", "pris": "~6,49 kr/kWh", "kalla": "https://rechargeinfra.com/se/priser/", "kontrollerad": "2026-12-21", "abonnemang": {"namn": "Recharge Move", "pris": "~4,49 kr/kWh", "manad": 79}},
     {"natverk": "eviny", "pris": "~6,49 kr/kWh", "kalla": "https://www.eviny.se/se", "kontrollerad": "2026-12-21"},
+    {"natverk": "e.on", "pris": "~5,03 kr/kWh", "kalla": "https://www.edri.com/sv-se/app", "kontrollerad": "2026-12-21"},
+    {"natverk": "eon", "pris": "~5,03 kr/kWh", "kalla": "https://www.edri.com/sv-se/app", "kontrollerad": "2026-12-21"},
     {"natverk": "lidl", "pris": "~5,80 kr/kWh", "kalla": "https://www.lidl.se/c/ladda-hos-lidl/s10018428", "kontrollerad": "2026-12-14"}
   ]
 }
