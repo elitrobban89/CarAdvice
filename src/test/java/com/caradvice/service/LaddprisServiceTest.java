@@ -41,6 +41,22 @@ class LaddprisServiceTest {
     }
 
     @Test
+    void ettAbonnemangFoljerMedPriset() {
+        var ut = med("{\"natverk\":\"recharge\",\"pris\":\"~6,49 kr/kWh\",\"kalla\":\"https://rechargeinfra.com/se/priser/\",\"kontrollerad\":\"2026-12-21\","
+                + "\"abonnemang\":{\"namn\":\"Recharge Move\",\"pris\":\"~4,49 kr/kWh\",\"manad\":79}}").priser();
+        assertThat(ut).hasSize(1);
+        assertThat(ut.get(0).get("abonnemang")).isEqualTo(java.util.Map.of("namn", "Recharge Move", "pris", "~4,49 kr/kWh", "manad", 79));
+    }
+
+    @Test
+    void ettOgiltigtAbonnemangTasBortMenPrisetStarKvar() {
+        var ut = med("{\"natverk\":\"recharge\",\"pris\":\"~6,49 kr/kWh\",\"kalla\":\"https://rechargeinfra.com/se/priser/\",\"kontrollerad\":\"2026-12-21\","
+                + "\"abonnemang\":{\"namn\":\"Recharge Move\",\"pris\":\"billigt\",\"manad\":79}}").priser();
+        assertThat(ut).hasSize(1);
+        assertThat(ut.get(0)).doesNotContainKey("abonnemang").containsEntry("pris", "~6,49 kr/kWh");
+    }
+
+    @Test
     void verkligaFilenArGiltig() throws Exception {
         int iFilen;
         try (var in = new ClassPathResource(LaddprisService.RESURS).getInputStream()) {

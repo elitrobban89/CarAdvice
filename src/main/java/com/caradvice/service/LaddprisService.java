@@ -24,6 +24,11 @@ import java.util.function.Supplier;
  * över sin tabell, som blir reserv. Båda sidor har vakter: här avvisas allt som inte är ett pris
  * med källa och datum, där avvisas orimliga nivåer och stora hopp.
  *
+ * <p>Sedan 2026-12-21 kan en rad bära {@code abonnemang}: nätverkets eget medlemspris, till exempel
+ * Recharge Move ({@code {"namn": "Recharge Move", "pris": "~4,49 kr/kWh", "manad": 79}}).
+ * Bränslekalkylatorn visar det som ett eget val med månadsavgiften. Ett ogiltigt abonnemang
+ * tas bort, men priset utan abonnemang publiceras ändå.
+ *
  * @author Robert Andersson Kopler
  */
 @Service
@@ -69,6 +74,19 @@ public class LaddprisService {
                 m.put("pris", n.path("pris").asString("").trim());
                 m.put("kalla", n.path("kalla").asString("").trim());
                 m.put("kontrollerad", n.path("kontrollerad").asString(""));
+                JsonNode abo = n.path("abonnemang");
+                if (abo.isObject()) {
+                    String aboFel = abonnemangFel(abo);
+                    if (aboFel == null) {
+                        Map<String, Object> a = new LinkedHashMap<>();
+                        a.put("namn", abo.path("namn").asString("").trim());
+                        a.put("pris", abo.path("pris").asString("").trim());
+                        a.put("manad", abo.path("manad").asInt());
+                        m.put("abonnemang", a);
+                    } else {
+                        log.warn("Abonnemang ogiltigt ({}), publiceras inte: {}", aboFel, abo);
+                    }
+                }
                 ut.add(m);
             }
             return ut;
@@ -76,6 +94,17 @@ public class LaddprisService {
             log.warn("{} kunde inte läsas: {}", RESURS, e.getMessage());
             return List.of();
         }
+    }
+
+    /** @return skälet att inte publicera abonnemanget, eller null */
+    static String abonnemangFel(JsonNode a) {
+        String namn = a.path("namn").asString("").trim();
+        String pris = a.path("pris").asString("").trim();
+        JsonNode manad = a.path("manad");
+        if (namn.length() < 3 || namn.length() > 40 || namn.contains("<")) return "namn";
+        if (!pris.matches("~?\\d{1,2}([,.]\\d{1,2})? kr/kWh")) return "inte ett pris i kr/kWh";
+        if (!manad.isIntegralNumber() || manad.asInt() < 1 || manad.asInt() > 999) return "månadsavgift";
+        return null;
     }
 
     /** @return skälet att inte publicera priset, eller null */

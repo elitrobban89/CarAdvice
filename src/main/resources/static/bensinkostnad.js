@@ -1459,6 +1459,9 @@ function bcInjectEffectStyles() {
     '.bc-charge-link{font-size:0.75rem;font-weight:600;color:#7c3aed;text-decoration:none;align-self:center;' +
       'padding:6px 2px;transition:opacity 0.2s}' +
     '.bc-charge-link:hover{opacity:0.75;text-decoration:underline;color:#7c3aed}' +
+    '.bc-natverk{flex-basis:100%;min-width:0;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:2px;font-size:0.8rem;font-weight:600;color:#4f46e5}' +
+    '.bc-natverk select{flex:1 1 220px;min-width:0;max-width:100%;box-sizing:border-box;padding:8px 34px 8px 10px;text-overflow:ellipsis;border:1.5px solid #c7d2fe;border-radius:10px;background:#fff;color:#1e1b4b;font:inherit;font-size:0.85rem;font-weight:500}' +
+    '.bc-natverk select:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,0.18)}' +
     // Glodet ligger i BAKGRUNDSLAGRET (box-shadow + gradient), aldrig som ett absolut
     // ::before-overlagg pa kortet - ett sadant lager tvattade ur den statiska texten
     // senast det provades. Prickens ::before ar en FLEX-ITEM i rubriken, inget overlagg.
@@ -1602,6 +1605,9 @@ function bcSetSourceBadge(kind) {
   } else if (kind === 'fast') {
     badge.className = 'bc-src-badge fallback';
     badge.innerHTML = '<span class="bc-src-dot"></span>SNITTPRIS · snabbladdare';
+  } else if (kind === 'natverk') {
+    badge.className = 'bc-src-badge live';
+    badge.innerHTML = '<span class="bc-src-dot"></span>NÄTVERKETS EGET PRIS';
   } else if (kind === 'faststation') {
     badge.className = 'bc-src-badge fallback';
     badge.innerHTML = '<span class="bc-src-dot"></span>NÄRMASTE SNABBLADDARE';
@@ -1717,19 +1723,93 @@ var BC_EL_FAST_AVG = BC_LADDPRIS.dc400.kr;
 // Circle K:s pris följer nattrutinen (2026-12-21). Rutinen kontrollerar varje måndag nätverkens
 // priser mot deras egna sidor och CarAdvice serverar listan på /api/laddpriser. Talet ovan blir
 // då bara en reserv; förut stod det kvar på 5,89 i tre månader efter att Circle K höjt till 6,69.
+// "~6,49 kr/kWh" -> 6.49; allt annat (Gratis, trasigt, orimligt) -> NaN
+function bcKrPerKwh(pris) {
+  var m = /^~?(\d{1,2}(?:[.,]\d{1,2})?) kr\/kWh$/.exec(pris || '');
+  var kr = m ? parseFloat(m[1].replace(',', '.')) : NaN;
+  return kr >= 1 && kr <= 15 ? kr : NaN;               // samma vakt som hos Elbilsladdning
+}
+
+// Nätverken man kan välja under ⚡ Snabbladdare (2026-12-21), ur samma lista. Ett nätverk med eget
+// medlemsabonnemang (Recharge Move) får ett andra val med abonnemangspriset och månadsavgiften.
+var BC_NATVERK_NAMN = { 'ionity': 'IONITY', 'allego': 'Allego', 'mer': 'Mer', 'circle k': 'Circle K',
+  'lidl': 'Lidl', 'recharge': 'Recharge', 'tesla': 'Tesla', 'e.on': 'E.ON', 'clever': 'Clever' };
+var bcNatverk = [];
+
 function bcHamtaLaddpriser() {
   if (typeof fetch !== 'function') return;
   fetch('https://caradvice.onrender.com/api/laddpriser')
     .then(function(r) { return r.ok ? r.json() : null; })
     .then(function(d) {
-      var rad = d && d.priser && d.priser.filter(function(p) { return p.natverk === 'circle k'; })[0];
-      var m = rad && /^~?(\d{1,2}(?:[.,]\d{1,2})?) kr\/kWh$/.exec(rad.pris || '');
-      var kr = m ? parseFloat(m[1].replace(',', '.')) : NaN;
-      if (!(kr >= 1 && kr <= 15)) return;               // samma vakt som hos Elbilsladdning
-      if (BC_EL_FAST_AVG === BC_LADDPRIS.dc400.kr) BC_EL_FAST_AVG = kr;
-      BC_LADDPRIS.dc400.kr = kr;
+      if (!d || !d.priser || !d.priser.filter) return;
+      var lista = [];
+      d.priser.forEach(function(p) {
+        var kr = bcKrPerKwh(p.pris);
+        if (isNaN(kr) || p.natverk === 'circlek') return;   // circlek är samma nät som "circle k"
+        var namn = BC_NATVERK_NAMN[p.natverk] ||
+          String(p.natverk).replace(/(^|\s)\S/g, function(c) { return c.toUpperCase(); });
+        lista.push({ namn: namn, kr: kr, kalla: p.kalla, kontrollerad: p.kontrollerad });
+        var a = p.abonnemang, akr = a && bcKrPerKwh(a.pris);
+        if (a && !isNaN(akr) && a.manad > 0 && akr < kr)
+          lista.push({ namn: String(a.namn), kr: akr, manad: a.manad, utan: kr, natverk: namn, kalla: p.kalla, kontrollerad: p.kontrollerad });
+        if (p.natverk === 'circle k') {
+          if (BC_EL_FAST_AVG === BC_LADDPRIS.dc400.kr) BC_EL_FAST_AVG = kr;
+          BC_LADDPRIS.dc400.kr = kr;
+        }
+      });
+      bcNatverk = lista;
+      bcRitaNatverk();
     })
     .catch(function() { /* reserven gäller */ });
+}
+
+// Listan under laddchippen. Syns bara i elläget med ⚡ Snabbladdare valt.
+function bcRitaNatverk() {
+  var box = document.getElementById('bc-chargeChips');
+  if (!box || !bcNatverk.length) return;
+  var rad = document.getElementById('bc-natverkRad');
+  if (!rad) {
+    rad = document.createElement('label');
+    rad.id = 'bc-natverkRad';
+    rad.className = 'bc-natverk';
+    rad.innerHTML = '<span>Laddnätverk</span><select id="bc-natverkVal"></select>';
+    box.appendChild(rad);
+    document.getElementById('bc-natverkVal').addEventListener('change', function() {
+      if (this.value === '') bcFetchFastPrice(); else bcValjNatverk(+this.value);
+    });
+  }
+  var sel = document.getElementById('bc-natverkVal'), val = sel.value;
+  sel.innerHTML = '<option value="">Närmast dig (automatiskt)</option>' + bcNatverk.map(function(n, i) {
+    var t = n.namn + ' · ' + n.kr.toFixed(2).replace('.', ',') + ' kr/kWh' + (n.manad ? ' + ' + n.manad + ' kr/mån' : '');
+    return '<option value="' + i + '">' + t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</option>';
+  }).join('');
+  sel.value = val;
+  rad.style.display = bcIsElectric && bcLaddval === 'fast' ? '' : 'none';
+}
+
+function bcValjNatverk(i) {
+  var n = bcNatverk[i];
+  if (!n || !bcIsElectric) return;
+  bcLaddval = 'fast';
+  ++bcPrisNr;                                          // ett sent svar för närmaste laddare kastas
+  var priceEl = document.getElementById('bc-price');
+  if (priceEl) { priceEl.value = n.kr.toFixed(2); bcFlashPrice(priceEl); }
+  var hint = document.getElementById('bc-priceHint');
+  if (hint) {
+    var kr = function(x) { return x.toFixed(2).replace('.', ','); };
+    hint.textContent = n.manad
+      ? n.namn + ': ' + kr(n.kr) + ' kr/kWh med abonnemang för ' + n.manad + ' kr/mån (' + n.natverk + ' utan: ' + kr(n.utan) +
+        '). Lönar sig om du laddar mer än ' + Math.ceil(n.manad / (n.utan - n.kr)) + ' kWh i månaden.'
+      : n.namn + ' utan abonnemang · kontrollerat ' + n.kontrollerad + ' mot nätverkets egen prissida';
+    hint.className = 'bc-hint';
+  }
+  bcSetSourceBadge('natverk');
+  var fastChip = document.getElementById('bc-chipFast');
+  if (fastChip) fastChip.textContent = '⚡ ' + n.namn + ' ~' + n.kr.toFixed(2).replace('.', ',') + ' kr/kWh';
+  bcRenderChargeChips('fast');
+  var sel = document.getElementById('bc-natverkVal');
+  if (sel) sel.value = String(i);
+  bcRefreshCalc();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bcHamtaLaddpriser);
 else bcHamtaLaddpriser();
@@ -1777,6 +1857,9 @@ function bcRenderChargeChips(activeKind) {
   var fast = document.getElementById('bc-chipFast');
   if (home) home.classList.toggle('active', activeKind === 'home');
   if (fast) fast.classList.toggle('active', activeKind === 'fast');
+  var natverk = document.getElementById('bc-natverkRad');
+  if (natverk) natverk.style.display = activeKind === 'fast' ? '' : 'none';
+  else bcRitaNatverk();
 }
 
 // Vilket laddpris som gäller, och ett löpnummer för hämtningarna (2026-12-20). Svaren kan komma i
@@ -1817,6 +1900,8 @@ function bcApplyFastPrice(data, vantar) {
   bcSetSourceBadge(data && data.source === 'nearest-station' ? 'faststation' : 'fast');
   var fastChip = document.getElementById('bc-chipFast');
   if (fastChip) fastChip.textContent = '⚡ Snabbladdare ~' + kr.toFixed(2).replace('.', ',') + ' kr/kWh';
+  var natverkVal = document.getElementById('bc-natverkVal');
+  if (natverkVal) natverkVal.value = '';               // automatiskt pris: inget nätverk valt
   bcRenderChargeChips('fast');
   bcRefreshCalc(); // står ett resultat framme ska det följa med
 }
