@@ -212,10 +212,10 @@ public class DataLoader implements CommandLineRunner {
             new EvSpec("BYD Dolphin",                        7.0,  88.0,  44.9, 427, 280_000),
             new EvSpec("Dacia Spring",                       7.0,  30.0,  26.8, 225, 195_000),
             new EvSpec("MG ZS EV",                          11.0,  92.0,  72.6, 440, 300_000),
-            new EvSpec("MG4",                               11.0, 150.0,  64.0, 450, 335_000),
-            new EvSpec("MG4 Standard Range",                11.0, 117.0,  51.0, 350, 295_000),
-            new EvSpec("MG4 Long Range",                    11.0, 150.0,  64.0, 450, 335_000),
-            new EvSpec("MG4 Extended Range",                11.0, 150.0,  77.0, 520, 375_000),
+            new EvSpec("MG4",                               11.0, 142.0,  64.0, 450, 335_000),
+            new EvSpec("MG4 Standard Range",                11.0,  87.0,  51.0, 350, 295_000),
+            new EvSpec("MG4 Long Range",                    11.0, 142.0,  64.0, 450, 335_000),
+            new EvSpec("MG4 Extended Range",                11.0, 144.0,  77.0, 520, 375_000),
             new EvSpec("MG5 Long Range",                    11.0,  87.0,  61.1, 400, 355_000),
             new EvSpec("MG Marvel R",                       11.0,  92.0,  70.0, 402, 465_000),
             // Övrigt
@@ -315,14 +315,15 @@ public class DataLoader implements CommandLineRunner {
             "Kia EV6 GT 77.4 kWh",             749_600);
 
     /**
-     * Första generationens MG4: {bruttobatteri kWh, WLTP km}. Officiella MG-siffror, samma som
-     * seeden. ev-database listar bara andra generationen, så synken kan aldrig hålla de här
+     * Första generationens MG4: {bruttobatteri kWh, WLTP km, DC kW}. Officiella MG-siffror, samma
+     * som seeden; DC enligt ev-databases sidor för MY22-25 (2026-12-22). Utan DC-talet låg nya MG4
+     * Urbans 87 respektive 82 kW kvar på Long och Standard Range. ev-database listar bara andra generationen, så synken kan aldrig hålla de här
      * raderna aktuella — DataLoader äger dem och sätter dem vid varje uppstart.
      */
     static final java.util.Map<String, double[]> MG4_GEN1 = java.util.Map.of(
-            "MG4 Standard Range", new double[]{51.0, 350},
-            "MG4 Long Range",     new double[]{64.0, 450},
-            "MG4 Extended Range", new double[]{77.0, 520});
+            "MG4 Standard Range", new double[]{51.0, 350, 87},
+            "MG4 Long Range",     new double[]{64.0, 450, 142},
+            "MG4 Extended Range", new double[]{77.0, 520, 144});
 
     /**
      * Nissan Leafs två utgångna generationer: {bruttobatteri kWh, räckvidd km}.

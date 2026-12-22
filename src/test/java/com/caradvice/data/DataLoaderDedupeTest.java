@@ -92,7 +92,10 @@ class DataLoaderDedupeTest {
         verify(jdbc, org.mockito.Mockito.times(2 * EvDatabaseScraperService.EXCLUDED_BRANDS.size()))
                 .update(sql.capture(), arg.capture());
 
-        assertThat(arg.getAllValues()).contains("TOGG%", "Changan%", "Elaris%");
+        assertThat(arg.getAllValues()).contains("TOGG%", "Changan%", "Elaris%", "MG IM%");
+        assertThat(EvDatabaseScraperService.isExcludedBrand("MG IM5 Long Range")).isTrue();
+        assertThat(EvDatabaseScraperService.isExcludedBrand("MG MG4 XPOWER")).isFalse();
+        assertThat(DataLoader.MG4_GEN1.get("MG4 Long Range")[2]).isEqualTo(142);
         // Jaecoo säljs i Sverige sedan september 2026 — dess rader får inte raderas längre
         assertThat(arg.getAllValues()).doesNotContain("Jaecoo%");
         // Elaris BEO 86 kWh låg i båda tabellerna (2026-10-28) — cargo-raden ska med, men bara

@@ -43,11 +43,14 @@ public class EvDatabaseScraperService {
      * <p>Elaris (2026-10-28): tysk importör av kinesiska elbilar, i insolvens sedan januari
      * 2025 (electrive.net, auto motor und sport), aldrig såld i Sverige, 0 Blocket-träffar.
      *
+     * <p>MG IM (2026-12-22): MG:s lyxmodeller IM5 och IM6. Säljs i bl.a. Norge och Storbritannien,
+     * ingen svensk lansering hittad. Hela namnstarten "MG IM", så övriga MG berörs inte.
+     *
      * <p>Jaecoo stod på listan 07-28–10-28 och togs bort: säljs i Sverige sedan september 2026
      * via RSA Sverige (Moberg Bil i Göteborg), 14 Blocket-träffar, elbilen Jaecoo 5 kommer 2027.
      * Listan är en ögonblicksbild av marknaden, inte en dom för all framtid.
      */
-    public static final Set<String> EXCLUDED_BRANDS = Set.of("TOGG", "Changan", "Elaris");
+    public static final Set<String> EXCLUDED_BRANDS = Set.of("TOGG", "Changan", "Elaris", "MG IM");
 
     /** Namnet börjar med ett uteslutet märke (skiftlägesokänsligt). */
     public static boolean isExcludedBrand(String carName) {
