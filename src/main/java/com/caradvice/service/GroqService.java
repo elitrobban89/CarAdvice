@@ -3899,6 +3899,7 @@ public class GroqService {
         }
         // Bagagefrågor grundas i cargo_spec i stället för i modellens minne — se bagagekontext.
         Integer troskel = bagagetroskel(userText);
+        if (troskel == null && fragarOmUtrymme(userText)) troskel = UTRYMME_UTAN_TAL_LITER;
         if (troskel != null) {
             String bagage = bagagekontext(troskel, fragaGallerElbilar(userText));
             if (!bagage.isBlank()) base += "\n\n" + bagage;
@@ -3998,6 +3999,19 @@ public class GroqService {
     private static final java.util.regex.Pattern BAGAGEKRAV = java.util.regex.Pattern.compile(
             "(?iu)(?:(?:bagage|lastutrymm|lastvolym|baklucka)\\w*[^.!?]{0,60}?(\\d{3,4})\\s*(?:l\\b|liter)"
             + "|(\\d{3,4})\\s*(?:l\\b|liter)[^.!?]{0,60}?(?:bagage|lastutrymm|lastvolym|baklucka))");
+
+    /**
+     * Utrymmesfrågor utan litertal: "rymlig familjebil med plats för barnvagn". Skarpt prov
+     * 2026-12-22: utan tabellen i prompten gav chatten Volvo V60 575 l, tabellen säger 529.
+     */
+    private static final java.util.regex.Pattern UTRYMMESFRAGA = java.util.regex.Pattern.compile(
+            "(?iu)barnvagn|rymlig|familjebil|(?:stor|stort|mycket|mest|störst)\\w*\\s+(?:bagage|lastutrymm|baklucka)");
+    /** Gränsen när användaren inte sagt någon: ungefär vad en vanlig kombi rymmer. */
+    private static final int UTRYMME_UTAN_TAL_LITER = 500;
+
+    static boolean fragarOmUtrymme(String text) {
+        return text != null && UTRYMMESFRAGA.matcher(text).find();
+    }
 
     static Integer bagagetroskel(String text) {
         if (text == null || text.isBlank()) return null;

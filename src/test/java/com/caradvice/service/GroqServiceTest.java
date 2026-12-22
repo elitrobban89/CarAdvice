@@ -3691,4 +3691,13 @@ class GroqServiceTest {
         assertThat(serviceMedPristabeller().buildChatSystemPrompt(null, null))
                 .contains("150 ord", "högst 3 kolumner", "Hitta aldrig på ett gränsvärde");
     }
+
+    /** Frågan saknar litertal men gäller utrymme, så volymtabellen ska följa med ändå. */
+    @Test
+    void utrymmesfragaUtanLitertalKannsIgen() {
+        assertThat(GroqService.fragarOmUtrymme("Rymlig familjebil med plats för barnvagn?")).isTrue();
+        assertThat(GroqService.fragarOmUtrymme("Vilken bil har störst bagage?")).isTrue();
+        assertThat(GroqService.fragarOmUtrymme("Vad är fordonsskatten för en elbil?")).isFalse();
+        assertThat(GroqService.fragarOmUtrymme(null)).isFalse();
+    }
 }
