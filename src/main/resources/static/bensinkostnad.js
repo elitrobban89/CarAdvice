@@ -1308,6 +1308,7 @@ function bcOnModelChange() {
     field.placeholder = 't.ex. 0.85';
     bcSetFuelMode('petrol');
   }
+  bcRitaSnabb();
 }
 
 // ── Beskriv bilen med egna ord (vektorsökning i CarAdvice) ──
@@ -4260,6 +4261,9 @@ function bcInjectTvaStyles() {
     '.bc-chatt-logg .bc-forslag button:hover{border-color:#fde047;background:#2d2460;box-shadow:0 0 16px rgba(250,204,21,.4)}' +
     '.bc-chatt-logg .bc-forslag button:focus-visible{outline-color:#fde047}' +
     '.bc-chatt-logg .bc-forslag small{color:#c4bde6}' +
+    '.bc-snabb{display:flex;align-items:center;gap:10px;margin:0 12px 10px;padding:8px 14px;min-height:52px;border:1.5px solid #facc15;border-radius:14px;background:linear-gradient(120deg,rgba(250,204,21,.22),rgba(245,158,11,.1));color:#fef9c3;font:inherit;text-align:left;cursor:pointer;box-shadow:0 0 16px rgba(250,204,21,.25);transition:box-shadow .2s,background .2s}.bc-snabb[hidden]{display:none}' +
+    '.bc-snabb:hover{box-shadow:0 0 26px rgba(250,204,21,.6);background:linear-gradient(120deg,rgba(250,204,21,.34),rgba(245,158,11,.18))}.bc-snabb:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
+    '.bc-snabb svg{flex:none;width:20px;height:20px;fill:#fde047;filter:drop-shadow(0 0 5px rgba(253,224,71,.9))}.bc-snabb span{min-width:0}.bc-snabb strong{display:block;font-size:14px;line-height:1.35;color:#fff}.bc-snabb small{display:block;font-size:13px;color:#fde68a}' +
     '.bc-chatt form{display:flex;gap:8px;margin:0;padding:12px;border-top:1px solid rgba(250,204,21,.28);background:rgba(10,7,28,.6)}' +
     '.bc-chatt form input{flex:1;min-width:0;min-height:48px;box-sizing:border-box;padding:10px 14px;border:1.5px solid #5b4fa0;border-radius:14px;background:#1a1439;color:#fff;font:inherit;font-size:16px}' +
     '.bc-chatt form input::placeholder{color:#a79fd0;opacity:1}' +
@@ -4310,6 +4314,7 @@ function bcValjBil2(bil, fler) {
   var falt = document.getElementById('bc-tvaInput');
   if (falt) falt.value = bil ? bil.namn : '';
   bcRitaForslag(document.getElementById('bc-tvaForslag'), [], null);
+  bcRitaSnabb();
   if (bcLastMil > 0) { bcRenderComparison(bcLastMil, bcLastCost); bcRenderTva(); }
 }
 
@@ -4563,9 +4568,56 @@ function bcTolkaArMil(text) {
 function bcChattAr(text) {
   var mil = bcTolkaArMil(text), nu = bcNuvarandeBil();
   if (!mil) return null;
+  var egen = bcChattEgenBil(text, nu);
+  if (egen) return bcChattSattEgen(egen).then(function() { return bcChattAr(text); });
   if (!nu) return Promise.resolve({ text: 'Välj din bil i kalkylatorn först, så räknar jag på ' + bcFmt(mil, 0) + ' mil om året.' });
   bcSattArMil(mil);
   return bcChattLiterpris(text, mil) || bcChattSammaResa(bcChattJamforMed(text, nu), { mil: mil });
+}
+
+/**
+ * Bilen man säger att man har: "har skoda kamiq, byter till mg5, kör 500 mil per år". null när det
+ * redan är bilen i kalkylatorn. Är flera motorer möjliga tas exempelbilen, annars den enklaste;
+ * svaret skriver ut vilken det blev.
+ */
+function bcChattEgenBil(text, nu) {
+  if (!/(^|[^a-zåäö])(har|från|kör en)(?![a-zåäö])/i.test(text)) return null;
+  var h = bcHittaITexten(text), forst = h[0];
+  if (!forst || forst.baraMarke || (nu && h.length < 2)) return null;
+  if (nu && forst.traffar.some(function(b) { return b.namn === nu.namn; })) return null;
+  return bcTroligBil(forst);
+}
+
+/** Lägger bilen i kalkylatorn med dagens pris. Misslyckas valet av bilen blir det ingen evig slinga. */
+function bcChattSattEgen(bil) {
+  bcValjBil(bil);
+  return bcHamtaPriser().then(function(p) {
+    var pris = document.getElementById('bc-price'), cons = document.getElementById('bc-cons');
+    ++bcPrisNr;
+    if (pris) pris.value = (bil.bransle === 'electric' ? p.publik : p[bil.bransle]).toFixed(2);
+    if (cons) cons.value = String(bil.cons);
+    var nu = bcNuvarandeBil();
+    if (!nu || nu.namn !== bil.namn) throw new Error('bilen gick inte att välja');
+    if (bcLastMil > 0) bcRefreshCalc();
+  });
+}
+
+/** Snabbknappen ovanför skrivfältet: byt min bil mot elbil, på min körsträcka per år. */
+function bcSnabbfraga() {
+  var nu = bcChattNu(), kamiq = bcSomBil(BC_CMP_REF.petrol[0], BC_CMP_REF.petrol[1]);
+  var till = bcSmygBil(nu || kamiq), mil = 500;
+  if (!till) return null;
+  try { if (localStorage.getItem(BC_ARMIL_NYCKEL)) mil = bcLasArMil(); } catch (e) {}
+  // En bil som redan står i kalkylatorn nämns inte i frågan, så att den inte byts ut.
+  return { fran: nu ? nu.namn : kamiq.namn, till: till.namn, mil: mil,
+    text: (nu ? 'Byter till ' : 'Har ' + kamiq.namn + ', byter till ') + till.namn + ', kör ' + mil + ' mil per år' };
+}
+
+function bcRitaSnabb() {
+  var knapp = document.getElementById('bc-snabb'), q = bcSnabbfraga();
+  if (!knapp) return;
+  knapp.hidden = !q;
+  if (q) knapp.innerHTML = BC_BLIXT + '<span><strong>' + bcEsc(q.fran) + ' → ' + bcEsc(q.till) + '</strong><small>Vad sparar jag på ' + bcFmt(q.mil, 0) + ' mil per år?</small></span>';
 }
 
 /** Bilarna i texten utom den man redan har, annars bil nummer 2 eller exempelbilen. */
@@ -4605,9 +4657,66 @@ function bcRitaSparadRad() {
 var BC_CHATT_API = 'https://caradvice.onrender.com/api/chat';
 var bcChattLogg = [];        // [{ role, content }] till språkmodellen
 
+/** Bilen i kalkylatorn, också innan priset har hunnit hämtas. */
+function bcChattNu() {
+  var nu = bcNuvarandeBil();
+  if (nu) return nu;
+  var brand = (document.getElementById('bc-brand') || {}).value, model = (document.getElementById('bc-model') || {}).value;
+  return brand && model && BC_CAR_DB[brand] && BC_CAR_DB[brand][model] ? bcSomBil(brand, model) : null;
+}
+
+/** Den troligaste av flera motorer: exempelbilen om den är med, annars den med kortast namn. */
+function bcTroligBil(h) {
+  return h.exakt || h.traffar.filter(function(b) {
+    return Object.keys(BC_CMP_REF).some(function(k) { return BC_CMP_REF[k][0] === b.brand && BC_CMP_REF[k][1] === b.model; });
+  })[0] || h.traffar.slice().sort(function(a, b) { return a.namn.length - b.namn.length; })[0];
+}
+
+/** Tar med bilar som är skrivna i fälten men inte valda i listan, så att chatten känner till dem. */
+function bcChattLasFalt() {
+  function v(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+  if (!bcChattNu() && v('bc-vsokInput')) {
+    var h = bcHittaITexten(v('bc-vsokInput'))[0];
+    if (h && !h.baraMarke) bcValjBil(bcTroligBil(h));
+  }
+  var tva = v('bc-tvaInput');
+  if (tva.length > 1 && (!bcBil2 || bcBil2.namn !== tva)) {
+    var b = bcSokBilar(tva, 1)[0];
+    if (b) bcValjBil2(b);
+  }
+}
+
+/** Läser fälten och ser till att bilen har ett pris att räkna med. */
+function bcChattForbered() {
+  bcChattLasFalt();
+  var bil = bcChattNu();
+  if (!bil || bcNuvarandeBil()) return Promise.resolve();
+  return bcHamtaPriser().then(function(p) {
+    var pris = document.getElementById('bc-price'), cons = document.getElementById('bc-cons');
+    if (bcNuvarandeBil()) return;                          // det riktiga priset hann före
+    ++bcPrisNr;
+    if (pris && !(parseFloat(pris.value) > 0)) pris.value = (bil.bransle === 'electric' ? p.publik : p[bil.bransle]).toFixed(2);
+    if (cons && !(parseFloat(cons.value) > 0)) cons.value = String(bil.cons);
+  });
+}
+
+/** Hälsningen när chatten vet något om bilarna. '' när inget är ifyllt. */
+function bcChattVet() {
+  var nu = bcChattNu(), tva = bcBil2 && !bcSammaBil(bcBil2, nu) ? '<strong>' + bcEsc(bcBil2.namn) + '</strong>' : '';
+  if (!nu) return tva ? 'Du jämför med ' + tva + '. Vilken bil kör du i dag?' : '';
+  var min = nu.brand ? 'Du kör <strong>' + bcEsc(nu.namn) + '</strong>' : 'Jag räknar på <strong>' + bcEsc(nu.namn.toLowerCase()) + '</strong>';
+  return tva ? min + ' och jämför med ' + tva + '. Skriv <strong>jämför</strong> eller tryck på knappen här nedanför.'
+    : min + '. Vilken bil vill du jämföra med? Skriv till exempel <strong>MG5</strong>.';
+}
+
 function bcChattKontext() {
   var nu = bcNuvarandeBil();
-  if (!nu || !(bcLastMil > 0)) return Promise.resolve('Besökaren är på bränslekostnadskalkylatorn och har inte räknat på någon resa än.');
+  if (!nu || !(bcLastMil > 0)) {
+    var min = bcChattNu();
+    return Promise.resolve('Besökaren är på bränslekostnadskalkylatorn och har inte räknat på någon resa än.' +
+      (min ? ' Besökarens bil: ' + min.namn + ', ' + bcFmt(min.cons, 2) + ' ' + bcEnhet(min.bransle)[0] + '.' : '') +
+      (bcBil2 ? ' Jämför med: ' + bcBil2.namn + ', ' + bcFmt(bcBil2.cons, 2) + ' ' + bcEnhet(bcBil2.bransle)[0] + '.' : ''));
+  }
   return bcJamforBilar().then(function(j) {
     return 'Färdig beräkning från bränslekostnadskalkylatorn. Använd talen som de står och räkna inte om dem. Svara kort, utan tabell.\n' +
       'Resa: ' + bcFmt(bcLastMil, 1) + ' mil.\n' + j.lista.map(function(l) {
@@ -4658,10 +4767,13 @@ function bcChattBil1(bil) {
 function bcChattJamforelse() {
   return bcJamforBilar().then(function(j) {
     if (!j) {
-      var nu = document.getElementById('bc-model');
-      return { text: (bcBil2 ? 'Bil nummer 2 är ' + bcBil2.namn + '. ' : '') + (nu && nu.value
-        ? 'Fyll i start och mål i kalkylatorn och tryck på Räkna ut kostnaden, så visas jämförelsen.'
-        : 'Vilken bil kör du i dag? Skriv märke och modell.') };
+      // Ingen resa uträknad: är båda bilarna kända räcker körsträckan per år.
+      var nu = bcChattNu();
+      if (!nu) return { text: (bcBil2 ? 'Bil nummer 2 är ' + bcBil2.namn + '. ' : '') + 'Vilken bil kör du i dag? Skriv märke och modell.' };
+      if (!bcBil2 || bcSammaBil(bcBil2, nu)) return { text: 'Du kör ' + nu.namn + '. Vilken bil vill du jämföra med? Skriv märke och modell.' };
+      return bcChattForbered().then(function() {
+        return bcChattSammaResa([{ traffar: [bcBil2], exakt: bcBil2 }], { mil: bcLasArMil() });
+      });
     }
     if (j.lista.length < 2) return { text: 'Vilken bil vill du jämföra ' + j.lista[0].bil.namn + ' med? Skriv märke och modell.' };
     var bas = j.lista[0];
@@ -4833,6 +4945,8 @@ function bcChattSvar(text) {
       valj: function(bil) { bcValjBil2(bil); return bcChattJamforelse(); } });
   }
   if (/jämför/.test(t)) return bcChattJamforelse();
+  // "Vad sparar jag?" när båda bilarna redan är ifyllda.
+  if (!bilar.length && bcBil2 && bcChattNu() && /(vad|hur mycket) (sparar|tjänar|skiljer)|vilken (bil )?(är|blir) billig/.test(t)) return bcChattJamforelse();
   if (/pris|kostar/.test(t) && /\bel\b|elpris|ladd|kwh|bensin|diesel/.test(t)) {
     return bcHamtaPriser().then(function(p) {
       return { text: 'Jag räknar med bensin ' + bcFmt(p.petrol, 2) + ' kr/l, diesel ' + bcFmt(p.diesel, 2) + ' kr/l, publik laddare ' +
@@ -5007,18 +5121,26 @@ function bcChattSkicka(text) {
   bcChattUpptagen = true;
   bcChattRad(bcEsc(text), true);
   var vantar = bcChattRad('<span class="bc-tankar" role="img" aria-label="Räknar"><i></i><i></i><i></i></span>');
-  bcChattSvar(text).catch(function() { return { text: 'Något gick fel. Försök igen.' }; }).then(function(svar) {
+  bcChattForbered().then(function() { return bcChattSvar(text); }).catch(function() { return { text: 'Något gick fel. Försök igen.' }; }).then(function(svar) {
     bcChattUpptagen = false;
     if (vantar) vantar.remove();
     bcChattVisa(svar);
+    bcChattSagt = bcChattVet();
+    bcRitaSnabb();
   });
 }
 
+var bcChattSagt = '';
 function bcOppnaChatt() {
   bcDoljSmyg();
   document.getElementById('bc-chatt').hidden = false;
   document.getElementById('bc-chattKnapp').hidden = true;
-  if (!document.getElementById('bc-chattLogg').firstChild)
+  bcChattLasFalt();
+  bcRitaSnabb();
+  var vet = bcChattVet(), forsta = !document.getElementById('bc-chattLogg').firstChild;
+  if (vet && vet !== bcChattSagt) bcChattRad(vet);         // säg till igen bara när bilarna har bytts
+  bcChattSagt = vet;
+  if (forsta && !vet)
     bcChattRad('Skriv vilken bil du har och vilken du vill jämföra med, till exempel <strong>Jag har en Skoda Kamiq, jämför med MG5</strong>. ' +
       'Du kan också skriva <strong>tänk om bensinen kostar 30 kr</strong> eller <strong>jag kör 500 mil per år</strong>. Skriv <strong>spara</strong> för att spara beräkningen i 10 minuter.');
 }
@@ -5041,6 +5163,7 @@ function bcInitChatt() {
   ruta.setAttribute('aria-label', 'Chatt om resekostnad');
   ruta.innerHTML = '<div class="bc-sken"></div><div class="bc-glod"></div><div class="bc-chatt-inre"><div class="bc-chatt-topp">' + BC_BLIXT + '<span>Resekostnad</span><button type="button" id="bc-chattStang" aria-label="Stäng chatten">×</button></div>' +
     '<div class="bc-chatt-logg" id="bc-chattLogg" role="log" aria-live="polite"></div>' +
+    '<button type="button" class="bc-snabb" id="bc-snabb" hidden></button>' +
     '<form id="bc-chattForm"><input id="bc-chattText" type="text" maxlength="500" autocomplete="off" aria-label="Meddelande" placeholder="Jag har en Kamiq, jämför med…">' +
     '<button type="submit">Skicka</button></form></div>';
   document.body.appendChild(knapp);
@@ -5049,6 +5172,7 @@ function bcInitChatt() {
   function stang() { ruta.hidden = true; knapp.hidden = false; knapp.focus(); }
   knapp.addEventListener('click', function() { bcOppnaChatt(); falt.focus(); });
   document.getElementById('bc-chattStang').addEventListener('click', stang);
+  document.getElementById('bc-snabb').addEventListener('click', function() { var q = bcSnabbfraga(); if (q) bcChattSkicka(q.text); });
   ruta.addEventListener('keydown', function(e) { if (e.key === 'Escape') stang(); });
   document.getElementById('bc-chattForm').addEventListener('submit', function(e) {
     e.preventDefault();
