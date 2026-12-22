@@ -1478,6 +1478,7 @@ function bcInjectEffectStyles() {
     '@keyframes bcGlowGreen{0%,100%{box-shadow:0 0 6px rgba(16,185,129,0.25)}50%{box-shadow:0 0 16px rgba(16,185,129,0.55)}}' +
     '@keyframes bcGlowViolet{0%,100%{box-shadow:0 0 6px rgba(139,92,246,0.3)}50%{box-shadow:0 0 18px rgba(139,92,246,0.6)}}' +
     '@keyframes bcDotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.45;transform:scale(0.75)}}' +
+    '#bc-priceHint{white-space:pre-line}' +
     '.bc-charge-chips{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}' +
     '.bc-charge-chip{border:1.5px solid #c7d2fe;background:#fff;color:#4f46e5;border-radius:999px;padding:7px 13px;' +
       'font-size:0.75rem;font-weight:700;cursor:pointer;font-family:inherit;line-height:1;' +
@@ -1877,8 +1878,8 @@ function bcRenderChargeChips(activeKind) {
     box.id = 'bc-chargeChips';
     box.className = 'bc-charge-chips';
     box.innerHTML =
-      '<button type="button" class="bc-charge-chip" id="bc-chipHome">🏠 Hemmaladdning</button>' +
-      '<button type="button" class="bc-charge-chip" id="bc-chipFast">⚡ Snabbladdare ~' +
+      '<button type="button" class="bc-charge-chip" id="bc-chipHome">🏠 Ladda hemma</button>' +
+      '<button type="button" class="bc-charge-chip" id="bc-chipFast">⚡ Snabbladdare ' +
         BC_EL_FAST_AVG.toFixed(2).replace('.', ',') + ' kr/kWh</button>' +
       '<a class="bc-charge-link" href="https://elitrobban.se/elbilsladdning/">Laddpriser per operatör →</a>';
     // Läggs efter källbadgen om den hunnit skapas, annars efter hinten
@@ -1934,7 +1935,7 @@ function bcApplyFastPrice(data, vantar) {
   }
   bcSetSourceBadge(data && data.source === 'nearest-station' ? 'faststation' : 'fast');
   var fastChip = document.getElementById('bc-chipFast');
-  if (fastChip) fastChip.textContent = '⚡ Snabbladdare ~' + kr.toFixed(2).replace('.', ',') + ' kr/kWh';
+  if (fastChip) fastChip.textContent = '⚡ Snabbladdare ' + kr.toFixed(2).replace('.', ',') + ' kr/kWh';
   var natverkVal = document.getElementById('bc-natverkVal');
   if (natverkVal) natverkVal.value = '';               // automatiskt pris: inget nätverk valt
   bcRenderChargeChips('fast');
@@ -2012,15 +2013,19 @@ function bcFetchElPrice() {
     if (priceEl) { priceEl.value = estimate.toFixed(2); bcFlashPrice(priceEl); }
     if (hint) {
       if (data._source === 'elprisetjustnu') {
-        hint.textContent = 'Spotpris ' + data.zone + ' just nu ' + data.spot.toFixed(2).replace('.', ',') +
-          ' kr/kWh · uppskattat hemmaladdningspris inkl moms, skatt & nätavgift';
+        // Allt i det man faktiskt betalar (2026-12-22). Förut stod den billigaste tiden som rent
+        // spotpris bredvid ett pris med skatt och avgifter, och de två gick inte att jämföra.
+        var kr = function(x) { return x.toFixed(2).replace('.', ','); };
+        hint.textContent = 'Så mycket kostar det att ladda hemma just nu, ungefär.\n' +
+          'Elpris ' + kr(data.spot) + ' + moms ' + kr(+estimate.toFixed(2) - +data.spot.toFixed(2) - BC_EL_SURCHARGE) +
+          ' + elnät och skatt ' + kr(BC_EL_SURCHARGE) + ' = ' + kr(estimate) + ' kr/kWh (elområde ' + data.zone + ').';
         // Billigaste kommande priset — visas bara när det är märkbart billigare (>10 %).
         // Källan har numera 15-minintervall, så minuterna visas också.
         if (data.cheapest && data.cheapest.spot < data.spot * 0.9) {
           var ch = new Date(data.cheapest.start);
-          hint.textContent += ' · 💡 billigast kl ' + ('0' + ch.getHours()).slice(-2) + ':' +
-            ('0' + ch.getMinutes()).slice(-2) + ' (' +
-            data.cheapest.spot.toFixed(2).replace('.', ',') + ' kr/kWh spot)';
+          hint.textContent += '\nBilligast ' + (ch.toDateString() === new Date().toDateString() ? 'i dag' : 'i morgon') + ' kl. ' +
+            ('0' + ch.getHours()).slice(-2) + ':' + ('0' + ch.getMinutes()).slice(-2) + ': ' +
+            kr(data.cheapest.spot * 1.25 + BC_EL_SURCHARGE) + ' kr/kWh.';
         }
         bcSetSourceBadge('el');
       } else {
@@ -2030,6 +2035,8 @@ function bcFetchElPrice() {
       hint.className = 'bc-hint';
     }
     bcRenderChargeChips('home');
+    var hemChip = document.getElementById('bc-chipHome');
+    if (hemChip) hemChip.textContent = '🏠 Ladda hemma ' + estimate.toFixed(2).replace('.', ',') + ' kr/kWh';
     if (btn) { btn.disabled = false; btn.classList.remove('fetching'); }
     if (lbl) lbl.textContent = 'Hämta elpris';
     bcRefreshCalc();
