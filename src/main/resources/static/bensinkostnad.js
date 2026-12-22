@@ -3622,14 +3622,26 @@ function bcShareCalculation() {
 
 // ── Bränslejämförelse: samma resa med genomsnittsbil ─────────────
 // Genomsnittsförbrukning för jämförelseraderna (svensk blandad körning)
-// Gäller bara när ingen bil är vald: se bcCmpBil.
+// Sista reserv, när referensbilen nedan saknas i listan (CarAdvice svarar inte).
 var BC_CMP_CONS = { petrol: 0.75, diesel: 0.60, electric: 1.70 };
 
-/** Bilen en rad räknas på: bil nummer 2, för en elbilsförare den egna bilen, annars ett snitt. */
+// Riktiga bilar i stället för ett snitt (2026-12-22): raden ska gå att kontrollera mot en bil.
+var BC_CMP_REF = {
+  petrol:   ['Skoda', 'Kamiq 1.0 TSI 110 hk DSG'],
+  diesel:   ['Volkswagen', 'Golf 2.0 TDI 115 hk (diesel)'],
+  electric: ['MG', 'MG5 EV Long Range (el)']
+};
+
+/** Bilen en rad räknas på: den egna, annars bil nummer 2, annars referensbilen ovan. */
 function bcCmpBil(bransle) {
   var nu = bcNuvarandeBil();
   if (nu && nu.bransle === bransle) return { cons: nu.cons, namn: nu.namn };
   if (bcBil2 && bcBil2.bransle === bransle) return { cons: bcBil2.cons, namn: bcBil2.namn };
+  var ref = BC_CMP_REF[bransle];
+  if (BC_CAR_DB[ref[0]] && BC_CAR_DB[ref[0]][ref[1]]) {
+    var bil = bcSomBil(ref[0], ref[1]);
+    return { cons: bil.cons, namn: 'Exempel: ' + bil.namn };
+  }
   return { cons: BC_CMP_CONS[bransle], namn: '' };
 }
 var bcCmpToken = 0; // skyddar mot att en långsam hämtning skriver över en nyare beräkning
@@ -3752,7 +3764,7 @@ function bcRenderComparison(mil, kostnad) {
         '<span class="bc-cmp-cost">' + bcFmt(a.cost, 0) + ' kr</span>' + badge + '</div>';
     });
     html += '<p class="bc-cmp-note">' + (alts.some(function(a) { return a.sub.indexOf('snitt') === 0; })
-      ? 'Rader med snitt gäller en genomsnittsbil. Välj bil nummer 2 ovan för att räkna på en riktig bil. ' : '') +
+      ? 'Rader med snitt gäller en genomsnittsbil. ' : '') + 'Vill du jämföra med en annan bil? Skriv den i Bil nummer 2 ovan. ' +
       'CO₂ avser förbränning (bensin/diesel) resp. svensk elmix (el), inte livscykel.</p>';
     box.innerHTML = html;
   });
