@@ -1733,7 +1733,7 @@ var BC_EL_CACHE_TTL = 60 * 60 * 1000; // 1 timme — spotpriset ändras varje ti
 var BC_EL_SURCHARGE = 1.25;
 var BC_EL_FALLBACK_TOTAL = 2.00; // används när backend inte svarar alls
 
-// Publika laddpriser, kr/kWh inkl moms (publik laddare 5 kr bestämt 2026-12-22, Circle K 2026-12-21). Hemmaladdningen räknas
+// Publika laddpriser, kr/kWh inkl moms (publik laddare 2026-12-22: ChargeNode vid Kungsmässan, uppgivet på plats, inte publicerat på nätet; Circle K 2026-12-21). Hemmaladdningen räknas
 // fram ur spotpriset i bcGetElHomePriceAsync — de här två är fasta listpriser.
 //
 // EN KÄLLA FÖR ALLA LADDPRISER I FILEN. 4,75 låg tidigare i BC_EL_FAST_AVG under
@@ -1741,7 +1741,7 @@ var BC_EL_FALLBACK_TOTAL = 2.00; // används när backend inte svarar alls
 // alls. Chippet sa alltså "⚡ Snabbladdare ~4,75" samtidigt som jämförelseraden sa att
 // 4,75 var publik 11 kW-laddning — två olika besked om samma tal på samma skärm.
 var BC_LADDPRIS = {
-  ac11:  { kr: 5.00, namn: 'Elbil (publik laddare)' },
+  ac11:  { kr: 5.00, namn: 'Elbil (publik laddare)', exempel: 'ChargeNode vid Kungsmässan i Kungsbacka' },
   dc400: { kr: 6.69, namn: 'Elbil (snabbladdning Circle K 400 kW)' },
   // Medlemspris: månadsavgiften visas men räknas inte in i resan.
   move:  { kr: 4.49, manad: 79, namn: 'Elbil (snabbladdning Recharge Move)' }
@@ -3707,7 +3707,7 @@ function bcRenderComparison(mil, kostnad) {
       // ladda hemma och vid en stolpe är hela poängen med raderna, så de filtreras inte
       // bort av 'current' (som bara tar hemmaladdningsraden).
       { key: 'ac11', ico: '🔌', name: namn(elbil, BC_LADDPRIS.ac11.namn, 'publik laddare'),
-        sub: forbr(elbil, 'kWh/mil') + bcFmt(BC_LADDPRIS.ac11.kr, 2) + ' kr/kWh',
+        sub: forbr(elbil, 'kWh/mil') + bcFmt(BC_LADDPRIS.ac11.kr, 2) + ' kr/kWh, t.ex. ' + BC_LADDPRIS.ac11.exempel,
         cost: mil * elbil.cons * BC_LADDPRIS.ac11.kr,
         co2: mil * elbil.cons * BC_CO2.electric },
       { key: 'dc400', ico: '⚡', name: namn(elbil, BC_LADDPRIS.dc400.namn, 'snabbladdning Circle K 400 kW'),
