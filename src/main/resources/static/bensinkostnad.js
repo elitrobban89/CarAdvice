@@ -757,6 +757,22 @@ function bcLoadEvConsumption() {
     .catch(function() { /* API otillgänglig — statisk DB räcker */ });
 }
 
+// CarAdvice räknar förbrukningen som batteri / WLTP-räckvidd, alltså utan det som försvinner i
+// laddningen. Man betalar för den energin också. Med 15 % påslag hamnar talen på tillverkarnas
+// WLTP-värden: MG5 Long Range 1,53 -> 1,76 (uppgivet 1,75), Model 3 RWD 1,12 -> 1,29 (1,30-1,32).
+var BC_LADDFORLUST = 1.15;
+
+// Samma bil med olika namn i den statiska listan och hos CarAdvice. Bara MG4 behöver det här;
+// övriga hittas av bcBilOrd, som bortser från "EV" ("MG5 EV Long Range" = "MG5 Long Range").
+var BC_BIL_ALIAS = {
+  'mg4 long range 64 kwh': 'mg4 long range', 'mg4 standard 51 kwh': 'mg4 standard range',
+  'mg4 extended 77 kwh': 'mg4 extended range', 'mg4 xpower awd': 'mg4 xpower'
+};
+function bcDubblettNyckel(brand, model) {
+  var n = bcBilOrd(brand, model).join(' ');
+  return BC_BIL_ALIAS[n] || n;
+}
+
 function bcApplyEvData(list) {
   var BRAND_MAP = {
     'Abarth':'Abarth','Alfa':'Alfa Romeo','Alpine':'Alpine',
@@ -787,10 +803,20 @@ function bcApplyEvData(list) {
   var PREFIX_IN_MODEL = { 'MG4':true,'MG5':true };
   var TWO_WORD = { 'Land Rover':'Land Rover','Alfa Romeo':'Alfa Romeo','Range Rover':'Land Rover','Rolls-Royce':'Rolls-Royce' };
 
+  // Bilarna som redan finns: samma bil under ett annat namn ska uppdateras, inte ligga två gånger.
+  var finns = {};
+  Object.keys(BC_CAR_DB).forEach(function(b) {
+    Object.keys(BC_CAR_DB[b]).forEach(function(m) {
+      if (bcModellensBransle(m) === 'electric') finns[bcDubblettNyckel(b, m)] = m;
+    });
+  });
+
   var added = 0;
   list.forEach(function(entry) {
     var name = (entry.carName || '').trim();
     if (!name || !entry.kwhPerMil) return;
+    var kwh = Math.round(entry.kwhPerMil * BC_LADDFORLUST * 100) / 100;
+    if (kwh < 0.8 || kwh > 4) return;                 // fel i datan, ingen bil drar så
     var parts = name.split(' ');
     var brand = null, modelParts = null;
 
@@ -808,13 +834,15 @@ function bcApplyEvData(list) {
     // MG-modeller heter "MG ..." i den statiska databasen ("MG ZS EV", "MG4 EV") —
     // normalisera API-namnen likadant så listan inte blandar "IM5..." och "MG..."
     if (brand === 'MG' && model.indexOf('MG') !== 0) model = 'MG ' + model;
+    var nyckel = bcDubblettNyckel(brand, model);
+    if (finns[nyckel]) model = finns[nyckel]; else finns[nyckel] = model;
     // Räckvidden sparas även när förbrukningen redan fanns i den statiska basen
     if (entry.rangeKm > 0) {
       if (!BC_EV_RANGE[brand]) BC_EV_RANGE[brand] = {};
       BC_EV_RANGE[brand][model] = entry.rangeKm;
     }
     if (!BC_CAR_DB[brand]) BC_CAR_DB[brand] = {};
-    if (!BC_CAR_DB[brand][model]) { BC_CAR_DB[brand][model] = entry.kwhPerMil; added++; }
+    if (BC_CAR_DB[brand][model] !== kwh) { BC_CAR_DB[brand][model] = kwh; added++; }
   });
   if (added > 0) bcInitBrands();
 }
@@ -1309,7 +1337,8 @@ function bcHittaBil(namn, drivmedel) {
     for (var m in rader) {
       if (!Object.prototype.hasOwnProperty.call(rader, m)) continue;
       if (bcModellensBransle(m) !== vill) continue;
-      if (bcBilNyckel(marken[i] + ' ' + m) === mal || bcBilNyckel(m) === mal) {
+      if (bcBilNyckel(marken[i] + ' ' + m) === mal || bcBilNyckel(m) === mal ||
+          (vill === 'electric' && bcDubblettNyckel(marken[i], m) === bcDubblettNyckel('', namn))) {
         return { brand: marken[i], model: m, bransle: vill };
       }
     }
@@ -1652,7 +1681,7 @@ function bcFetchFuelPrice(city, lat, lon) {
       var location = data._city ? ' i ' + data._city : '';
       var src = data._source === 'fallback'
         ? 'Ungefärligt rikspris' + location + ' · kan variera lokalt'
-        : 'Aktuellt pris' + location + ' · uppdaterat ' + (data.updated || 'idag');
+        : (bcIsDiesel ? 'Dieselpris' : 'Bensinpris (95)') + location + ' från globalpetrolprices.com, hämtat ' + (data.updated || 'i dag');
       hint.textContent = src;
       hint.className = 'bc-hint';
       bcSetSourceBadge(data._source === 'fallback' ? 'fallback' : 'fuel');
@@ -1704,16 +1733,18 @@ var BC_EL_CACHE_TTL = 60 * 60 * 1000; // 1 timme — spotpriset ändras varje ti
 var BC_EL_SURCHARGE = 1.25;
 var BC_EL_FALLBACK_TOTAL = 2.00; // används när backend inte svarar alls
 
-// Publika laddpriser, kr/kWh inkl moms (11 kW uppmätt 2026-09-06, Circle K 2026-12-21). Hemmaladdningen räknas
+// Publika laddpriser, kr/kWh inkl moms (publik laddare 5 kr bestämt 2026-12-22, Circle K 2026-12-21). Hemmaladdningen räknas
 // fram ur spotpriset i bcGetElHomePriceAsync — de här två är fasta listpriser.
 //
 // EN KÄLLA FÖR ALLA LADDPRISER I FILEN. 4,75 låg tidigare i BC_EL_FAST_AVG under
 // etiketten "genomsnittligt SNABBLADDARpris", medan 11 kW är AC och inte snabbladdning
 // alls. Chippet sa alltså "⚡ Snabbladdare ~4,75" samtidigt som jämförelseraden sa att
-// 4,75 är publik 11 kW-laddning — två olika besked om samma tal på samma skärm.
+// 4,75 var publik 11 kW-laddning — två olika besked om samma tal på samma skärm.
 var BC_LADDPRIS = {
-  ac11:  { kr: 4.75, namn: 'Elbil (publik laddning 11 kW)' },
-  dc400: { kr: 6.69, namn: 'Elbil (snabbladdning Circle K 400 kW)' }
+  ac11:  { kr: 5.00, namn: 'Elbil (publik laddare)' },
+  dc400: { kr: 6.69, namn: 'Elbil (snabbladdning Circle K 400 kW)' },
+  // Medlemspris: månadsavgiften visas men räknas inte in i resan.
+  move:  { kr: 4.49, manad: 79, namn: 'Elbil (snabbladdning Recharge Move)' }
 };
 
 // Sista reserv när Elbilsladdning-backendens /api/charging-price inte svarar. Ett
@@ -1752,6 +1783,10 @@ function bcHamtaLaddpriser() {
         var a = p.abonnemang, akr = a && bcKrPerKwh(a.pris);
         if (a && !isNaN(akr) && a.manad > 0 && akr < kr)
           lista.push({ namn: String(a.namn), kr: akr, manad: a.manad, utan: kr, natverk: namn, kalla: p.kalla, kontrollerad: p.kontrollerad });
+        if (p.natverk === 'recharge' && a && !isNaN(akr) && a.manad > 0) {
+          BC_LADDPRIS.move.kr = akr;
+          BC_LADDPRIS.move.manad = a.manad;
+        }
         if (p.natverk === 'circle k') {
           if (BC_EL_FAST_AVG === BC_LADDPRIS.dc400.kr) BC_EL_FAST_AVG = kr;
           BC_LADDPRIS.dc400.kr = kr;
@@ -2700,7 +2735,8 @@ function bcScen() {
       '.bc-scen .bc-header{padding:22px 18px 18px}.bc-scen .bc-header-icon{display:none}.bc-scen .bc-header h2{font-size:1.7rem}' +
       '.bc-scen .bc-card{padding:18px 16px}.bc-scen .bc-card-title{margin-bottom:14px}' +
       '.bc-scen .bc-res-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-scen .bc-res-item:not(.bc-big){padding:13px 14px}' +
-      '.bc-scen .bc-res-item:nth-child(odd):not(.bc-big){transform:rotateY(9deg)}.bc-scen .bc-res-item:nth-child(even):not(.bc-big){transform:rotateY(-9deg)}' +
+      '.bc-scen .bc-res-item.bc-res-mil{grid-column:1/-1}' +
+      '.bc-scen .bc-res-item:nth-child(3){transform:rotateY(9deg)}.bc-scen .bc-res-item:nth-child(4){transform:rotateY(-9deg)}' +
     '}' +
     '@media(max-width:440px){.bc-scen .bc-two-col{row-gap:14px}.bc-scen .bc-two-col .bc-field{margin:0}}' +
     // ── Bred skärm: tre spalter
@@ -2739,9 +2775,9 @@ function bcScen() {
       '.bc-scen .bc-res-header,.bc-scen .bc-res-grid,.bc-scen .bc-login-cta{grid-column:1/-1}' +
       // Jämförelsen på en egen rad i full bredd, med luft efter.
       '.bc-scen .bc-compare,.bc-scen .bc-share-row,.bc-scen .bc-mer{grid-column:1/-1}.bc-scen .bc-compare{margin:6px 0 24px;padding:20px 22px}.bc-scen .bc-share-row{margin-bottom:22px}' +
-      '.bc-scen .bc-res-grid{grid-template-columns:repeat(4,minmax(0,1fr))}' +
-      '.bc-scen .bc-res-item:nth-child(1){transform:rotateY(16deg)}.bc-scen .bc-res-item:nth-child(2){transform:rotateY(6deg)}' +
-      '.bc-scen .bc-res-item:nth-child(3){transform:rotateY(-6deg)}.bc-scen .bc-res-item:nth-child(4){transform:rotateY(-16deg)}' +
+      '.bc-scen .bc-res-grid{grid-template-columns:repeat(3,minmax(0,1fr))}' +
+      '.bc-scen .bc-res-item:nth-child(2){transform:rotateY(12deg)}' +
+      '.bc-scen .bc-res-item:nth-child(4){transform:rotateY(-12deg)}' +
       '.bc-scen .bc-res-item.bc-big{transform:none}.bc-scen .bc-res-item:not(.bc-big):hover{transform:scale(1.04)}' +
     '}' +
     '.bc-scen .bc-map-title{display:flex;align-items:center;justify-content:space-between;gap:10px}' +
@@ -3076,6 +3112,18 @@ function bcCalculate() {
   }
 }
 
+/** Sträckan i en enda ruta: "5,40 mil = 54 km". WP-blocket har två, så kilometerrutan döljs. */
+function bcVisaStracka(mil) {
+  bcCountUp('bc-rMil', mil, 2);
+  var kmEl = document.getElementById('bc-rKm'), milEl = document.getElementById('bc-rMil');
+  var kmRuta = kmEl && kmEl.closest('.bc-res-item'), milRuta = milEl && milEl.closest('.bc-res-item');
+  if (kmRuta) kmRuta.style.display = 'none';
+  if (!milRuta) return;
+  milRuta.classList.add('bc-res-mil');
+  var enhet = milRuta.querySelector('.bc-runit');
+  if (enhet) enhet.textContent = 'mil = ' + bcFmt(mil * 10, 0) + ' km';
+}
+
 function bcDoCalculate(cons, pris) {
   var milOneWay = parseFloat(document.getElementById('bc-km').value);
   if (isNaN(milOneWay) || milOneWay <= 0) {
@@ -3089,8 +3137,7 @@ function bcDoCalculate(cons, pris) {
   var amount = mil * cons; // liter eller kWh
   var kostnad = amount * pris;
 
-  bcCountUp('bc-rKm',     km,      1);
-  bcCountUp('bc-rMil',    mil,     2);
+  bcVisaStracka(mil);
   bcCountUp('bc-rLiters', amount,  2);
   bcCountUp('bc-rCost',   kostnad, 2);
 
@@ -3110,6 +3157,7 @@ function bcDoCalculate(cons, pris) {
   bcRenderCo2(amount * bcCo2Factor());
   bcRenderComparison(mil, kostnad);
   bcRenderExtras(mil, kostnad);
+  bcRenderTva();
   bcFetchChargeStops();
   bcRenderShareButton();
   // Håll adressfältets URL delbar — bokmärke/kopiera fungerar direkt
@@ -3156,8 +3204,7 @@ function bcRefreshCalc() {
   var amount = mil * cons;
   var kostnad = amount * pris;
 
-  bcCountUp('bc-rKm',     km,      1);
-  bcCountUp('bc-rMil',    mil,     2);
+  bcVisaStracka(mil);
   bcCountUp('bc-rLiters', amount,  2);
   bcCountUp('bc-rCost',   kostnad, 2);
 
@@ -3177,6 +3224,7 @@ function bcRefreshCalc() {
   bcRenderCo2(amount * bcCo2Factor());
   bcRenderComparison(mil, kostnad);
   bcRenderExtras(mil, kostnad);
+  bcRenderTva();
 }
 
 // ── CO₂-utsläpp per resa ─────────────────────────────────────────
@@ -3245,9 +3293,6 @@ function bcInjectExtrasStyles() {
     '.bc-mer-kropp label{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:inherit;font-weight:500;line-height:1.5;color:inherit;cursor:pointer}' +
     '.bc-mer-kropp input[type="checkbox"]{width:18px;height:18px;margin:0;flex:none;accent-color:#4f46e5}' +
     '.bc-mer-val{font-weight:500;color:#64748b}' +
-    '.bc-mer .bc-trace{margin:0;padding:0;background:none;border:0;box-shadow:none}.bc-mer .bc-trace h4,.bc-mer .bc-tarrow{display:none}' +
-    '.bc-mer .bc-tline{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:12px;margin:0;padding:3px 0;color:#475569}' +
-    '.bc-mer .bc-tval{white-space:nowrap;color:#1e293b}' +
     '@media(prefers-reduced-motion:reduce){.bc-mer-pil{transition:none}}' +
     '.bc-extra-good{color:#059669;font-weight:600}' +
     '.bc-extra-bad{color:#d97706;font-weight:600}' +
@@ -3282,17 +3327,22 @@ function bcRenderExtras(mil, kostnad) {
         '<div class="bc-mer-kropp" id="bc-mer-' + namn + '-kropp">' + kropp + '</div></div>';
     };
     box.innerHTML = '<button type="button" class="bc-mer-knapp" id="bc-merKnapp" aria-expanded="false" aria-controls="bc-merPanel">' +
-        'Uträkning, milersättning och pendling<span class="bc-mer-pil" aria-hidden="true"></span></button>' +
+        'Dela kostnaden, pendling och milersättning<span class="bc-mer-pil" aria-hidden="true"></span></button>' +
       '<div class="bc-mer-panel" id="bc-merPanel" hidden>' +
-        del('steg', 'Uträkning', '') +
-        del('ers', 'Milersättning', '<span id="bc-milersRow"></span>') +
         del('dela', 'Dela kostnaden', 'Antal i bilen: <span id="bc-persChips"></span>') +
         del('pendla', 'Pendling', '<label><input type="checkbox" id="bc-commuteChk">' +
           'Räkna ut årskostnaden</label> <span id="bc-annualCost"></span>') +
+        del('ers', 'Skatteverkets milersättning', '<span id="bc-milersRow"></span>') +
       '</div>';
     trace.parentNode.appendChild(box); // sist i resultatet
-    // Uträkningen ligger i WP-blocket och flyttas hit som den är.
-    document.getElementById('bc-mer-steg-kropp').appendChild(trace);
+    // Uträkningen ligger i WP-blocket. Den fälls ihop där den står, direkt under siffrorna.
+    bcInjectTvaStyles();
+    var steg = document.createElement('details');
+    steg.id = 'bc-steg';
+    steg.className = 'bc-steg';
+    steg.innerHTML = '<summary>Så räknade vi<span class="bc-steg-tal" id="bc-mer-steg-tal"></span></summary>';
+    trace.parentNode.insertBefore(steg, trace);
+    steg.appendChild(trace);
     document.getElementById('bc-merKnapp').addEventListener('click', function() {
       bcMerOppen = !bcMerOppen;
       bcSyncMer();
@@ -3441,7 +3491,7 @@ function bcRenderChargeStops(data, vald) {
   data.stops.forEach(function(s) {
     if (!s.station) return;
     var st = s.station;
-    html += '<div>Stopp ' + s.order + ' · ' + Math.round(s.distanceFromStartKm) + ' km från start · <strong>' +
+    html += '<div>Stopp ' + s.order + ' · ' + bcMilText(s.distanceFromStartKm) + ' från start · <strong>' +
       bcEsc(st.name) + '</strong> · ' + Math.round(st.maxEffKw) + ' kW' +
       (st.chargepricePerKwh ? ' · ' + bcEsc(st.chargepricePerKwh) : '') + '</div>';
   });
@@ -3565,7 +3615,16 @@ function bcShareCalculation() {
 
 // ── Bränslejämförelse: samma resa med genomsnittsbil ─────────────
 // Genomsnittsförbrukning för jämförelseraderna (svensk blandad körning)
+// Gäller bara när ingen bil är vald: se bcCmpBil.
 var BC_CMP_CONS = { petrol: 0.75, diesel: 0.60, electric: 1.70 };
+
+/** Bilen en rad räknas på: bil nummer 2, för en elbilsförare den egna bilen, annars ett snitt. */
+function bcCmpBil(bransle) {
+  var nu = bcNuvarandeBil();
+  if (nu && nu.bransle === bransle) return { cons: nu.cons, namn: nu.namn };
+  if (bcBil2 && bcBil2.bransle === bransle) return { cons: bcBil2.cons, namn: bcBil2.namn };
+  return { cons: BC_CMP_CONS[bransle], namn: '' };
+}
 var bcCmpToken = 0; // skyddar mot att en långsam hämtning skriver över en nyare beräkning
 
 // Priser utan UI-sidoeffekter — läser samma localStorage-cache som prisknapparna
@@ -3628,30 +3687,37 @@ function bcRenderComparison(mil, kostnad) {
     if (token !== bcCmpToken) return; // en nyare beräkning äger rutan nu
     var fuel = res[0], elPris = res[1];
     var current = bcIsElectric ? 'electric' : bcIsDiesel ? 'diesel' : 'petrol';
+    var bensin = bcCmpBil('petrol'), diesel = bcCmpBil('diesel'), elbil = bcCmpBil('electric');
+    function namn(ref, reserv, hur) { return ref.namn ? bcEsc(ref.namn) + (hur ? ' (' + hur + ')' : '') : reserv; }
+    function forbr(ref, enhet) { return (ref.namn ? '' : 'snitt ') + bcFmt(ref.cons, 2) + ' ' + enhet + ' × '; }
     var alts = [
-      { key: 'petrol', ico: '⛽', name: 'Bensinbil',
-        sub: 'snitt ' + bcFmt(BC_CMP_CONS.petrol, 2) + ' l/10km × ' + bcFmt(fuel.bensin95, 2) + ' kr/l',
-        cost: mil * BC_CMP_CONS.petrol * fuel.bensin95,
-        co2: mil * BC_CMP_CONS.petrol * BC_CO2.petrol },
-      { key: 'diesel', ico: '🛢️', name: 'Dieselbil',
-        sub: 'snitt ' + bcFmt(BC_CMP_CONS.diesel, 2) + ' l/10km × ' + bcFmt(fuel.diesel, 2) + ' kr/l',
-        cost: mil * BC_CMP_CONS.diesel * fuel.diesel,
-        co2: mil * BC_CMP_CONS.diesel * BC_CO2.diesel },
-      { key: 'electric', ico: '⚡', name: 'Elbil (hemmaladdning)',
-        sub: 'snitt ' + bcFmt(BC_CMP_CONS.electric, 2) + ' kWh/mil × ' + bcFmt(elPris, 2) + ' kr/kWh',
-        cost: mil * BC_CMP_CONS.electric * elPris,
-        co2: mil * BC_CMP_CONS.electric * BC_CO2.electric },
+      { key: 'petrol', ico: '⛽', name: namn(bensin, 'Bensinbil'),
+        sub: forbr(bensin, 'l/10km') + bcFmt(fuel.bensin95, 2) + ' kr/l',
+        cost: mil * bensin.cons * fuel.bensin95,
+        co2: mil * bensin.cons * BC_CO2.petrol },
+      { key: 'diesel', ico: '🛢️', name: namn(diesel, 'Dieselbil'),
+        sub: forbr(diesel, 'l/10km') + bcFmt(fuel.diesel, 2) + ' kr/l',
+        cost: mil * diesel.cons * fuel.diesel,
+        co2: mil * diesel.cons * BC_CO2.diesel },
+      { key: 'electric', ico: '⚡', name: namn(elbil, 'Elbil (hemmaladdning)', 'hemmaladdning'),
+        sub: forbr(elbil, 'kWh/mil') + bcFmt(elPris, 2) + ' kr/kWh',
+        cost: mil * elbil.cons * elPris,
+        co2: mil * elbil.cons * BC_CO2.electric },
       // De publika laddpriserna står kvar även för en elbilsförare: skillnaden mellan att
       // ladda hemma och vid en stolpe är hela poängen med raderna, så de filtreras inte
       // bort av 'current' (som bara tar hemmaladdningsraden).
-      { key: 'ac11', ico: '🔌', name: BC_LADDPRIS.ac11.namn,
-        sub: 'snitt ' + bcFmt(BC_CMP_CONS.electric, 2) + ' kWh/mil × ' + bcFmt(BC_LADDPRIS.ac11.kr, 2) + ' kr/kWh',
-        cost: mil * BC_CMP_CONS.electric * BC_LADDPRIS.ac11.kr,
-        co2: mil * BC_CMP_CONS.electric * BC_CO2.electric },
-      { key: 'dc400', ico: '⚡', name: BC_LADDPRIS.dc400.namn,
-        sub: 'snitt ' + bcFmt(BC_CMP_CONS.electric, 2) + ' kWh/mil × ' + bcFmt(BC_LADDPRIS.dc400.kr, 2) + ' kr/kWh',
-        cost: mil * BC_CMP_CONS.electric * BC_LADDPRIS.dc400.kr,
-        co2: mil * BC_CMP_CONS.electric * BC_CO2.electric }
+      { key: 'ac11', ico: '🔌', name: namn(elbil, BC_LADDPRIS.ac11.namn, 'publik laddare'),
+        sub: forbr(elbil, 'kWh/mil') + bcFmt(BC_LADDPRIS.ac11.kr, 2) + ' kr/kWh',
+        cost: mil * elbil.cons * BC_LADDPRIS.ac11.kr,
+        co2: mil * elbil.cons * BC_CO2.electric },
+      { key: 'dc400', ico: '⚡', name: namn(elbil, BC_LADDPRIS.dc400.namn, 'snabbladdning Circle K 400 kW'),
+        sub: forbr(elbil, 'kWh/mil') + bcFmt(BC_LADDPRIS.dc400.kr, 2) + ' kr/kWh',
+        cost: mil * elbil.cons * BC_LADDPRIS.dc400.kr,
+        co2: mil * elbil.cons * BC_CO2.electric },
+      { key: 'move', ico: '⚡', name: namn(elbil, BC_LADDPRIS.move.namn, 'snabbladdning Recharge Move'),
+        sub: forbr(elbil, 'kWh/mil') + bcFmt(BC_LADDPRIS.move.kr, 2) + ' kr/kWh, plus medlemskap ' + BC_LADDPRIS.move.manad + ' kr/mån',
+        cost: mil * elbil.cons * BC_LADDPRIS.move.kr,
+        co2: mil * elbil.cons * BC_CO2.electric }
     ].filter(function(a) { return a.key !== current; });
 
     // Billigaste alternativet lyfts fram med klassen 'best'. Rakningen gors HAR och inte i
@@ -3671,16 +3737,693 @@ function bcRenderComparison(mil, kostnad) {
           ? '<span class="bc-cmp-diff cheaper">' + bcFmt(-diff, 0) + ' % billigare</span>'
           : '<span class="bc-cmp-diff pricier">+' + bcFmt(diff, 0) + ' % dyrare</span>';
       // 'el' markerar de eldrivna raderna - blixten ar gul dar, aldrig pa bensin/diesel.
-      var elrad = (a.key === 'electric' || a.key === 'ac11' || a.key === 'dc400') ? ' el' : '';
+      var elrad = (a.key === 'electric' || a.key === 'ac11' || a.key === 'dc400' || a.key === 'move') ? ' el' : '';
       html += '<div class="bc-cmp-row' + elrad + (a === billigast ? ' best' : '') + '">' +
         '<span class="bc-cmp-ico">' + a.ico + '</span>' +
         '<span class="bc-cmp-name">' + a.name +
           '<small>' + a.sub + ' · ~' + bcFmt(a.co2, a.co2 < 10 ? 1 : 0) + ' kg CO₂</small></span>' +
         '<span class="bc-cmp-cost">' + bcFmt(a.cost, 0) + ' kr</span>' + badge + '</div>';
     });
-    html += '<p class="bc-cmp-note">Jämförelsen gäller en genomsnittsbil med aktuella priser — din bils faktiska förbrukning kan avvika. ' +
+    html += '<p class="bc-cmp-note">' + (alts.some(function(a) { return a.sub.indexOf('snitt') === 0; })
+      ? 'Rader med snitt gäller en genomsnittsbil. Välj bil nummer 2 ovan för att räkna på en riktig bil. ' : '') +
       'CO₂ avser förbränning (bensin/diesel) resp. svensk elmix (el), inte livscykel.</p>';
     box.innerHTML = html;
+  });
+}
+
+// ── Jämför två bilar på samma resa (2026-12-22) ──────────────────
+// Bil 1 är den man räknat på, eller den man sparat. Bil 2 skriver man in själv, i rutan under
+// resultatet eller i chatten. Allt räknas på bilarnas EGEN förbrukning ur BC_CAR_DB. Sparandet
+// ligger i webbläsaren i tio minuter; ingenting skickas till servern.
+var BC_SPAR_KEY = 'bc_sparad_v1';
+var BC_SPAR_TTL = 10 * 60 * 1000;
+var bcBil2 = null;        // { brand, model, bransle, cons, namn }
+var bcFlerBilar = [];     // fler alternativ ur samma chattfråga ("en MG5 eller en Tesla")
+var bcTvaToken = 0;
+var bcTvaTimer = null;
+
+/** Jämförbart namn: utan accenter, "(el)" och "EV", så att "MG5 EV Long Range" = "MG5 Long Range". */
+function bcBilOrd(brand, model) {
+  var s = String(brand ? brand + ' ' + model : model);
+  if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return s.toLowerCase().replace(/\+/g, ' plus ').replace(/[^a-z0-9#]+/g, ' ').trim()
+    .replace(/^mg mg/, 'mg').split(' ')
+    .filter(function(o) { return o && o !== 'ev' && o !== 'electric' && o !== 'el'; });
+}
+
+function bcSomBil(brand, model) {
+  var etikett = bcModellEtikett(model);
+  return { brand: brand, model: model, bransle: bcModellensBransle(model), cons: BC_CAR_DB[brand][model],
+    namn: etikett.indexOf(brand) === 0 ? etikett : brand + ' ' + etikett };
+}
+
+function bcAllaBilar() {
+  var ut = [];
+  Object.keys(BC_CAR_DB).forEach(function(b) {
+    Object.keys(BC_CAR_DB[b]).forEach(function(m) { ut.push(bcSomBil(b, m)); });
+  });
+  return ut;
+}
+
+/** Sökning medan man skriver: varje ord ska finnas i namnet, i valfri ordning. Närmast först. */
+function bcSokBilar(q, max) {
+  var ord = bcBilOrd('', q);
+  if (!ord.length) return [];
+  var hel = ord.join('');
+  return bcAllaBilar().map(function(bil) {
+    var namn = bcBilOrd(bil.brand, bil.model), ihop = namn.join('');
+    var utanMarke = bcBilOrd('', bil.model).join('');
+    var alla = ord.every(function(o) {
+      return namn.some(function(n) { return n.indexOf(o) === 0; }) || (o.length > 2 && ihop.indexOf(o) !== -1);
+    });
+    if (!alla) return null;
+    var rang = ihop === hel || utanMarke === hel ? 0 : ihop.indexOf(hel) === 0 || utanMarke.indexOf(hel) === 0 ? 1 : 2;
+    return { bil: bil, rang: rang, langd: ihop.length };
+  }).filter(Boolean).sort(function(a, b) {
+    return a.rang - b.rang || a.langd - b.langd || bcJamforNamn(a.bil.namn, b.bil.namn);
+  }).slice(0, max || 6).map(function(t) { return t.bil; });
+}
+
+// Ord som är modellnamn men också vanliga ord: de räcker inte ensamma för att vara en bil.
+var BC_INTE_ENSAM = { model: 1, range: 1, grand: 1, space: 1, air: 1, type: 1, one: 1, smart: 1, mini: 1,
+  city: 1, spring: 1, long: 1, sport: 1, urban: 1, bil: 1, resa: 1, plus: 1 };
+
+/**
+ * Bilarna som nämns i en löpande text, i ordning: [{ traffar, exakt, baraMarke }].
+ * "jag har en skoda kamiq dsg, jämför med tesla model 3" ger två. Namnet måste börja på märket
+ * eller modellen och sluta vid ett helt ord, så "i3" blir inte Hyundai i30.
+ */
+function bcHittaITexten(text) {
+  var ord = bcBilOrd('', String(text).replace(/\bvw\b/gi, 'volkswagen'));
+  var bilar = bcAllaBilar().map(function(bil) {
+    function delar(lista) { var c = ''; return lista.map(function(o) { return (c += o); }); }
+    var hela = bcBilOrd(bil.brand, bil.model);
+    var a = delar(hela), b = delar(bcBilOrd('', bil.model));
+    return { bil: bil, ord: hela, start: a.concat(b), slut: [a[a.length - 1], b[b.length - 1]],
+      marke: bcBilOrd('', bil.brand).join('') };
+  });
+  var ut = [];
+  for (var i = 0; i < ord.length; i++) {
+    for (var n = Math.min(7, ord.length - i); n > 0; n--) {
+      var fras = ord.slice(i, i + n), ihop = fras.join('');
+      if (n === 1 && (BC_INTE_ENSAM[ihop] || !/[a-z]/.test(ihop) || ihop.length < (/\d/.test(ihop) ? 2 : 3))) continue;
+      var tr = bilar.filter(function(b) { return b.start.indexOf(ihop) !== -1; });
+      if (!tr.length) continue;
+      var baraMarke = tr.some(function(b) { return b.marke === ihop; });
+      var exakta = tr.filter(function(b) { return b.slut.indexOf(ihop) !== -1; });
+      // Orden direkt efter får snäva in: "kamiq 110 dsg", "golf diesel".
+      var j = i + n;
+      for (; j < ord.length; j++) {
+        var o = ord[j];
+        var smal = tr.filter(function(b) {
+          return b.ord.indexOf(o) !== -1 || (o === 'bensin' && b.bil.bransle === 'petrol');
+        });
+        if (!smal.length) break;
+        tr = smal; exakta = []; baraMarke = false;
+      }
+      ut.push({ traffar: tr.map(function(b) { return b.bil; }), baraMarke: baraMarke,
+        exakt: exakta.length === 1 ? exakta[0].bil : tr.length === 1 ? tr[0].bil : null });
+      i = j - 1;
+      break;
+    }
+  }
+  return ut;
+}
+
+/** Bilen i formuläret, med den förbrukning och det pris som faktiskt står där. */
+function bcNuvarandeBil() {
+  function v(id) { var el = document.getElementById(id); return el ? el.value : ''; }
+  var cons = parseFloat(v('bc-cons')), pris = parseFloat(v('bc-price'));
+  if (!(cons > 0) || !(pris > 0)) return null;
+  var brand = v('bc-brand'), model = v('bc-model'), bransle = bcValtBransle();
+  var kand = brand && model && BC_CAR_DB[brand] && BC_CAR_DB[brand][model] && bcModellensBransle(model) === bransle;
+  var bil = kand ? bcSomBil(brand, model) : { brand: '', model: '', bransle: bransle,
+    namn: bransle === 'electric' ? 'Din elbil' : bransle === 'diesel' ? 'Din dieselbil' : 'Din bensinbil' };
+  bil.cons = cons;
+  bil.pris = pris;
+  return bil;
+}
+
+function bcSammaBil(a, b) { return !!a && !!b && a.namn === b.namn && a.bransle === b.bransle && a.cons === b.cons; }
+
+function bcLasSparad() {
+  try {
+    var o = JSON.parse(localStorage.getItem(BC_SPAR_KEY) || 'null');
+    if (o && o.bil && o.bil.cons > 0 && o.mil > 0 && Date.now() - o.ts < BC_SPAR_TTL) return o;
+    if (o) localStorage.removeItem(BC_SPAR_KEY);
+  } catch (e) {}
+  return null;
+}
+
+function bcMinuterKvar(o) { return Math.max(1, Math.ceil((BC_SPAR_TTL - (Date.now() - o.ts)) / 60000)); }
+
+/** Sparar resan som står framme. null när inget är uträknat eller webbläsaren inte får lagra. */
+function bcSparaBerakning() {
+  var bil = bcNuvarandeBil();
+  if (!bil || !(bcLastMil > 0)) return null;
+  function v(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+  var retur = document.getElementById('bc-returresa');
+  var o = { ts: Date.now(), bil: bil, mil: bcLastMil, kostnad: bcLastMil * bil.cons * bil.pris,
+    km: v('bc-km'), start: v('bc-start'), dest: v('bc-dest'), retur: !!(retur && retur.checked) };
+  try { localStorage.setItem(BC_SPAR_KEY, JSON.stringify(o)); } catch (e) { return null; }
+  bcRenderTva();
+  bcRitaSparadRad();
+  bcVantaUtSparad();
+  return o;
+}
+
+function bcGlomSparad() {
+  try { localStorage.removeItem(BC_SPAR_KEY); } catch (e) {}
+  bcRenderTva();
+  bcRitaSparadRad();
+}
+
+var bcSparTimer = null;
+/** Håller "x min kvar" aktuellt och tar bort raderna när tiden gått ut. */
+function bcVantaUtSparad() {
+  clearTimeout(bcSparTimer);
+  bcSparTimer = setTimeout(function() {
+    var kvar = bcLasSparad();
+    bcRitaSparadRad();
+    bcRitaSparStatus();
+    if (kvar) bcVantaUtSparad(); else bcRenderTva();
+  }, 15000);
+}
+
+/** Lägger tillbaka den sparade resan i formuläret och visar resultatet. Drar ingen demosökning. */
+function bcOppnaSparad() {
+  var o = bcLasSparad();
+  if (!o) return null;
+  bcSharedApplying = true;               // modbytets prishämtning ska inte skriva över det sparade priset
+  ++bcPrisNr;
+  if (o.bil.model && BC_CAR_DB[o.bil.brand] && BC_CAR_DB[o.bil.brand][o.bil.model]) bcValjBil(o.bil);
+  else { bcSetFuelMode(o.bil.bransle); bcApplyFuelFilter(); }
+  function satt(id, varde) { var el = document.getElementById(id); if (el) el.value = varde; }
+  // Koordinaterna hör till resan som stod där förut.
+  bcStartLat = null; bcStartLon = null; bcRouteStartLat = null; bcRouteEndLat = null;
+  satt('bc-start', o.start); satt('bc-dest', o.dest); satt('bc-km', o.km);
+  satt('bc-cons', o.bil.cons); satt('bc-price', o.bil.pris);
+  var retur = document.getElementById('bc-returresa');
+  if (retur) retur.checked = o.retur;
+  setTimeout(function() { bcSharedApplying = false; }, 200);
+  var res = document.getElementById('bc-results');
+  if (res) { res.classList.add('show'); res.classList.remove('bc-inaktuell'); }
+  bcRefreshCalc();
+  if (res) res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return o;
+}
+
+function bcHamtaPriser() {
+  return Promise.all([bcGetFuelPricesAsync(), bcGetElHomePriceAsync()]).then(function(r) {
+    return { petrol: r[0].bensin95, diesel: r[0].diesel, hem: r[1], publik: BC_LADDPRIS.ac11.kr };
+  });
+}
+
+/**
+ * Vad en bil kostar på resan: [{ hur, kr, cost }]. Bilen man räknat på behåller sitt eget pris.
+ * En elbil får alltid en rad till för publik laddare.
+ */
+function bcBilKostnader(bil, mil, priser, nu) {
+  var egetPris = bil.pris || (nu && nu.bransle === bil.bransle ? nu.pris : 0), rader;
+  if (bil.bransle === 'electric') {
+    rader = [egetPris ? { hur: 'ditt laddpris', kr: egetPris } : { hur: 'hemmaladdning', kr: priser.hem }];
+    if (Math.abs(rader[0].kr - priser.publik) > 0.005) rader.push({ hur: 'publik laddare', kr: priser.publik });
+  } else {
+    rader = [{ hur: '', kr: egetPris || priser[bil.bransle] }];
+  }
+  rader.forEach(function(r) { r.cost = mil * bil.cons * r.kr; });
+  return rader;
+}
+
+/** "Med Tesla Model 3 hade du sparat 215 kr med hemmaladdning (2,55 kr/kWh)..." */
+function bcSpartext(bas, basKostnad, bil, rader) {
+  function utfall(r) {
+    var d = Math.round(basKostnad) - Math.round(r.cost);
+    return d > 0 ? 'hade du sparat ' + bcFmt(d, 0) + ' kr' : d < 0 ? 'hade resan kostat ' + bcFmt(-d, 0) + ' kr mer'
+      : 'hade resan kostat lika mycket';
+  }
+  function hur(r) { return r.hur ? ' med ' + r.hur + ' (' + bcFmt(r.kr, 2) + ' kr/kWh)' : ''; }
+  var t = 'Med ' + bil.namn + ' ' + utfall(rader[0]) + hur(rader[0]) + ' jämfört med ' + bas.namn + '.';
+  if (rader[1]) t += ' Vid publik laddare (' + bcFmt(rader[1].kr, 2) + ' kr/kWh) ' + utfall(rader[1]) + '.';
+  return t;
+}
+
+/** Hela jämförelsen: bilarna i ordning, den första är den de andra mäts mot. */
+function bcJamforBilar() {
+  var nu = bcNuvarandeBil(), sparad = bcLasSparad(), mil = bcLastMil;
+  if (!nu || !(mil > 0)) return Promise.resolve(null);
+  var bilar = [];
+  [sparad && sparad.bil, nu, bcBil2].concat(bcFlerBilar).forEach(function(b) {
+    if (b && !bilar.some(function(x) { return bcSammaBil(x, b); })) bilar.push(b);
+  });
+  return bcHamtaPriser().then(function(priser) {
+    var lista = bilar.map(function(b) { return { bil: b, rader: bcBilKostnader(b, mil, priser, nu) }; });
+    var bas = lista[0], basKostnad = bas.rader[0].cost;
+    return { mil: mil, lista: lista, basKostnad: basKostnad, sparad: sparad,
+      text: lista.slice(1).map(function(l) { return bcSpartext(bas.bil, basKostnad, l.bil, l.rader); }) };
+  });
+}
+
+function bcEnhet(bransle) { return bransle === 'electric' ? ['kWh/mil', 'kr/kWh'] : ['l/10km', 'kr/l']; }
+
+function bcInjectTvaStyles() {
+  if (document.getElementById('bc-tva-css')) return;
+  var s = document.createElement('style');
+  s.id = 'bc-tva-css';
+  s.textContent =
+    '.bc-steg{box-sizing:border-box;margin:0 0 14px;background:#fff;border-radius:14px;color:#475569;font-size:.86rem}' +
+    '.bc-steg summary{display:flex;align-items:center;gap:10px;min-height:46px;box-sizing:border-box;padding:10px 18px;cursor:pointer;list-style:none;font-weight:700;color:#1e293b;border-radius:14px}' +
+    '.bc-steg summary::-webkit-details-marker{display:none}' +
+    '.bc-steg summary:focus-visible{outline:2px solid #a5b4fc;outline-offset:2px}' +
+    '.bc-steg-tal{margin-left:auto;font-variant-numeric:tabular-nums}' +
+    '.bc-steg summary::after{content:"";width:7px;height:7px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}' +
+    '.bc-steg[open] summary::after{transform:rotate(225deg);margin-top:4px}' +
+    '.bc-steg .bc-trace{margin:0;padding:0 18px 14px;background:none;border:0;box-shadow:none}.bc-steg .bc-trace h4{display:none}' +
+    '.bc-steg .bc-tline{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin:0;padding:4px 0;color:#475569}.bc-steg .bc-tarrow{display:none}' +
+    '.bc-steg .bc-tval{white-space:nowrap;color:#1e293b}' +
+    '.bc-scen .bc-steg,.bc-scen .bc-tva{grid-column:1/-1}' +
+    '.bc-tva-text{margin:0 0 8px;font-size:.95rem;line-height:1.5;font-weight:600;color:#1e293b}.bc-tva-text:empty{display:none}' +
+    '.bc-tva-falt{margin-top:12px}.bc-tva-falt label{display:block;margin:0 0 6px;font-size:.82rem;font-weight:600;color:#374151}' +
+    '.bc-tva-falt input{box-sizing:border-box;width:100%;min-height:46px;padding:10px 14px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;font:inherit;font-size:16px}' +
+    '.bc-tva-falt input:focus{outline:2px solid #6366f1;outline-offset:1px}' +
+    '.bc-forslag{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.bc-forslag:empty{display:none}' +
+    '.bc-forslag button,.bc-tva-knappar button,.bc-sparad button{min-height:40px;padding:8px 14px;border:1.5px solid #c7d2fe;border-radius:999px;background:#fff;color:#4338ca;font:inherit;font-size:.82rem;font-weight:600;line-height:1.2;text-align:left;cursor:pointer}' +
+    '.bc-forslag button:hover,.bc-tva-knappar button:hover,.bc-sparad button:hover{background:#eef2ff;border-color:#6366f1}' +
+    '.bc-forslag button:focus-visible,.bc-tva-knappar button:focus-visible,.bc-sparad button:focus-visible{outline:2px solid #6366f1;outline-offset:2px}' +
+    '.bc-forslag small{color:#64748b;font-weight:500}' +
+    '.bc-tva-knappar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px;font-size:.82rem;color:#475569}' +
+    '.bc-sparad{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 12px 14px;padding:10px 14px;border-radius:12px;background:#fff;color:#1e293b;font-size:.86rem}' +
+    '.bc-sparad span{flex:1 1 220px}' +
+    // Chatten
+    '.bc-chatt-knapp{position:fixed;right:18px;bottom:18px;z-index:99990;display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:12px 20px;border:0;border-radius:999px;background:#4338ca;color:#fff;font-size:15px;font-weight:600;line-height:1.2;box-shadow:0 8px 24px rgba(30,16,80,.4);cursor:pointer}' +
+    '.bc-chatt-knapp:hover{background:#3730a3}.bc-chatt-knapp:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}' +
+    '.bc-chatt,.bc-chatt-knapp{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}' +
+    '.bc-chatt[hidden],.bc-chatt-knapp[hidden]{display:none}' +
+    '.bc-chatt{position:fixed;right:18px;bottom:18px;z-index:99991;display:flex;flex-direction:column;box-sizing:border-box;width:390px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);border-radius:18px;overflow:hidden;background:#fff;color:#1e293b;font-size:15px;line-height:1.5;box-shadow:0 18px 60px rgba(15,10,50,.45)}' +
+    '.bc-chatt-topp{display:flex;align-items:center;justify-content:space-between;padding:12px 8px 12px 18px;background:#312e81;color:#fff;font-weight:700}' +
+    '.bc-chatt-topp button{width:44px;height:44px;border:0;border-radius:50%;background:none;color:#fff;font-size:24px;line-height:1;cursor:pointer}.bc-chatt-topp button:hover{background:rgba(255,255,255,.15)}' +
+    '.bc-chatt-topp button:focus-visible{outline:2px solid #fff;outline-offset:-4px}' +
+    '.bc-chatt-logg{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px;background:#f5f6fb}' +
+    '.bc-chatt-rad{width:fit-content;max-width:88%;margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#fff;color:#1e293b;overflow-wrap:anywhere}' +
+    '.bc-chatt-rad.jag{margin-left:auto;background:#4338ca;color:#fff}' +
+    '.bc-chatt-rad small{display:block;margin-top:6px;color:#64748b;font-size:12px}' +
+    '.bc-chatt-logg .bc-forslag{margin:0 0 12px}' +
+    '.bc-chatt form{display:flex;gap:8px;margin:0;padding:10px;border-top:1px solid #e2e8f0;background:#fff}' +
+    '.bc-chatt form input{flex:1;min-width:0;min-height:46px;box-sizing:border-box;padding:10px 14px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#1e293b;font:inherit;font-size:16px}' +
+    '.bc-chatt form input:focus{outline:2px solid #6366f1;outline-offset:1px}' +
+    '.bc-chatt form button{min-height:46px;padding:0 16px;border:0;border-radius:12px;background:#4338ca;color:#fff;font:inherit;font-weight:600;cursor:pointer}' +
+    '@media(max-width:480px){.bc-chatt{right:12px;bottom:12px}.bc-chatt-knapp{right:12px;bottom:12px}}';
+  document.head.appendChild(s);
+}
+
+/** Bilförslag som knappar. Förbrukningen står med, för det är den som skiljer varianterna åt. */
+function bcRitaForslag(box, bilar, valj) {
+  if (!box) return;
+  box.innerHTML = '';
+  bilar.forEach(function(bil) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = bcEsc(bil.namn) + (bil.bransle === 'diesel' ? ' diesel' : '') +
+      ' <small>' + bcFmt(bil.cons, 2) + ' ' + bcEnhet(bil.bransle)[0] + '</small>';
+    b.addEventListener('click', function() { valj(bil); });
+    box.appendChild(b);
+  });
+}
+
+function bcValjBil2(bil, fler) {
+  bcBil2 = bil;
+  bcFlerBilar = fler || [];
+  var falt = document.getElementById('bc-tvaInput');
+  if (falt) falt.value = bil ? bil.namn : '';
+  bcRitaForslag(document.getElementById('bc-tvaForslag'), [], null);
+  if (bcLastMil > 0) { bcRenderComparison(bcLastMil, bcLastCost); bcRenderTva(); }
+}
+
+/** Träffarna i den egna listan, annars vektorsökningen i CarAdvice ("liten elbil med lång räckvidd"). */
+function bcForeslaBilar(q) {
+  var egna = bcSokBilar(q, 6);
+  if (egna.length || q.length < 4) return Promise.resolve(egna);
+  return fetch(BC_VEKTOR_API + '?kalla=bil&k=8&min=0.45&q=' + encodeURIComponent(q))
+    .then(function(r) { return r.ok ? r.json() : { traffar: [] }; })
+    .then(function(d) {
+      var sett = {};
+      return (d.traffar || []).map(function(t) { return bcHittaBil(t.bil, t.drivmedel); })
+        .filter(function(b) { var k = b && b.brand + '|' + b.model; return b && !sett[k] && (sett[k] = true); })
+        .slice(0, 6).map(function(b) { return bcSomBil(b.brand, b.model); });
+    })
+    .catch(function() { return []; });
+}
+
+function bcRitaSparStatus() {
+  var knapp = document.getElementById('bc-tvaSpara'), status = document.getElementById('bc-tvaStatus');
+  if (!knapp || !status) return;
+  var o = bcLasSparad();
+  knapp.textContent = o ? (bcSammaBil(o.bil, bcNuvarandeBil()) ? 'Spara om i 10 min' : 'Spara den här i stället') : 'Spara beräkningen i 10 min';
+  status.textContent = o
+    ? 'Sparad: ' + o.bil.namn + ', ' + bcMinuterKvar(o) + ' min kvar. Byt bil ovan och räkna igen, så jämförs de här.' : '';
+}
+
+function bcRenderTva() {
+  var ankare = document.getElementById('bc-compare');
+  if (!ankare || !(bcLastMil > 0)) return;
+  bcInjectTvaStyles();
+  var box = document.getElementById('bc-tva');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'bc-tva';
+    box.className = 'bc-compare bc-tva';
+    box.innerHTML = '<h4>Jämför två bilar på samma resa</h4>' +
+      '<p class="bc-tva-text" id="bc-tvaText" aria-live="polite"></p><div id="bc-tvaRader"></div>' +
+      '<div class="bc-tva-falt"><label for="bc-tvaInput">Bil nummer 2</label>' +
+      '<input id="bc-tvaInput" type="text" autocomplete="off" maxlength="80" placeholder="t.ex. Tesla Model 3">' +
+      '<div class="bc-forslag" id="bc-tvaForslag"></div></div>' +
+      '<div class="bc-tva-knappar"><button type="button" id="bc-tvaSpara"></button><span id="bc-tvaStatus" aria-live="polite"></span></div>';
+    ankare.insertAdjacentElement('beforebegin', box);
+    var falt = document.getElementById('bc-tvaInput'), lista = document.getElementById('bc-tvaForslag');
+    if (bcBil2) falt.value = bcBil2.namn;
+    falt.addEventListener('input', function() {
+      clearTimeout(bcTvaTimer);
+      var q = falt.value.trim();
+      if (!q) { bcValjBil2(null); return; }
+      if (q.length < 2) { bcRitaForslag(lista, [], null); return; }
+      bcTvaTimer = setTimeout(function() {
+        bcForeslaBilar(q).then(function(b) {
+          if (falt.value.trim() !== q) return;
+          bcRitaForslag(lista, b, function(bil) { bcValjBil2(bil); });
+          if (!b.length) lista.textContent = 'Hittar ingen sådan bil. Prova märke och modell.';
+        });
+      }, 200);
+    });
+    falt.addEventListener('keydown', function(e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      var b = bcSokBilar(falt.value.trim(), 1)[0];
+      if (b) bcValjBil2(b);
+    });
+    document.getElementById('bc-tvaSpara').addEventListener('click', bcSparaBerakning);
+  }
+  bcRitaSparStatus();
+  var token = ++bcTvaToken;
+  bcJamforBilar().then(function(j) {
+    if (token !== bcTvaToken || !j) return;
+    var text = document.getElementById('bc-tvaText'), rader = document.getElementById('bc-tvaRader');
+    if (j.lista.length < 2) { text.textContent = ''; rader.innerHTML = ''; return; }
+    text.textContent = j.lista.length === 2 ? j.text[0] : '';   // med fler bilar säger raderna det bättre
+    var elbil = false;
+    rader.innerHTML = j.lista.map(function(l, i) {
+      return l.rader.map(function(r, k) {
+        var e = bcEnhet(l.bil.bransle), d = Math.round(r.cost) - Math.round(j.basKostnad);
+        if (l.bil.bransle === 'electric') elbil = true;
+        var marke = i === 0 && k === 0 ? '<span class="bc-cmp-diff same">jämförs mot</span>'
+          : d < 0 ? '<span class="bc-cmp-diff cheaper">' + bcFmt(-d, 0) + ' kr billigare</span>'
+          : d > 0 ? '<span class="bc-cmp-diff pricier">' + bcFmt(d, 0) + ' kr dyrare</span>'
+          : '<span class="bc-cmp-diff same">lika mycket</span>';
+        return '<div class="bc-cmp-row"><span class="bc-cmp-name">' + bcEsc(l.bil.namn) + (r.hur ? ', ' + r.hur : '') +
+          '<small>' + bcFmt(l.bil.cons, 2) + ' ' + e[0] + ' × ' + bcFmt(r.kr, 2) + ' ' + e[1] + '</small></span>' +
+          '<span class="bc-cmp-cost">' + bcFmt(r.cost, 0) + ' kr</span>' + marke + '</div>';
+      }).join('');
+    }).join('') + '<p class="bc-cmp-note">' + bcFmt(j.mil, 1) + ' mil med varje bils egen förbrukning.' +
+      (elbil ? ' Elbilens siffra är tillverkarens WLTP-värde med laddförluster. Vinter och motorväg drar mer.' : '') + '</p>';
+  });
+}
+
+/** Raden ovanför formuläret: den sparade resan går att öppna även efter en omladdning. */
+function bcRitaSparadRad() {
+  var rad = document.getElementById('bc-sparadRad'), o = bcLasSparad();
+  if (!o) { if (rad) rad.style.display = 'none'; return; }
+  if (!rad) {
+    var form = document.querySelector('.bc-form');
+    if (!form || !form.parentNode) return;
+    bcInjectTvaStyles();
+    rad = document.createElement('div');
+    rad.id = 'bc-sparadRad';
+    rad.className = 'bc-sparad';
+    rad.innerHTML = '<span id="bc-sparadText"></span><button type="button" id="bc-sparadVisa">Visa</button>' +
+      '<button type="button" id="bc-sparadBort">Ta bort</button>';
+    form.parentNode.insertBefore(rad, form);
+    document.getElementById('bc-sparadVisa').addEventListener('click', bcOppnaSparad);
+    document.getElementById('bc-sparadBort').addEventListener('click', bcGlomSparad);
+  }
+  rad.style.display = '';
+  document.getElementById('bc-sparadText').textContent = 'Sparad: ' + o.bil.namn +
+    (o.dest ? ' till ' + o.dest.split(',')[0] : '') + ', ' + bcFmt(o.kostnad, 0) + ' kr. ' + bcMinuterKvar(o) + ' min kvar.';
+}
+
+// ── Chatten ──────────────────────────────────────────────────────
+// Allt som är en uträkning görs HÄR, med samma funktioner som rutorna ovan: bilar, sparande,
+// jämförelse, priser och milersättning. Språkmodellen i CarAdvice får bara de öppna frågorna,
+// tillsammans med den färdiga beräkningen, så att den aldrig behöver räkna själv.
+var BC_CHATT_API = 'https://caradvice.onrender.com/api/chat';
+var bcChattLogg = [];        // [{ role, content }] till språkmodellen
+
+function bcChattKontext() {
+  var nu = bcNuvarandeBil();
+  if (!nu || !(bcLastMil > 0)) return Promise.resolve('Besökaren är på bränslekostnadskalkylatorn och har inte räknat på någon resa än.');
+  return bcJamforBilar().then(function(j) {
+    return 'Färdig beräkning från bränslekostnadskalkylatorn. Använd talen som de står och räkna inte om dem. Svara kort, utan tabell.\n' +
+      'Resa: ' + bcFmt(bcLastMil, 1) + ' mil.\n' + j.lista.map(function(l) {
+        var e = bcEnhet(l.bil.bransle);
+        return l.rader.map(function(r) {
+          return l.bil.namn + (r.hur ? ' (' + r.hur + ')' : '') + ': ' + bcFmt(l.bil.cons, 2) + ' ' + e[0] + ', ' +
+            bcFmt(r.kr, 2) + ' ' + e[1] + ', ' + bcFmt(r.cost, 0) + ' kr';
+        }).join('\n');
+      }).join('\n') + '\n' + j.text.join(' ');
+  });
+}
+
+function bcFragaAi(text) {
+  bcChattLogg.push({ role: 'user', content: text });
+  return bcChattKontext().then(function(kontext) {
+    var h = { 'Content-Type': 'application/json' }, token = null;
+    try { token = localStorage.getItem('ca_token'); } catch (e) {}
+    if (token) h.Authorization = 'Bearer ' + token;
+    return fetch(BC_CHATT_API, { method: 'POST', headers: h,
+      body: JSON.stringify({ messages: bcChattLogg.slice(-6), context: kontext }) });
+  }).then(function(r) {
+    return r.json().then(function(d) {
+      if (r.ok && d.reply) {
+        bcChattLogg.push({ role: 'assistant', content: d.reply });
+        return { text: d.reply, ai: true };
+      }
+      bcChattLogg.pop();
+      return { text: d.rateLimited && d.error ? d.error : 'Jag kan inte svara på det just nu. Försök igen om en stund.' };
+    });
+  }).catch(function() {
+    bcChattLogg.pop();
+    return { text: 'Jag når inte AI-tjänsten just nu. Att jämföra och spara bilar fungerar ändå.' };
+  });
+}
+
+/** Sätter bil 1 i formuläret. Finns en resa framme räknas den om med den nya bilen. */
+function bcChattBil1(bil) {
+  bcValjBil(bil);
+  if (!(bcLastMil > 0)) return Promise.resolve();
+  return bcHamtaPriser().then(function(p) {
+    var el = document.getElementById('bc-price');
+    ++bcPrisNr;
+    if (el) el.value = (bil.bransle === 'electric' ? p.hem : p[bil.bransle]).toFixed(2);
+    bcRefreshCalc();
+  });
+}
+
+function bcChattJamforelse() {
+  return bcJamforBilar().then(function(j) {
+    if (!j) {
+      var nu = document.getElementById('bc-model');
+      return { text: (bcBil2 ? 'Bil nummer 2 är ' + bcBil2.namn + '. ' : '') + (nu && nu.value
+        ? 'Fyll i start och mål i kalkylatorn och tryck på Räkna ut kostnaden, så visas jämförelsen.'
+        : 'Vilken bil kör du i dag? Skriv märke och modell.') };
+    }
+    if (j.lista.length < 2) return { text: 'Vilken bil vill du jämföra ' + j.lista[0].bil.namn + ' med? Skriv märke och modell.' };
+    var bas = j.lista[0];
+    return { text: 'Resan på ' + bcFmt(j.mil, 1) + ' mil kostar ' + bcFmt(j.basKostnad, 0) + ' kr med ' + bas.bil.namn + '. ' + j.text.join(' ') };
+  });
+}
+
+/** Tar bilarna i tur och ordning. En bil med flera motorer blir en fråga med knappar. */
+function bcChattBilar(kvar) {
+  if (!kvar.length) return bcChattJamforelse();
+  var h = kvar[0], rest = kvar.slice(1);
+  function valj(bil) {
+    if (h.roll === 1) return bcChattBil1(bil).then(function() { return bcChattBilar(rest); });
+    bcValjBil2(bil);
+    return bcChattBilar(rest);
+  }
+  if (h.exakt) return valj(h.exakt);
+  if (h.baraMarke) return Promise.resolve({ text: 'Vilken modell av ' + h.traffar[0].brand + '? Skriv till exempel ' + h.traffar[0].namn + '.' });
+  var lista = h.traffar.slice().sort(function(a, b) { return bcJamforNamn(a.namn, b.namn); });
+  return Promise.resolve({ text: 'Vilken variant? Motorn avgör förbrukningen.' +
+    (lista.length > 8 ? ' Här är de första åtta. Skriv motorn också om din saknas.' : ''), bilar: lista.slice(0, 8), valj: valj });
+}
+
+/**
+ * "Samma resa men med en MG5 eller en Tesla Model 3": hela uträkningen direkt, utan motfråga.
+ * Två varianter räknas båda. Finns det fler tas den närmaste, och resten blir knappar.
+ */
+function bcChattSammaResa(traffar) {
+  var bilar = [], andra = [];
+  traffar.forEach(function(h) {
+    var lista = h.traffar.slice().sort(function(a, b) { return a.namn.length - b.namn.length || bcJamforNamn(a.namn, b.namn); });
+    var tar = h.exakt ? [h.exakt] : lista.slice(0, lista.length === 2 ? 2 : 1);
+    bilar = bilar.concat(tar);
+    andra = andra.concat(lista.filter(function(b) { return tar.indexOf(b) === -1; }).slice(0, 5));
+  });
+  var nu = bcNuvarandeBil(), mil = bcLastMil;
+  bcValjBil2(bilar[0], bilar.slice(1));
+  return bcHamtaPriser().then(function(priser) {
+    function steg(bil) {
+      var el = bil.bransle === 'electric', mangd = mil * bil.cons, rader = bcBilKostnader(bil, mil, priser, nu);
+      return { rader: rader, text: '**' + bil.namn + '**\n' +
+        bcFmt(mil, 1) + ' mil × ' + bcFmt(bil.cons, 2) + ' ' + bcEnhet(bil.bransle)[0] + ' = ' + bcFmt(mangd, 1) + (el ? ' kWh' : ' liter') + '\n' +
+        rader.map(function(r) {
+          return (r.hur ? r.hur.charAt(0).toUpperCase() + r.hur.slice(1) + ': ' : '') + bcFmt(mangd, 1) + ' × ' +
+            bcFmt(r.kr, 2) + ' ' + bcEnhet(bil.bransle)[1] + ' = **' + bcFmt(r.cost, 0) + ' kr**';
+        }).join('\n') };
+    }
+    var bas = steg(nu), basKostnad = bas.rader[0].cost;
+    return { text: [bas.text].concat(bilar.map(function(b) {
+      var u = steg(b);
+      return u.text + '\n' + bcSpartext(nu, basKostnad, b, u.rader);
+    })).join('\n\n'), bilar: andra, valj: function(bil) { return bcChattSammaResa([{ traffar: [bil], exakt: bil }]); } };
+  });
+}
+
+/** Svaret på ett meddelande: { text, bilar?, valj?, ai? }. */
+function bcChattSvar(text) {
+  var t = String(text).toLowerCase();
+  // Att spara beräkningen, inte att spara pengar.
+  if (/\bspara\b/.test(t) && (/^\s*spara\b(?! pengar)/.test(t) || /spara (den|det|min|resan|uträkning|beräkning)/.test(t))) {
+    var o = bcSparaBerakning();
+    return Promise.resolve({ text: o
+      ? 'Sparat i 10 minuter: ' + o.bil.namn + ', ' + bcFmt(o.mil, 1) + ' mil, ' + bcFmt(o.kostnad, 0) + ' kr. Vilken bil vill du jämföra med?'
+      : 'Det finns ingen beräkning att spara än. Räkna ut en resa först.' });
+  }
+  if (/\bsparade?\b/.test(t) && /visa|öppna|hämta|sparade (resa|beräkning|bil)/.test(t)) {
+    if (!bcOppnaSparad()) return Promise.resolve({ text: 'Ingen beräkning är sparad. En sparad beräkning ligger kvar i 10 minuter.' });
+    return bcChattJamforelse();
+  }
+  if (/skatteverket|milersättning/.test(t)) {
+    var ers = bcLastMil * BC_MILERSATTNING;
+    return Promise.resolve({ text: 'Skatteverkets skattefria milersättning för egen bil är ' + BC_MILERSATTNING + ' kr per mil, samma för elbil som för bensin och diesel.' +
+      (bcLastMil > 0 ? ' För din resa på ' + bcFmt(bcLastMil, 1) + ' mil blir det ' + bcFmt(ers, 0) + ' kr, mot ' + bcFmt(bcLastCost, 0) + ' kr i drivmedel.' : '') });
+  }
+  var bilar = bcHittaITexten(text);
+  var jamfor = /jämför|hade haft|i ?stället|\bmot\b|\bmed\b|bil (2|två|nummer)|skulle|\bbyt|\bspara/.test(t);
+  var agare = /\b(jag|vi) (har|kör|äger)\b|\bmin (nuvarande )?bil\b/.test(t);
+  // En öppen fråga om en bil ("är Kamiq pålitlig?") är ingen jämförelse.
+  var oppen = /\?/.test(t) && !jamfor && !agare && !/kosta|billig|dyr/.test(t);
+  if (bilar.length && !oppen) {
+    var nuBil = bcNuvarandeBil(), harBil = !!nuBil;
+    // Står resan redan framme är bilen i kalkylatorn bil 1, och de som nämns är alternativen.
+    // Nämns bilen man står på ("jämför min Kamiq med...") behöver den inte frågas om igen.
+    if (harBil && bcLastMil > 0) {
+      var nya = bilar.filter(function(h) { return !h.traffar.some(function(b) { return b.namn === nuBil.namn; }); });
+      var bytEgen = agare && !/hade haft|samma resa/.test(t) && nya.length === bilar.length;
+      if (!nya.length) return bcChattJamforelse();
+      if (!bytEgen && !nya.some(function(h) { return h.baraMarke; })) return bcChattSammaResa(nya.slice(0, 4));
+    }
+    var kedja = bilar.slice(0, 2);
+    if (kedja.length === 2) { kedja[0].roll = 1; kedja[1].roll = 2; }
+    else kedja[0].roll = (agare && !/hade haft/.test(t)) || (!harBil && !jamfor) ? 1 : 2;
+    return bcChattBilar(kedja);
+  }
+  if (!bilar.length && /elbil/.test(t) && /spara|sparat|hade|billig|jämför/.test(t)) {
+    if (bcBil2 && bcBil2.bransle === 'electric') return bcChattJamforelse();
+    return Promise.resolve({ text: 'Vilken elbil? Välj en här eller skriv märke och modell, så räknar jag på den bilens förbrukning.',
+      bilar: ['Tesla Model 3', 'MG5 Long Range', 'Volvo EX30'].map(function(n) { return bcSokBilar(n, 1)[0]; }).filter(Boolean),
+      valj: function(bil) { bcValjBil2(bil); return bcChattJamforelse(); } });
+  }
+  if (/jämför/.test(t)) return bcChattJamforelse();
+  if (/pris|kostar/.test(t) && /\bel\b|elpris|ladd|kwh|bensin|diesel/.test(t)) {
+    return bcHamtaPriser().then(function(p) {
+      return { text: 'Jag räknar med bensin ' + bcFmt(p.petrol, 2) + ' kr/l, diesel ' + bcFmt(p.diesel, 2) + ' kr/l, hemmaladdning ' +
+        bcFmt(p.hem, 2) + ' kr/kWh och publik laddare ' + bcFmt(p.publik, 2) + ' kr/kWh.' };
+    });
+  }
+  return bcFragaAi(String(text));
+}
+
+function bcChattRad(html, jag) {
+  var logg = document.getElementById('bc-chattLogg');
+  if (!logg) return null;
+  var d = document.createElement('div');
+  d.className = 'bc-chatt-rad' + (jag ? ' jag' : '');
+  d.innerHTML = html;
+  logg.appendChild(d);
+  logg.scrollTop = logg.scrollHeight;
+  return d;
+}
+
+function bcChattVisa(svar) {
+  // Texten escapas först; bara **fetstil**, punktlistor och radbrytning blir HTML.
+  var html = bcEsc(svar.text).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/^\s*[-*] /gm, '• ').replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
+  var rad = bcChattRad(html + (svar.ai ? '<small>AI-svar. Kontrollera viktiga uppgifter.</small>' : ''));
+  var logg = document.getElementById('bc-chattLogg');
+  // Ett långt svar ska läsas uppifrån, inte från slutet.
+  function tillSvaret() { if (rad) logg.scrollTop = rad.offsetTop - logg.offsetTop - 14; }
+  tillSvaret();
+  if (!svar.bilar || !svar.bilar.length) return;
+  var box = document.createElement('div');
+  box.className = 'bc-forslag';
+  bcRitaForslag(box, svar.bilar, function(bil) {
+    box.remove();
+    bcChattRad(bcEsc(bil.namn), true);
+    svar.valj(bil).then(bcChattVisa);
+  });
+  logg.appendChild(box);
+  tillSvaret();
+}
+
+var bcChattUpptagen = false;
+function bcChattSkicka(text) {
+  text = String(text || '').trim();
+  if (!text || bcChattUpptagen) return;
+  bcChattUpptagen = true;
+  bcChattRad(bcEsc(text), true);
+  var vantar = bcChattRad('Skriver…');
+  bcChattSvar(text).catch(function() { return { text: 'Något gick fel. Försök igen.' }; }).then(function(svar) {
+    bcChattUpptagen = false;
+    if (vantar) vantar.remove();
+    bcChattVisa(svar);
+  });
+}
+
+function bcInitChatt() {
+  if (document.getElementById('bc-chattKnapp') || !document.querySelector('.bc-wrap')) return;
+  bcInjectTvaStyles();
+  var knapp = document.createElement('button');
+  knapp.type = 'button';
+  knapp.id = 'bc-chattKnapp';
+  knapp.className = 'bc-chatt-knapp';
+  knapp.textContent = 'Jämför bilar i chatten';
+  var ruta = document.createElement('div');
+  ruta.id = 'bc-chatt';
+  ruta.className = 'bc-chatt';
+  ruta.hidden = true;
+  ruta.setAttribute('role', 'dialog');
+  ruta.setAttribute('aria-label', 'Chatt om resekostnad');
+  ruta.innerHTML = '<div class="bc-chatt-topp"><span>Resekostnad</span><button type="button" id="bc-chattStang" aria-label="Stäng chatten">×</button></div>' +
+    '<div class="bc-chatt-logg" id="bc-chattLogg" role="log" aria-live="polite"></div>' +
+    '<form id="bc-chattForm"><input id="bc-chattText" type="text" maxlength="500" autocomplete="off" aria-label="Meddelande" placeholder="Jag har en Kamiq, jämför med…">' +
+    '<button type="submit">Skicka</button></form>';
+  document.body.appendChild(knapp);
+  document.body.appendChild(ruta);
+  var falt = document.getElementById('bc-chattText');
+  function stang() { ruta.hidden = true; knapp.hidden = false; knapp.focus(); }
+  knapp.addEventListener('click', function() {
+    ruta.hidden = false; knapp.hidden = true; falt.focus();
+    if (!document.getElementById('bc-chattLogg').firstChild)
+      bcChattRad('Skriv vilken bil du har och vilken du vill jämföra med, till exempel <strong>Jag har en Skoda Kamiq, jämför med Tesla Model 3</strong>. ' +
+        'Skriv <strong>spara</strong> för att spara beräkningen i 10 minuter.');
+  });
+  document.getElementById('bc-chattStang').addEventListener('click', stang);
+  ruta.addEventListener('keydown', function(e) { if (e.key === 'Escape') stang(); });
+  document.getElementById('bc-chattForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    if (bcChattUpptagen) return;
+    bcChattSkicka(falt.value);
+    falt.value = '';
   });
 }
 
@@ -3732,6 +4475,9 @@ function bcWireEvents() {
   bcInjectDemoUI();
   bcInitStartAutocomplete();
   bcInjectVektorSok();
+  bcInitChatt();
+  bcRitaSparadRad();
+  if (bcLasSparad()) bcVantaUtSparad();
   // Delad länk? Fyll i fälten och räkna — annars auto-hämta bensinpris
   if (!bcApplySharedLink()) {
     setTimeout(bcAutoFetchFuelPrice, 600);
