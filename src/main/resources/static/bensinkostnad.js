@@ -685,8 +685,9 @@ function bcSetFuelMode(mode) {
     if (priceInput)  priceInput.placeholder  = 't.ex. 2.50';
     if (priceBtn)    priceBtn.style.display  = '';
     if (priceBtnLbl) priceBtnLbl.textContent = 'Hämta elpris';
-    // Hämta spotpris om fältet är tomt
-    if (priceInput && !priceInput.value) setTimeout(bcFetchElPrice, 0);
+    // Fyll i det valda laddpriset om fältet är tomt
+    // Hinner man byta tillbaka till bensin ska elpriset inte hämtas i fel läge.
+    if (priceInput && !priceInput.value) setTimeout(function() { if (bcIsElectric) bcAutoFetchFuelPrice(); }, 0);
   } else if (bcIsDiesel) {
     if (consUnit)    consUnit.textContent    = 'l/10km';
     if (consHint)    consHint.innerHTML      = 'Dieselförbrukning per 10 km. Kompakt ca 0,5 &bull; mellanklass ca 0,55–0,65 &bull; SUV ca 0,65–0,80';
@@ -1635,6 +1636,9 @@ function bcSetSourceBadge(kind) {
   } else if (kind === 'fast') {
     badge.className = 'bc-src-badge fallback';
     badge.innerHTML = '<span class="bc-src-dot"></span>SNITTPRIS · snabbladdare';
+  } else if (kind === 'publik') {
+    badge.className = 'bc-src-badge fallback';
+    badge.innerHTML = '<span class="bc-src-dot"></span>PUBLIK LADDARE';
   } else if (kind === 'natverk') {
     badge.className = 'bc-src-badge live';
     badge.innerHTML = '<span class="bc-src-dot"></span>NÄTVERKETS EGET PRIS';
@@ -1719,7 +1723,7 @@ function bcFetchFuelPrice(city, lat, lon) {
 function bcAutoFetchFuelPrice(city, lat, lon) {
   if (bcIsElectric) {
     // Valet mellan hemma och snabbladdare gäller även när positionen eller knappen hämtar om.
-    if (bcLaddval === 'fast') bcFetchFastPrice(); else bcFetchElPrice();
+    if (bcLaddval === 'fast') bcFetchFastPrice(); else if (bcLaddval === 'home') bcFetchElPrice(); else bcValjPublik();
     return;
   }
   bcFetchFuelPrice(city || bcCurrentCity || null, lat || bcCurrentLat || null, lon || bcCurrentLon || null);
@@ -1878,6 +1882,7 @@ function bcRenderChargeChips(activeKind) {
     box.id = 'bc-chargeChips';
     box.className = 'bc-charge-chips';
     box.innerHTML =
+      '<button type="button" class="bc-charge-chip" id="bc-chipPublik">🔌 Publik laddare ' + BC_LADDPRIS.ac11.kr.toFixed(2).replace('.', ',') + ' kr/kWh</button>' +
       '<button type="button" class="bc-charge-chip" id="bc-chipHome">🏠 Ladda hemma</button>' +
       '<button type="button" class="bc-charge-chip" id="bc-chipFast">⚡ Snabbladdare ' +
         BC_EL_FAST_AVG.toFixed(2).replace('.', ',') + ' kr/kWh</button>' +
@@ -1885,12 +1890,15 @@ function bcRenderChargeChips(activeKind) {
     // Läggs efter källbadgen om den hunnit skapas, annars efter hinten
     var anchor = document.getElementById('bc-srcBadge') || hint;
     anchor.parentNode.insertBefore(box, anchor.nextSibling);
+    document.getElementById('bc-chipPublik').addEventListener('click', function() { bcSelectChargeMode('publik'); });
     document.getElementById('bc-chipHome').addEventListener('click', function() { bcSelectChargeMode('home'); });
     document.getElementById('bc-chipFast').addEventListener('click', function() { bcSelectChargeMode('fast'); });
   }
   box.style.display = bcIsElectric ? 'flex' : 'none';
   var home = document.getElementById('bc-chipHome');
   var fast = document.getElementById('bc-chipFast');
+  var publik = document.getElementById('bc-chipPublik');
+  if (publik) publik.classList.toggle('active', activeKind === 'publik');
   if (home) home.classList.toggle('active', activeKind === 'home');
   if (fast) fast.classList.toggle('active', activeKind === 'fast');
   var natverk = document.getElementById('bc-natverkRad');
@@ -1901,11 +1909,33 @@ function bcRenderChargeChips(activeKind) {
 // Vilket laddpris som gäller, och ett löpnummer för hämtningarna (2026-12-20). Svaren kan komma i
 // fel ordning: elbilsappens server sover på gratisnivån och kan behöva en minut, och under
 // tiden hann ett hemmapris skriva över snabbladdarpriset. Bara den senaste hämtningen får skriva.
-var bcLaddval = 'home', bcPrisNr = 0;
+// Publik laddare är förvald (2026-12-22): alla kan inte ladda hemma.
+var bcLaddval = 'publik', bcPrisNr = 0;
+
+function bcValjPublik() {
+  if (!bcIsElectric || bcSharedApplying) return;
+  bcLaddval = 'publik';
+  ++bcPrisNr;                                          // ett sent svar för de andra valen kastas
+  var btn = document.getElementById('bc-priceBtn'), lbl = document.getElementById('bc-priceBtnLabel');
+  if (btn) { btn.disabled = false; btn.classList.remove('fetching'); }
+  if (lbl) lbl.textContent = 'Hämta elpris';
+  var kr = BC_LADDPRIS.ac11.kr.toFixed(2), priceEl = document.getElementById('bc-price');
+  if (priceEl) { priceEl.value = kr; bcFlashPrice(priceEl); }
+  var hint = document.getElementById('bc-priceHint');
+  if (hint) {
+    hint.textContent = 'Vanlig publik laddare, ' + kr.replace('.', ',') + ' kr/kWh, t.ex. ' + BC_LADDPRIS.ac11.exempel + '.\nKan du ladda hemma? Välj det nedan.';
+    hint.className = 'bc-hint';
+  }
+  bcSetSourceBadge('publik');
+  bcRenderChargeChips('publik');
+  bcRefreshCalc();
+}
 
 function bcSelectChargeMode(kind) {
   if (!bcIsElectric) return;
-  if (kind === 'fast') {
+  if (kind === 'publik') {
+    bcValjPublik();
+  } else if (kind === 'fast') {
     bcFetchFastPrice(); // närmaste station / riksgenomsnitt, konstant som reserv
   } else {
     bcFetchElPrice(); // hämtar spotpriset och markerar hemma-chippen
@@ -3706,7 +3736,7 @@ function bcRenderComparison(mil, kostnad) {
   Promise.all([bcGetFuelPricesAsync(), bcGetElHomePriceAsync()]).then(function(res) {
     if (token !== bcCmpToken) return; // en nyare beräkning äger rutan nu
     var fuel = res[0], elPris = res[1];
-    var current = bcIsElectric ? 'electric' : bcIsDiesel ? 'diesel' : 'petrol';
+    var current = bcIsElectric ? (bcLaddval === 'publik' ? 'ac11' : 'electric') : bcIsDiesel ? 'diesel' : 'petrol';
     var bensin = bcCmpBil('petrol'), diesel = bcCmpBil('diesel'), elbil = bcCmpBil('electric');
     function namn(ref, reserv, hur) { return ref.namn ? bcEsc(ref.namn) + (hur ? ' (' + hur + ')' : '') : reserv; }
     // Bilens egen förbrukning räknas; snittet för drivmedlet står i parentes som jämförelse.
@@ -3723,16 +3753,16 @@ function bcRenderComparison(mil, kostnad) {
         sub: forbr(diesel, 'l/10km') + bcFmt(fuel.diesel, 2) + ' kr/l',
         cost: mil * diesel.cons * fuel.diesel,
         co2: mil * diesel.cons * BC_CO2.diesel },
-      { key: 'electric', ico: '⚡', name: namn(elbil, 'Elbil (hemmaladdning)', 'hemmaladdning'),
-        sub: forbr(elbil, 'kWh/mil') + bcFmt(elPris, 2) + ' kr/kWh',
-        cost: mil * elbil.cons * elPris,
-        co2: mil * elbil.cons * BC_CO2.electric },
       // De publika laddpriserna står kvar även för en elbilsförare: skillnaden mellan att
       // ladda hemma och vid en stolpe är hela poängen med raderna, så de filtreras inte
-      // bort av 'current' (som bara tar hemmaladdningsraden).
+      // bort av 'current' (som bara tar det laddval man redan räknat på).
       { key: 'ac11', ico: '🔌', name: namn(elbil, BC_LADDPRIS.ac11.namn, 'publik laddare'),
         sub: forbr(elbil, 'kWh/mil') + bcFmt(BC_LADDPRIS.ac11.kr, 2) + ' kr/kWh, t.ex. ' + BC_LADDPRIS.ac11.exempel,
         cost: mil * elbil.cons * BC_LADDPRIS.ac11.kr,
+        co2: mil * elbil.cons * BC_CO2.electric },
+      { key: 'electric', ico: '⚡', name: namn(elbil, 'Elbil (hemmaladdning)', 'hemmaladdning'),
+        sub: forbr(elbil, 'kWh/mil') + bcFmt(elPris, 2) + ' kr/kWh',
+        cost: mil * elbil.cons * elPris,
         co2: mil * elbil.cons * BC_CO2.electric },
       { key: 'dc400', ico: '⚡', name: namn(elbil, BC_LADDPRIS.dc400.namn, 'snabbladdning Circle K 400 kW'),
         sub: forbr(elbil, 'kWh/mil') + bcFmt(BC_LADDPRIS.dc400.kr, 2) + ' kr/kWh',
@@ -3750,7 +3780,8 @@ function bcRenderComparison(mil, kostnad) {
     // MARKERINGEN KRAVER ATT DET FAKTISKT AR BILLIGARE AN BILEN DU KOR. Utan det villkoret
     // fick en gron 'bast'-rad en rod '+86 % dyrare'-badge bredvid sig - tva motsatta besked
     // i samma rad. Ar inget alternativ billigare finns det inget att lyfta fram.
-    var billigast = alts.reduce(function(b, a) { return (b === null || a.cost < b.cost) ? a : b; }, null);
+    // Hemmaladdning och medlemspris kräver något som inte alla har, så de lyfts inte fram.
+    var billigast = alts.filter(function(a) { return a.key !== 'electric' && a.key !== 'move'; }).reduce(function(b, a) { return (b === null || a.cost < b.cost) ? a : b; }, null);
     if (billigast && billigast.cost >= kostnad) billigast = null;
     var html = '<h4>Samma resa med annat drivmedel</h4>';
     alts.forEach(function(a) {
@@ -3966,13 +3997,15 @@ function bcHamtaPriser() {
 
 /**
  * Vad en bil kostar på resan: [{ hur, kr, cost }]. Bilen man räknat på behåller sitt eget pris.
- * En elbil får alltid en rad till för publik laddare.
+ * En elbil
+ * räknas på publik laddare först, och får en rad till för hemmaladdning.
  */
 function bcBilKostnader(bil, mil, priser, nu) {
   var egetPris = bil.pris || (nu && nu.bransle === bil.bransle ? nu.pris : 0), rader;
   if (bil.bransle === 'electric') {
-    rader = [egetPris ? { hur: 'ditt laddpris', kr: egetPris } : { hur: 'hemmaladdning', kr: priser.hem }];
-    if (Math.abs(rader[0].kr - priser.publik) > 0.005) rader.push({ hur: 'publik laddare', kr: priser.publik });
+    var publik = { hur: 'publik laddare', kr: priser.publik };
+    rader = !egetPris || Math.abs(egetPris - priser.publik) < 0.005 ? [publik, { hur: 'hemmaladdning', kr: priser.hem }]
+      : [{ hur: 'ditt laddpris', kr: egetPris }, publik];
   } else {
     rader = [{ hur: '', kr: egetPris || priser[bil.bransle] }];
   }
@@ -3980,7 +4013,7 @@ function bcBilKostnader(bil, mil, priser, nu) {
   return rader;
 }
 
-/** "Med Tesla Model 3 hade du sparat 215 kr med hemmaladdning (2,55 kr/kWh)..." */
+/** "Med Tesla Model 3 hade du sparat 215 kr med publik laddare (5,00 kr/kWh)..." */
 function bcSpartext(bas, basKostnad, bil, rader) {
   function utfall(r) {
     var d = Math.round(basKostnad) - Math.round(r.cost);
@@ -3989,7 +4022,7 @@ function bcSpartext(bas, basKostnad, bil, rader) {
   }
   function hur(r) { return r.hur ? ' med ' + r.hur + ' (' + bcFmt(r.kr, 2) + ' kr/kWh)' : ''; }
   var t = 'Med ' + bil.namn + ' ' + utfall(rader[0]) + hur(rader[0]) + ' jämfört med ' + bas.namn + '.';
-  if (rader[1]) t += ' Vid publik laddare (' + bcFmt(rader[1].kr, 2) + ' kr/kWh) ' + utfall(rader[1]) + '.';
+  if (rader[1]) t += ' M' + hur(rader[1]).slice(2) + ' ' + utfall(rader[1]) + '.';
   return t;
 }
 
@@ -4295,7 +4328,7 @@ function bcChattBil1(bil) {
   return bcHamtaPriser().then(function(p) {
     var el = document.getElementById('bc-price');
     ++bcPrisNr;
-    if (el) el.value = (bil.bransle === 'electric' ? p.hem : p[bil.bransle]).toFixed(2);
+    if (el) el.value = (bil.bransle === 'electric' ? p.publik : p[bil.bransle]).toFixed(2);
     bcRefreshCalc();
   });
 }
@@ -4427,8 +4460,8 @@ function bcChattSvar(text) {
   if (/jämför/.test(t)) return bcChattJamforelse();
   if (/pris|kostar/.test(t) && /\bel\b|elpris|ladd|kwh|bensin|diesel/.test(t)) {
     return bcHamtaPriser().then(function(p) {
-      return { text: 'Jag räknar med bensin ' + bcFmt(p.petrol, 2) + ' kr/l, diesel ' + bcFmt(p.diesel, 2) + ' kr/l, hemmaladdning ' +
-        bcFmt(p.hem, 2) + ' kr/kWh och publik laddare ' + bcFmt(p.publik, 2) + ' kr/kWh.' };
+      return { text: 'Jag räknar med bensin ' + bcFmt(p.petrol, 2) + ' kr/l, diesel ' + bcFmt(p.diesel, 2) + ' kr/l, publik laddare ' +
+        bcFmt(p.publik, 2) + ' kr/kWh och hemmaladdning ' + bcFmt(p.hem, 2) + ' kr/kWh.' };
     });
   }
   return bcFragaAi(String(text));
