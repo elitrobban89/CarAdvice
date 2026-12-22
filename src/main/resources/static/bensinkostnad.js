@@ -4027,13 +4027,14 @@ function bcSpartext(bas, basKostnad, bil, rader) {
 }
 
 /** Hela jämförelsen: bilarna i ordning, den första är den de andra mäts mot. */
-function bcJamforBilar() {
-  var nu = bcNuvarandeBil(), sparad = bcLasSparad(), mil = bcLastMil;
+function bcJamforBilar(arMil) {
+  var nu = bcNuvarandeBil(), sparad = bcLasSparad(), mil = arMil || bcLastMil;
   if (!nu || !(mil > 0)) return Promise.resolve(null);
   var bilar = [];
   [sparad && sparad.bil, nu, bcBil2].concat(bcFlerBilar).forEach(function(b) {
     if (b && !bilar.some(function(x) { return bcSammaBil(x, b); })) bilar.push(b);
   });
+  if (arMil && bilar.length < 2) { var ref = bcSmygBil(nu); if (ref) bilar.push(ref); }   // årsrutan har alltid något att jämföra med
   return bcHamtaPriser().then(function(priser) {
     var lista = bilar.map(function(b) { return { bil: b, rader: bcBilKostnader(b, mil, priser, nu) }; });
     var bas = lista[0], basKostnad = bas.rader[0].cost;
@@ -4060,6 +4061,18 @@ function bcInjectTvaStyles() {
     '.bc-steg .bc-tline{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin:0;padding:4px 0;color:#475569}.bc-steg .bc-tarrow{display:none}' +
     '.bc-steg .bc-tval{white-space:nowrap;color:#1e293b}' +
     '.bc-scen .bc-steg,.bc-scen .bc-tva{grid-column:1/-1}' +
+    '.bc-ar-val{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}.bc-ar-val label{font-weight:600;color:#374151}' +
+    '.bc-ar-tal{display:inline-flex;align-items:center;gap:8px}.bc-ar-tal em{font-style:normal;color:#475569}' +
+    '.bc-ar-tal input{box-sizing:border-box;width:96px;min-height:46px;padding:8px 12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;font:inherit;font-size:20px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}' +
+    '.bc-ar-tal input:focus{outline:2px solid #f59e0b;outline-offset:1px}' +
+    '.bc-ar-drag{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;height:44px;margin:4px 0;padding:0;border:0;background:none;cursor:pointer}' +
+    '.bc-ar-drag::-webkit-slider-runnable-track{height:10px;border-radius:99px;background:linear-gradient(90deg,#f59e0b,#fde047 var(--p,25%),#e2e8f0 var(--p,25%))}' +
+    '.bc-ar-drag::-moz-range-track{height:10px;border-radius:99px;background:linear-gradient(90deg,#f59e0b,#fde047 var(--p,25%),#e2e8f0 var(--p,25%))}' +
+    '.bc-ar-drag::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border:3px solid #fff;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 1px #b45309,0 0 16px rgba(250,204,21,.9)}' +
+    '.bc-ar-drag::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border:3px solid #fff;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 1px #b45309,0 0 16px rgba(250,204,21,.9)}' +
+    '.bc-ar-drag:focus-visible{outline:2px solid #f59e0b;outline-offset:2px;border-radius:12px}' +
+    '.bc-ar-svar{margin:2px 0 8px;font-size:1rem;line-height:1.5;color:#1e293b}.bc-ar-svar strong{padding:2px 8px;border-radius:8px;background:#fde047;color:#231500;white-space:nowrap;box-shadow:0 0 16px rgba(250,204,21,.6)}.bc-ar-svar:empty{display:none}' +
+    '.bc-stilla .bc-stapel i{animation:none}' +
     '.bc-tva-text{margin:0 0 8px;font-size:.95rem;line-height:1.5;font-weight:600;color:#1e293b}.bc-tva-text:empty{display:none}' +
     '.bc-tva-falt{margin-top:12px}.bc-tva-falt label{display:block;margin:0 0 6px;font-size:.82rem;font-weight:600;color:#374151}' +
     '.bc-tva-falt input{box-sizing:border-box;width:100%;min-height:46px;padding:10px 14px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;font:inherit;font-size:16px}' +
@@ -4122,6 +4135,7 @@ function bcInjectTvaStyles() {
     '.bc-chatt form button:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
     '.bc-smyg-text small{display:block;margin-top:3px;font-size:13px;color:#c4bde6}.bc-smyg-text b{display:block;margin-bottom:2px;color:#fde047;font-size:17px}' +
     '.bc-chatt-rad.tips{border-color:rgba(250,204,21,.6);background:linear-gradient(150deg,#3a2c12,#211a47 70%)}.bc-chatt-rad.tips a{display:inline-block;margin-top:6px;padding:6px 0;color:#fde047;font-weight:700;text-underline-offset:3px}' +
+    '.bc-prisknappar{display:flex;flex-wrap:wrap;gap:8px}.bc-chatt-logg .bc-prisknappar button{width:auto;min-height:44px;border-color:#facc15;font-weight:700}' +
     '.bc-gnista{position:fixed;z-index:99995;width:7px;height:7px;margin:-3px;border-radius:50%;background:#fef08a;box-shadow:0 0 10px 3px rgba(250,204,21,.85);pointer-events:none;animation:bcGnista 1s cubic-bezier(.15,.7,.3,1) forwards}' +
     '.bc-tva.bc-compare{border-color:#facc15;box-shadow:0 0 0 1px rgba(250,204,21,.4),0 0 38px rgba(250,204,21,.38)}' +
     '.bc-stapel{flex:0 0 100%;height:7px;border-radius:99px;background:#eef0f7;overflow:hidden}' +
@@ -4190,6 +4204,7 @@ function bcRitaSparStatus() {
 }
 
 function bcRenderTva() {
+  bcRenderAr();
   var ankare = document.getElementById('bc-compare');
   if (!ankare || !(bcLastMil > 0)) return;
   bcInjectTvaStyles();
@@ -4255,6 +4270,112 @@ function bcRenderTva() {
 }
 
 /** Raden ovanför formuläret: den sparade resan går att öppna även efter en omladdning. */
+// ── Kostnad per år (2026-12-22) ──────────────────────────────────
+// Körsträckan sparas i webbläsaren. 1 000 mil är bara ett startvärde.
+var BC_ARMIL_NYCKEL = 'bc-armil', bcArMil = 0, bcArToken = 0;
+
+function bcLasArMil() {
+  if (!bcArMil) {
+    try { bcArMil = parseInt(localStorage.getItem(BC_ARMIL_NYCKEL), 10) || 0; } catch (e) {}
+    if (!(bcArMil >= 1 && bcArMil <= 20000)) bcArMil = 1000;
+  }
+  return bcArMil;
+}
+
+/** @param fran fältet man ändrar i: det skrivs inte över medan man skriver */
+function bcSattArMil(mil, fran) {
+  mil = Math.round(mil);
+  if (!(mil >= 1 && mil <= 20000)) return;
+  bcArMil = mil;
+  try { localStorage.setItem(BC_ARMIL_NYCKEL, String(mil)); } catch (e) {}
+  var box = document.getElementById('bc-ar');
+  if (box) box.classList.add('bc-stilla');               // staplarna ska följa reglaget, inte växa om
+  bcRitaArFalt(fran);
+  bcRitaAr();
+}
+
+function bcRitaArFalt(fran) {
+  var tal = document.getElementById('bc-arMil'), drag = document.getElementById('bc-arDrag'), mil = bcLasArMil();
+  if (tal && tal !== fran) tal.value = String(mil);
+  if (drag) {
+    if (drag !== fran) drag.value = String(Math.min(4000, mil));
+    drag.style.setProperty('--p', Math.max(0, Math.min(100, (mil - 100) / 39)) + '%');
+    drag.setAttribute('aria-valuetext', bcFmt(mil, 0) + ' mil per år');
+  }
+}
+
+function bcRenderAr() {
+  var ankare = document.getElementById('bc-compare');
+  if (!ankare || !(bcLastMil > 0)) return;
+  bcInjectTvaStyles();
+  var box = document.getElementById('bc-ar');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'bc-ar';
+    box.className = 'bc-compare bc-tva bc-ar';
+    box.innerHTML = '<h4>Vad kostar det per år?</h4>' +
+      '<div class="bc-ar-val"><label for="bc-arMil">Så långt kör jag</label><span class="bc-ar-tal"><input id="bc-arMil" type="text" inputmode="numeric" maxlength="6" autocomplete="off"><em>mil per år</em></span></div>' +
+      '<input id="bc-arDrag" class="bc-ar-drag" type="range" min="100" max="4000" step="100" aria-label="Mil per år">' +
+      '<p class="bc-ar-svar" id="bc-arSvar" aria-live="polite"></p><div id="bc-arRader"></div>';
+    ankare.insertAdjacentElement('beforebegin', box);
+    document.getElementById('bc-arMil').addEventListener('input', function() { bcSattArMil(parseInt(this.value.replace(/\D/g, ''), 10), this); });
+    document.getElementById('bc-arMil').addEventListener('blur', function() { bcRitaArFalt(null); });
+    document.getElementById('bc-arDrag').addEventListener('input', function() { bcSattArMil(+this.value, this); });
+  }
+  box.classList.remove('bc-stilla');
+  bcRitaArFalt(null);
+  bcRitaAr();
+}
+
+function bcRitaAr() {
+  var token = ++bcArToken;
+  bcJamforBilar(bcLasArMil()).then(function(j) {
+    var svar = document.getElementById('bc-arSvar'), rader = document.getElementById('bc-arRader');
+    if (token !== bcArToken || !j || !svar || !rader) return;
+    svar.innerHTML = '';
+    if (j.lista[1]) {
+      var b = j.lista[1], d = Math.round(j.basKostnad) - Math.round(b.rader[0].cost), namn = bcEsc(b.bil.namn);
+      svar.innerHTML = d > 0 ? 'Med en ' + namn + ' skulle du spara <strong>' + bcFmt(d, 0) + ' kr om året</strong>.'
+        : d < 0 ? 'Du sparar <strong>' + bcFmt(-d, 0) + ' kr om året</strong> mot en ' + namn + '.' : 'En ' + namn + ' kostar lika mycket per år.';
+    }
+    var dyrast = Math.max.apply(null, j.lista.map(function(l) { return Math.max.apply(null, l.rader.map(function(r) { return r.cost; })); }));
+    rader.innerHTML = j.lista.map(function(l) {
+      return l.rader.map(function(r) {
+        return '<div class="bc-cmp-row"><span class="bc-cmp-name">' + bcEsc(l.bil.namn) + (r.hur ? ', ' + r.hur : '') +
+          '<small>' + bcFmt(r.cost / 12, 0) + ' kr i månaden</small></span><span class="bc-cmp-cost">' + bcFmt(r.cost, 0) + ' kr/år</span>' +
+          '<div class="bc-stapel' + (l.bil.bransle === 'electric' ? ' el' : '') + '" aria-hidden="true"><i style="--w:' + (r.cost / dyrast).toFixed(3) + '"></i></div></div>';
+      }).join('');
+    }).join('') + '<p class="bc-cmp-note">Bara drivmedel, med dagens priser. Skatt, försäkring och service tillkommer.</p>';
+  });
+}
+
+/** "jag kör bara 500 mil/år", "1 200 mil om året", "årlig körsträcka 500 mil". Annars 0. */
+function bcTolkaArMil(text) {
+  var t = String(text).toLowerCase().replace(/(\d)[\s\u00a0](?=\d{3}\b)/g, '$1');
+  var m = t.match(/(\d{2,5})\s*mil\s*(?:\/|per|om|i|varje)?\s*(?:år|året)(?![a-zåäö])/) ||
+    (/årlig|per år|om året|varje år|\/år/.test(t) && t.match(/(\d{2,5})\s*mil(?![a-zåäö])/));
+  var mil = m ? +m[1] : 0;
+  return mil <= 20000 ? mil : 0;
+}
+
+/** Årskostnaden i chatten, med dagens pris eller ett påhittat. Skriver också in sträckan i årsrutan. */
+function bcChattAr(text) {
+  var mil = bcTolkaArMil(text), nu = bcNuvarandeBil();
+  if (!mil) return null;
+  if (!nu) return Promise.resolve({ text: 'Välj din bil i kalkylatorn först, så räknar jag på ' + bcFmt(mil, 0) + ' mil om året.' });
+  bcSattArMil(mil);
+  return bcChattLiterpris(text, mil) || bcChattSammaResa(bcChattJamforMed(text, nu), { mil: mil });
+}
+
+/** Bilarna i texten utom den man redan har, annars bil nummer 2 eller exempelbilen. */
+function bcChattJamforMed(text, nu) {
+  var bilar = bcHittaITexten(text).filter(function(h) {
+    return !h.traffar.some(function(b) { return b.namn === nu.namn; });
+  });
+  var ref = bcSmygBil(nu);
+  return bilar.length ? bilar.slice(0, 3) : ref ? [{ traffar: [ref], exakt: ref }] : [];
+}
+
 function bcRitaSparadRad() {
   var rad = document.getElementById('bc-sparadRad'), o = bcLasSparad();
   if (!o) { if (rad) rad.style.display = 'none'; return; }
@@ -4367,7 +4488,41 @@ function bcChattBilar(kvar) {
  * "Samma resa men med en MG5 eller en Tesla Model 3": hela uträkningen direkt, utan motfråga.
  * Två varianter räknas båda. Finns det fler tas den närmaste, och resten blir knappar.
  */
-function bcChattSammaResa(traffar) {
+/**
+ * "Tänk om bensinen går upp till 30:-" eller "om dieseln blir 5 kr dyrare". Ger det nya priset per
+ * liter, annars null. Tal som är något annat (mil, hk, kr/kWh, årtal) räknas inte.
+ * @returns {{ kr: number, ord: string }|null} ord är texten priset stod i
+ */
+function bcTolkaLiterpris(text, idag) {
+  var t = String(text).toLowerCase();
+  if (!/bensin|diesel|soppa|drivmedel|literpris|\blitern?\b/.test(t)) return null;
+  var tal = '(\\d{1,3}(?:[.,]\\d{1,2})?)(?![\\d.,]*\\s*(?:mil|km|hk|kwh|%|år|min|liter|l\\b)|\\d)';
+  var valuta = '\\s*(?:kr\\b|kronor|spänn|:-|sek)(?!\\s*(?:/|per )\\s*(?:kwh|mil|km|mån|år))';
+  function hitta(re) { var m = t.match(new RegExp(re)); return m ? { kr: parseFloat(m[1].replace(',', '.')), ord: m[0] } : null; }
+  var ner = /sänk|sjunk|billigare|\bner\b/.test(t);
+  var skillnad = hitta('(?:\\bmed|\\+)\\s*' + tal + valuta) || hitta(tal + valuta + '(?: per liter| litern)?\\s*(?:dyrare|billigare|mer\\b|högre|lägre)');
+  var nytt = hitta('(?:till|blir|blev|kostar|kostade|kosta|är|på|vid|pris\\w*)\\s+(?:typ |kanske |ca |cirka |ungefär )?' + tal + '(?:' + valuta + '|(?=\\s*(?:$|[.,!?]|och\\b|per |jämför|med\\b|mot\\b|litern)))') || hitta(tal + valuta);
+  var andras = /ök|höj|stig|\bupp\b|dyrare|högre|\bmer\b|\+/.test(t) || ner || /lägre/.test(t);
+  var svar = skillnad && andras && !/\btill\s+\d/.test(t) ? { kr: idag + (ner || /lägre/.test(t) ? -1 : 1) * skillnad.kr, ord: skillnad.ord } : nytt;
+  return svar && svar.kr >= 5 && svar.kr <= 100 ? svar : null;
+}
+
+/** Samma resa med ett påhittat literpris, mot bilarna i texten eller en MG5. Inget i kalkylatorn ändras. */
+function bcChattLiterpris(text, arMil) {
+  var nu = bcNuvarandeBil();
+  if (!bcTolkaLiterpris(text, 20)) return null;
+  if (!nu || !(arMil || bcLastMil > 0)) return Promise.resolve({ text: 'Räkna ut en resa först, så visar jag vad den hade kostat med det priset.' });
+  var bransle = nu.bransle !== 'electric' ? nu.bransle : /diesel/i.test(text) ? 'diesel' : 'petrol';
+  return bcHamtaPriser().then(function(p) {
+    var idag = nu.bransle === bransle ? nu.pris : p[bransle], ny = bcTolkaLiterpris(text, idag);
+    if (!ny) return { text: 'Skriv ett pris mellan 5 och 100 kr per liter, till exempel **bensin 30 kr**.' };
+    return bcChattSammaResa(bcChattJamforMed(String(text).toLowerCase().replace(ny.ord, ' '), nu),
+      { bransle: bransle, kr: ny.kr, idag: idag, mil: arMil });
+  });
+}
+
+/** @param sim { bransle, kr, idag, mil } räknar med ett påhittat literpris och/eller en körsträcka per år, och rör inte kalkylatorn */
+function bcChattSammaResa(traffar, sim) {
   var bilar = [], andra = [];
   traffar.forEach(function(h) {
     var lista = h.traffar.slice().sort(function(a, b) { return a.namn.length - b.namn.length || bcJamforNamn(a.namn, b.namn); });
@@ -4375,23 +4530,38 @@ function bcChattSammaResa(traffar) {
     bilar = bilar.concat(tar);
     andra = andra.concat(lista.filter(function(b) { return tar.indexOf(b) === -1; }).slice(0, 5));
   });
-  var nu = bcNuvarandeBil(), mil = bcLastMil;
-  bcValjBil2(bilar[0], bilar.slice(1));
+  var nu = bcNuvarandeBil(), ar = sim && sim.mil, mil = ar || bcLastMil;
+  if (!bilar.length) return Promise.resolve({ text: 'Skriv också vilken bil du vill jämföra med.' });
+  if (sim && !sim.kr) sim.bransle = '';
+  if (sim) { if (nu.bransle === sim.bransle) nu.pris = sim.kr; }
+  else bcValjBil2(bilar[0], bilar.slice(1));
   return bcHamtaPriser().then(function(priser) {
+    if (sim && sim.kr) priser[sim.bransle] = sim.kr;
     function steg(bil) {
       var el = bil.bransle === 'electric', mangd = mil * bil.cons, rader = bcBilKostnader(bil, mil, priser, nu);
       return { rader: rader, text: '**' + bil.namn + '**\n' +
-        bcFmt(mil, 1) + ' mil × ' + bcFmt(bil.cons, 2) + ' ' + bcEnhet(bil.bransle)[0] + ' = ' + bcFmt(mangd, 1) + (el ? ' kWh' : ' liter') + '\n' +
+        bcFmt(mil, ar ? 0 : 1) + ' mil × ' + bcFmt(bil.cons, 2) + ' ' + bcEnhet(bil.bransle)[0] + ' = ' + bcFmt(mangd, 1) + (el ? ' kWh' : ' liter') + '\n' +
         rader.map(function(r) {
           return (r.hur ? r.hur.charAt(0).toUpperCase() + r.hur.slice(1) + ': ' : '') + bcFmt(mangd, 1) + ' × ' +
             bcFmt(r.kr, 2) + ' ' + bcEnhet(bil.bransle)[1] + ' = **' + bcFmt(r.cost, 0) + ' kr**';
         }).join('\n') };
     }
-    var bas = steg(nu), basKostnad = bas.rader[0].cost;
-    return { text: [bas.text].concat(bilar.map(function(b) {
+    var bas = steg(nu), basKostnad = bas.rader[0].cost, fossil = nu.bransle !== 'electric';
+    var elbil = fossil && bilar.filter(function(b) { return b.bransle === 'electric'; })[0], inledning = ar ? ['**' + bcFmt(mil, 0) + ' mil om året.**'] : [];
+    if (sim && sim.kr) {
+      var namn = sim.bransle === 'diesel' ? 'dieseln' : 'bensinen', mer = Math.round(basKostnad) - Math.round(mil * nu.cons * sim.idag);
+      inledning = [(ar ? inledning[0] + ' ' : '') + '**Tänk om ' + namn + ' kostar ' + bcFmt(sim.kr, 2) + ' kr litern.** I dag är det ' + bcFmt(sim.idag, 2) + ' kr.'];
+      if (fossil && mer) bas.text += '\n' + bcFmt(Math.abs(mer), 0) + ' kr ' + (mer > 0 ? 'mer' : 'mindre') + ' än i dag.';
+    }
+    return { prisknappar: elbil ? { bransle: nu.bransle, ar: ar, kr: (sim && sim.kr ? [20, 25, 30, 40] : [30]).filter(function(k) { return Math.abs(k - nu.pris) > 0.005; }),
+      bilar: bilar.map(function(b) { return b.namn; }) } : null,
+      text: inledning.concat([bas.text]).concat(bilar.map(function(b) {
       var u = steg(b);
-      return u.text + '\n' + bcSpartext(nu, basKostnad, b, u.rader);
-    })).join('\n\n'), tipsa: nu.bransle !== 'electric' && bilar.some(function(b) { return b.bransle === 'electric'; }), bilar: andra, valj: function(bil) { return bcChattSammaResa([{ traffar: [bil], exakt: bil }]); } };
+      var spar = bcSpartext(nu, basKostnad, b, u.rader);
+      if (ar) spar = spar.replace(/hade resan kostat/g, 'hade året kostat').replace(/(sparat [\d\s\u00a0]+ kr)/g, '$1 om året');
+      return u.text + '\n' + spar + (sim && sim.kr && fossil && b.bransle === 'electric'
+        ? '\nMed ' + u.rader[0].hur + ' är den billigare så fort ' + namn + ' kostar över ' + bcFmt(b.cons * u.rader[0].kr / nu.cons, 2) + ' kr.' : '');
+    })).join('\n\n'), tipsa: nu.bransle !== 'electric' && bilar.some(function(b) { return b.bransle === 'electric'; }), bilar: andra, valj: function(bil) { return bcChattSammaResa([{ traffar: [bil], exakt: bil }], sim); } };
   });
 }
 
@@ -4399,7 +4569,7 @@ function bcChattSammaResa(traffar) {
 // (ETS2_KR_PER_LITER i ev-app.js), så att de två apparna inte säger olika saker.
 var BC_ETS2_KR = 1.11;
 var BC_ETS2_KALLA = 'https://www.naturvardsverket.se/om-oss/aktuellt/nyheter-och-pressmeddelanden/2026/maj/utslappen-fran-svenska-branslebolagen-i-nya-utslappshandelssystemet-20-miljoner-ton/';
-var BC_ELBILSAPPEN = '<a href="https://elitrobban.se/elbilsladdning/">Fler tips om elbilsbidrag med mera i elbilsappen</a>';
+var BC_ELBILSAPPEN = '<a href="https://elitrobban.se/elbilsladdning/#byta-till-elbil">Fler tips om elbilsbidrag med mera i elbilsappen</a>';
 var bcTipsVisat = false;
 
 /** Tipset under en uträkning: vad ETS2 kan göra med just den här resan, och vägen till elbilsappen. */
@@ -4413,6 +4583,10 @@ function bcElbilstips() {
 /** Svaret på ett meddelande: { text, bilar?, valj?, ai? }. */
 function bcChattSvar(text) {
   var t = String(text).toLowerCase();
+  var perAr = bcChattAr(text);
+  if (perAr) return perAr;
+  var literpris = bcChattLiterpris(text);
+  if (literpris) return literpris;
   // Att spara beräkningen, inte att spara pengar.
   if (/\bspara\b/.test(t) && (/^\s*spara\b(?! pengar)/.test(t) || /spara (den|det|min|resan|uträkning|beräkning)/.test(t))) {
     var o = bcSparaBerakning();
@@ -4593,6 +4767,25 @@ function bcChattVisa(svar) {
     bcChattRad(bcElbilstips()).classList.add('tips');
     tillSvaret();
   }
+  // Snabbknappar: samma resa med ett annat literpris.
+  if (svar.prisknappar) {
+    var gamla = document.getElementById('bc-prisknappar');
+    if (gamla) gamla.remove();
+    var pk = svar.prisknappar, priser = document.createElement('div');
+    priser.id = 'bc-prisknappar';
+    priser.className = 'bc-forslag bc-prisknappar';
+    pk.kr.forEach(function(kr) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '⛽ ' + (pk.kr.length === 1 ? 'Tänk om ' + (pk.bransle === 'diesel' ? 'dieseln' : 'bensinen') + ' kostar ' : '') + kr + ' kr';
+      b.addEventListener('click', function() {
+        bcChattSkicka('Tänk om ' + (pk.bransle === 'diesel' ? 'dieseln' : 'bensinen') + ' kostar ' + kr + ' kr, jämför med ' + pk.bilar.join(' och ') + (pk.ar ? ', ' + pk.ar + ' mil per år' : ''));
+      });
+      priser.appendChild(b);
+    });
+    logg.appendChild(priser);
+    tillSvaret();
+  }
   if (!svar.bilar || !svar.bilar.length) { tipsa(); return; }
   var box = document.createElement('div');
   box.className = 'bc-forslag';
@@ -4626,7 +4819,7 @@ function bcOppnaChatt() {
   document.getElementById('bc-chattKnapp').hidden = true;
   if (!document.getElementById('bc-chattLogg').firstChild)
     bcChattRad('Skriv vilken bil du har och vilken du vill jämföra med, till exempel <strong>Jag har en Skoda Kamiq, jämför med MG5</strong>. ' +
-      'Skriv <strong>spara</strong> för att spara beräkningen i 10 minuter.');
+      'Du kan också skriva <strong>tänk om bensinen kostar 30 kr</strong> eller <strong>jag kör 500 mil per år</strong>. Skriv <strong>spara</strong> för att spara beräkningen i 10 minuter.');
 }
 
 function bcInitChatt() {
