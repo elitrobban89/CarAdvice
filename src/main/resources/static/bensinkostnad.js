@@ -3182,6 +3182,7 @@ function bcDoCalculate(cons, pris) {
   if (bcKort && bcKort.classList.contains('show') && window.matchMedia &&
       window.matchMedia('(max-width:999px)').matches) bcMal = bcKort;
   bcMal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  bcSmygFram();
 
   // Räkna upp demo-counter om utloggad
   if (!bcHasUnlimited()) {
@@ -3953,6 +3954,7 @@ function bcOppnaSparad() {
   if (res) { res.classList.add('show'); res.classList.remove('bc-inaktuell'); }
   bcRefreshCalc();
   if (res) res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  bcSmygFram();
   return o;
 }
 
@@ -4037,25 +4039,73 @@ function bcInjectTvaStyles() {
     '.bc-tva-knappar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px;font-size:.82rem;color:#475569}' +
     '.bc-sparad{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 12px 14px;padding:10px 14px;border-radius:12px;background:#fff;color:#1e293b;font-size:.86rem}' +
     '.bc-sparad span{flex:1 1 220px}' +
-    // Chatten
-    '.bc-chatt-knapp{position:fixed;right:18px;bottom:18px;z-index:99990;display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:12px 20px;border:0;border-radius:999px;background:#4338ca;color:#fff;font-size:15px;font-weight:600;line-height:1.2;box-shadow:0 8px 24px rgba(30,16,80,.4);cursor:pointer}' +
-    '.bc-chatt-knapp:hover{background:#3730a3}.bc-chatt-knapp:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}' +
-    '.bc-chatt,.bc-chatt-knapp{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}' +
-    '.bc-chatt[hidden],.bc-chatt-knapp[hidden]{display:none}' +
-    '.bc-chatt{position:fixed;right:18px;bottom:18px;z-index:99991;display:flex;flex-direction:column;box-sizing:border-box;width:390px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);border-radius:18px;overflow:hidden;background:#fff;color:#1e293b;font-size:15px;line-height:1.5;box-shadow:0 18px 60px rgba(15,10,50,.45)}' +
-    '.bc-chatt-topp{display:flex;align-items:center;justify-content:space-between;padding:12px 8px 12px 18px;background:#312e81;color:#fff;font-weight:700}' +
-    '.bc-chatt-topp button{width:44px;height:44px;border:0;border-radius:50%;background:none;color:#fff;font-size:24px;line-height:1;cursor:pointer}.bc-chatt-topp button:hover{background:rgba(255,255,255,.15)}' +
-    '.bc-chatt-topp button:focus-visible{outline:2px solid #fff;outline-offset:-4px}' +
-    '.bc-chatt-logg{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px;background:#f5f6fb}' +
-    '.bc-chatt-rad{width:fit-content;max-width:88%;margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#fff;color:#1e293b;overflow-wrap:anywhere}' +
-    '.bc-chatt-rad.jag{margin-left:auto;background:#4338ca;color:#fff}' +
-    '.bc-chatt-rad small{display:block;margin-top:6px;color:#64748b;font-size:12px}' +
-    '.bc-chatt-logg .bc-forslag{margin:0 0 12px}' +
-    '.bc-chatt form{display:flex;gap:8px;margin:0;padding:10px;border-top:1px solid #e2e8f0;background:#fff}' +
-    '.bc-chatt form input{flex:1;min-width:0;min-height:46px;box-sizing:border-box;padding:10px 14px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#1e293b;font:inherit;font-size:16px}' +
-    '.bc-chatt form input:focus{outline:2px solid #6366f1;outline-offset:1px}' +
-    '.bc-chatt form button{min-height:46px;padding:0 16px;border:0;border-radius:12px;background:#4338ca;color:#fff;font:inherit;font-weight:600;cursor:pointer}' +
-    '@media(max-width:480px){.bc-chatt{right:12px;bottom:12px}.bc-chatt-knapp{right:12px;bottom:12px}}';
+    // Chatten: gult sken, roterande ljuskant (.bc-glod) och glöd (.bc-sken). Bara transform och
+    // opacity animeras, så att telefonen orkar.
+    '.bc-chatt,.bc-chatt-knapp,.bc-smyg{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}' +
+    '.bc-chatt[hidden],.bc-chatt-knapp[hidden],.bc-smyg[hidden]{display:none}' +
+    '.bc-glod{position:absolute;inset:-2px;border-radius:inherit;overflow:hidden;z-index:-2;pointer-events:none}' +
+    '.bc-glod::before{content:"";position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;max-width:1100px;max-height:1100px;margin:-550px 0 0 -550px;background:conic-gradient(#7c4a03 0 12%,#facc15 22%,#fffbeb 25%,#facc15 28%,#7c4a03 38% 62%,#f59e0b 72%,#fef3c7 75%,#f59e0b 78%,#7c4a03 88%);animation:bcSnurr 5s linear infinite}' +
+    '.bc-sken{position:absolute;inset:-22px;border-radius:60px;z-index:-3;pointer-events:none;background:radial-gradient(closest-side,rgba(250,204,21,.75),rgba(245,158,11,.35) 55%,transparent);filter:blur(10px);opacity:.55;animation:bcAndas 2.8s ease-in-out infinite}' +
+    '.bc-chatt-knapp{position:fixed;right:18px;bottom:18px;z-index:99990;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-width:58px;height:58px;box-sizing:border-box;padding:0 16px;border:0;border-radius:999px;background:none;color:#fef9c3;font-size:15px;font-weight:700;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+    '.bc-chatt-knapp::before{content:"";position:absolute;inset:1px;border-radius:inherit;z-index:-1;background:radial-gradient(120% 140% at 30% 0%,#3b2f7a,#171233 70%)}' +
+    '.bc-chatt-knapp:hover::before{background:radial-gradient(120% 140% at 30% 0%,#5243a8,#211a4a 70%)}' +
+    '.bc-chatt-knapp:focus-visible{outline:3px solid #fde047;outline-offset:4px}' +
+    '.bc-chatt-knapp svg{width:26px;height:26px;flex:none;fill:#fde047;filter:drop-shadow(0 0 6px rgba(253,224,71,.95));animation:bcFladder 4.5s linear infinite}' +
+    '.bc-chatt-knapp span{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .5s cubic-bezier(.22,1,.36,1) .9s,opacity .35s 1.1s,margin .5s .9s}' +
+    '.bc-chatt-knapp.framme span{max-width:220px;opacity:1;margin-left:9px}' +
+    '.bc-chatt-knapp.framme{animation:bcSmyg 1.5s cubic-bezier(.3,1.2,.4,1) both}' +
+    '.bc-smyg{position:fixed;right:18px;bottom:90px;z-index:99990;isolation:isolate;display:flex;align-items:flex-start;max-width:min(310px,calc(100vw - 36px));border-radius:18px 18px 4px 18px;transform-origin:100% 100%;animation:bcPoppa .55s cubic-bezier(.3,1.5,.5,1) both}' +
+    '.bc-smyg::before{content:"";position:absolute;inset:1px;border-radius:inherit;z-index:-1;background:linear-gradient(160deg,#2f2666,#171233)}' +
+    '.bc-smyg button{border:0;background:none;color:#f5f3ff;font:inherit;cursor:pointer}' +
+    '.bc-smyg-text{flex:1;padding:14px 2px 14px 16px;font-size:15px!important;line-height:1.45!important;text-align:left}' +
+    '.bc-smyg-text u{display:block;margin-top:4px;color:#fde047;font-size:13px;font-weight:600;text-underline-offset:3px}' +
+    '.bc-smyg-bort{flex:none;width:44px;height:44px;font-size:20px!important;line-height:1!important}' +
+    '.bc-smyg button:focus-visible{outline:2px solid #fde047;outline-offset:-4px;border-radius:12px}' +
+    '.bc-vinst{color:#fde047;font-weight:800;white-space:nowrap;text-shadow:0 0 12px rgba(250,204,21,.75)}' +
+    '.bc-chatt{position:fixed;right:18px;bottom:18px;z-index:99991;isolation:isolate;box-sizing:border-box;width:400px;max-width:calc(100vw - 24px);height:600px;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);border-radius:22px;color:#ede9fe;font-size:15px;line-height:1.5;transform-origin:100% 100%;animation:bcOppna .5s cubic-bezier(.22,1.25,.4,1) both}' +
+    '.bc-chatt .bc-sken{inset:-30px;opacity:.4}' +
+    '.bc-chatt-inre{position:absolute;inset:1px;display:flex;flex-direction:column;border-radius:21px;overflow:hidden;background:radial-gradient(120% 60% at 100% 0%,rgba(250,204,21,.2),transparent 60%),radial-gradient(90% 50% at 0% 100%,rgba(139,92,246,.35),transparent 70%),#120e2b}' +
+    '.bc-chatt-topp{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 18px;border-bottom:1px solid rgba(250,204,21,.28);color:#fff;font-size:16px;font-weight:700}' +
+    '.bc-chatt-topp svg{width:22px;height:22px;fill:#fde047;filter:drop-shadow(0 0 7px rgba(253,224,71,.95))}' +
+    '.bc-chatt-topp button{margin-left:auto;width:44px;height:44px;border:0;border-radius:50%;background:none;color:#fff;font-size:24px;line-height:1;cursor:pointer}.bc-chatt-topp button:hover{background:rgba(250,204,21,.18)}' +
+    '.bc-chatt-topp button:focus-visible{outline:2px solid #fde047;outline-offset:-4px}' +
+    '.bc-chatt-logg{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px;scrollbar-width:thin;scrollbar-color:rgba(250,204,21,.45) transparent}' +
+    '.bc-chatt-rad{width:fit-content;max-width:90%;box-sizing:border-box;margin:0 0 12px;padding:11px 15px;border:1px solid rgba(250,204,21,.25);border-radius:16px 16px 16px 4px;background:#211a47;color:#ede9fe;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;animation:bcRadIn .4s cubic-bezier(.22,1,.36,1) both}' +
+    '.bc-chatt-rad strong{color:#fff}' +
+    '.bc-chatt-rad.jag{margin-left:auto;border:0;border-radius:16px 16px 4px 16px;background:linear-gradient(135deg,#fde047,#f59e0b);color:#231500;font-weight:600;box-shadow:0 0 18px rgba(250,204,21,.4)}' +
+    '.bc-chatt-rad small{display:block;margin-top:6px;color:#b9b2dd;font-size:12px}' +
+    '.bc-tankar{display:inline-flex;gap:6px;padding:5px 0}.bc-tankar i{width:8px;height:8px;border-radius:50%;background:#fde047;box-shadow:0 0 10px #facc15;animation:bcTanke 1.1s ease-in-out infinite}.bc-tankar i:nth-child(2){animation-delay:.15s}.bc-tankar i:nth-child(3){animation-delay:.3s}' +
+    '.bc-chatt-logg .bc-forslag{margin:0 0 14px}' +
+    '.bc-chatt-logg .bc-forslag button{border-color:rgba(250,204,21,.5);background:#1a1439;color:#fef9c3;animation:bcRadIn .4s cubic-bezier(.22,1,.36,1) both}' +
+    '.bc-chatt-logg .bc-forslag button:hover{border-color:#fde047;background:#2d2460;box-shadow:0 0 16px rgba(250,204,21,.4)}' +
+    '.bc-chatt-logg .bc-forslag button:focus-visible{outline-color:#fde047}' +
+    '.bc-chatt-logg .bc-forslag small{color:#c4bde6}' +
+    '.bc-chatt form{display:flex;gap:8px;margin:0;padding:12px;border-top:1px solid rgba(250,204,21,.28);background:rgba(10,7,28,.6)}' +
+    '.bc-chatt form input{flex:1;min-width:0;min-height:48px;box-sizing:border-box;padding:10px 14px;border:1.5px solid #5b4fa0;border-radius:14px;background:#1a1439;color:#fff;font:inherit;font-size:16px}' +
+    '.bc-chatt form input::placeholder{color:#a79fd0;opacity:1}' +
+    '.bc-chatt form input:focus{outline:0;border-color:#fde047;box-shadow:0 0 0 1px #fde047,0 0 20px rgba(250,204,21,.35)}' +
+    '.bc-chatt form button{min-height:48px;padding:0 18px;border:0;border-radius:14px;background:linear-gradient(135deg,#fde047,#f59e0b);color:#231500;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 0 18px rgba(250,204,21,.4)}' +
+    '.bc-chatt form button:hover{box-shadow:0 0 28px rgba(250,204,21,.75)}.bc-chatt form button:active{transform:scale(.96)}' +
+    '.bc-chatt form button:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
+    '.bc-smyg-text small{display:block;margin-top:3px;font-size:13px;color:#c4bde6}.bc-smyg-text b{display:block;margin-bottom:2px;color:#fde047;font-size:17px}' +
+    '.bc-chatt-rad.tips{border-color:rgba(250,204,21,.6);background:linear-gradient(150deg,#3a2c12,#211a47 70%)}.bc-chatt-rad.tips a{display:inline-block;margin-top:6px;padding:6px 0;color:#fde047;font-weight:700;text-underline-offset:3px}' +
+    '.bc-gnista{position:fixed;z-index:99995;width:7px;height:7px;margin:-3px;border-radius:50%;background:#fef08a;box-shadow:0 0 10px 3px rgba(250,204,21,.85);pointer-events:none;animation:bcGnista 1s cubic-bezier(.15,.7,.3,1) forwards}' +
+    '.bc-tva.bc-compare{border-color:#facc15;box-shadow:0 0 0 1px rgba(250,204,21,.4),0 0 38px rgba(250,204,21,.38)}' +
+    '.bc-stapel{flex:0 0 100%;height:7px;border-radius:99px;background:#eef0f7;overflow:hidden}' +
+    '.bc-stapel i{display:block;height:100%;border-radius:inherit;transform-origin:0 50%;transform:scaleX(var(--w));background:#94a3b8;animation:bcVax .9s cubic-bezier(.22,1,.36,1) both}' +
+    '.bc-stapel.el i{background:linear-gradient(90deg,#f59e0b,#fde047)}' +
+    '@keyframes bcSnurr{to{transform:rotate(1turn)}}' +
+    '@keyframes bcAndas{0%,100%{opacity:.35;transform:scale(.94)}50%{opacity:.8;transform:scale(1.05)}}' +
+    '@keyframes bcFladder{0%,86%,90%,94%,100%{opacity:1}88%,92%{opacity:.35}}' +
+    '@keyframes bcSmyg{0%{transform:translateX(150%)}35%,55%{transform:translateX(62%) rotate(-8deg)}100%{transform:none}}' +
+    '@keyframes bcPoppa{from{opacity:0;transform:scale(.5) translateY(20px)}}' +
+    '@keyframes bcOppna{from{opacity:0;transform:scale(.6) translateY(30px)}}' +
+    '@keyframes bcRadIn{from{opacity:0;transform:translateY(14px) scale(.97)}}' +
+    '@keyframes bcTanke{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-6px);opacity:1}}' +
+    '@keyframes bcGnista{to{transform:translate(var(--x),var(--y)) scale(.1);opacity:0}}' +
+    '@keyframes bcVax{from{transform:scaleX(0)}}' +
+    '@media(max-width:480px){.bc-chatt,.bc-chatt-knapp{right:12px;bottom:12px}.bc-smyg{right:12px;bottom:82px}}' +
+    '@media(prefers-reduced-motion:reduce){.bc-glod::before,.bc-sken,.bc-chatt-knapp,.bc-chatt-knapp svg,.bc-chatt-knapp.framme,.bc-smyg,.bc-chatt,.bc-chatt-rad,.bc-tankar i,.bc-forslag button,.bc-stapel i{animation:none!important}.bc-chatt-knapp span{transition:none}}';
   document.head.appendChild(s);
 }
 
@@ -4152,7 +4202,7 @@ function bcRenderTva() {
     var text = document.getElementById('bc-tvaText'), rader = document.getElementById('bc-tvaRader');
     if (j.lista.length < 2) { text.textContent = ''; rader.innerHTML = ''; return; }
     text.textContent = j.lista.length === 2 ? j.text[0] : '';   // med fler bilar säger raderna det bättre
-    var elbil = false;
+    var elbil = false, dyrast = Math.max.apply(null, j.lista.map(function(l) { return Math.max.apply(null, l.rader.map(function(r) { return r.cost; })); }));
     rader.innerHTML = j.lista.map(function(l, i) {
       return l.rader.map(function(r, k) {
         var e = bcEnhet(l.bil.bransle), d = Math.round(r.cost) - Math.round(j.basKostnad);
@@ -4163,7 +4213,8 @@ function bcRenderTva() {
           : '<span class="bc-cmp-diff same">lika mycket</span>';
         return '<div class="bc-cmp-row"><span class="bc-cmp-name">' + bcEsc(l.bil.namn) + (r.hur ? ', ' + r.hur : '') +
           '<small>' + bcFmt(l.bil.cons, 2) + ' ' + e[0] + ' × ' + bcFmt(r.kr, 2) + ' ' + e[1] + '</small></span>' +
-          '<span class="bc-cmp-cost">' + bcFmt(r.cost, 0) + ' kr</span>' + marke + '</div>';
+          '<span class="bc-cmp-cost">' + bcFmt(r.cost, 0) + ' kr</span>' + marke +
+          '<div class="bc-stapel' + (l.bil.bransle === 'electric' ? ' el' : '') + '" aria-hidden="true"><i style="--w:' + (r.cost / dyrast).toFixed(3) + '"></i></div></div>';
       }).join('');
     }).join('') + '<p class="bc-cmp-note">' + bcFmt(j.mil, 1) + ' mil med varje bils egen förbrukning.' +
       (elbil ? ' Elbilens siffra är tillverkarens WLTP-värde med laddförluster. Vinter och motorväg drar mer.' : '') + '</p>';
@@ -4307,8 +4358,23 @@ function bcChattSammaResa(traffar) {
     return { text: [bas.text].concat(bilar.map(function(b) {
       var u = steg(b);
       return u.text + '\n' + bcSpartext(nu, basKostnad, b, u.rader);
-    })).join('\n\n'), bilar: andra, valj: function(bil) { return bcChattSammaResa([{ traffar: [bil], exakt: bil }]); } };
+    })).join('\n\n'), tipsa: nu.bransle !== 'electric' && bilar.some(function(b) { return b.bransle === 'electric'; }), bilar: andra, valj: function(bil) { return bcChattSammaResa([{ traffar: [bil], exakt: bil }]); } };
   });
+}
+
+// ETS2, EU:s utsläppshandel för drivmedel, börjar 2028. Samma tal och källa som i elbilsappen
+// (ETS2_KR_PER_LITER i ev-app.js), så att de två apparna inte säger olika saker.
+var BC_ETS2_KR = 1.11;
+var BC_ETS2_KALLA = 'https://www.naturvardsverket.se/om-oss/aktuellt/nyheter-och-pressmeddelanden/2026/maj/utslappen-fran-svenska-branslebolagen-i-nya-utslappshandelssystemet-20-miljoner-ton/';
+var BC_ELBILSAPPEN = '<a href="https://elitrobban.se/elbilsladdning/">Fler tips om elbilsbidrag med mera i elbilsappen</a>';
+var bcTipsVisat = false;
+
+/** Tipset under en uträkning: vad ETS2 kan göra med just den här resan, och vägen till elbilsappen. */
+function bcElbilstips() {
+  var nu = bcNuvarandeBil(), kr = nu && nu.bransle !== 'electric' && bcLastMil > 0 ? bcLastMil * nu.cons * BC_ETS2_KR : 0;
+  return '<strong>Bensin och diesel kan bli dyrare.</strong> När EU:s utsläppshandel ETS2 börjar 2028 kan priset stiga med drygt 1 kr per liter.' +
+    (kr >= 1 ? ' Den här resan skulle då kosta ungefär ' + bcFmt(kr, 0) + ' kr mer.' : '') + ' Marknaden avgör, så det kan bli både mer och mindre.<br>' +
+    BC_ELBILSAPPEN + '<br><a href="' + BC_ETS2_KALLA + '" target="_blank" rel="noopener">Om ETS2 hos Naturvårdsverket</a>';
 }
 
 /** Svaret på ett meddelande: { text, bilar?, valj?, ai? }. */
@@ -4330,6 +4396,8 @@ function bcChattSvar(text) {
     return Promise.resolve({ text: 'Skatteverkets skattefria milersättning för egen bil är ' + BC_MILERSATTNING + ' kr per mil, samma för elbil som för bensin och diesel.' +
       (bcLastMil > 0 ? ' För din resa på ' + bcFmt(bcLastMil, 1) + ' mil blir det ' + bcFmt(ers, 0) + ' kr, mot ' + bcFmt(bcLastCost, 0) + ' kr i drivmedel.' : '') });
   }
+  if (/bidrag|elbilspremie|elbilsstöd/.test(t)) return Promise.resolve({ html: 'Elbilsbidrag och vad ett byte kostar för dig räknar elbilsappen på.<br>' + BC_ELBILSAPPEN, tips: true });
+  if (/\bets ?-?2\b|utsläppshandel|elbilstips|elbilsappen/.test(t)) return Promise.resolve({ html: bcElbilstips(), tips: true });
   var bilar = bcHittaITexten(text);
   var jamfor = /jämför|hade haft|i ?stället|\bmot\b|\bmed\b|bil (2|två|nummer)|skulle|\bbyt|\bspara/.test(t);
   var agare = /\b(jag|vi) (har|kör|äger)\b|\bmin (nuvarande )?bil\b/.test(t);
@@ -4366,6 +4434,103 @@ function bcChattSvar(text) {
   return bcFragaAi(String(text));
 }
 
+// ── Chatten smyger fram när resultatet rullar in (2026-12-22) ────
+// Före beräkningen är chatten en rund blixt i hörnet. När resultatet syns glider den fram, tänds
+// och berättar vad resan hade kostat med en annan bil. Stängs bubblan kommer den inte igen.
+var BC_BLIXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5 4 13.6h6.2L8.9 22.5 20 9.6h-7z"/></svg>';
+var bcSmygStangd = false, bcSmygVakt = null, bcSmygTimer = null;
+
+/** Bilen bubblan jämför med: bil nummer 2, annars exempelbilen med annat drivmedel. */
+function bcSmygBil(nu) {
+  if (bcBil2 && !bcSammaBil(bcBil2, nu)) return bcBil2;
+  var ref = BC_CMP_REF[nu.bransle === 'electric' ? 'petrol' : 'electric'];
+  return BC_CAR_DB[ref[0]] && BC_CAR_DB[ref[0]][ref[1]] ? bcSomBil(ref[0], ref[1]) : null;
+}
+
+/** { bil, spar } i hela kronor. spar är negativt när den andra bilen hade blivit dyrare. */
+function bcSmygInnehall() {
+  var nu = bcNuvarandeBil(), bil = nu && bcSmygBil(nu), mil = bcLastMil;
+  if (!bil || !(mil > 0)) return Promise.resolve(null);
+  return bcHamtaPriser().then(function(p) {
+    var r = bcBilKostnader(bil, mil, p, nu)[0];
+    return { bil: bil, hur: r.hur, spar: Math.round(mil * nu.cons * nu.pris) - Math.round(r.cost) };
+  });
+}
+
+function bcDoljSmyg() {
+  clearTimeout(bcSmygTimer);
+  var b = document.getElementById('bc-smyg');
+  if (b) b.hidden = true;
+}
+
+function bcVisaSmyg() {
+  var knapp = document.getElementById('bc-chattKnapp');
+  if (!knapp || knapp.hidden) return;
+  knapp.classList.remove('framme');
+  void knapp.offsetWidth;                              // startar om animationen vid en ny beräkning
+  knapp.classList.add('framme');
+  if (bcSmygStangd) return;
+  bcSmygInnehall().then(function(s) {
+    if (!s) return;
+    clearTimeout(bcSmygTimer);
+    bcSmygTimer = setTimeout(function() {
+      if (knapp.hidden) return;
+      var b = document.getElementById('bc-smyg');
+      if (!b) {
+        b = document.createElement('div');
+        b.id = 'bc-smyg';
+        b.className = 'bc-smyg';
+        document.body.appendChild(b);
+      }
+      b.innerHTML = '<div class="bc-sken"></div><div class="bc-glod"></div><button type="button" class="bc-smyg-text" id="bc-smygText">' +
+        (s.spar > 0 ? '<b>Hörru du!</b>Du skulle spara <span class="bc-vinst">' + bcFmt(s.spar, 0) + ' kr</span> med en ' +
+            (s.bil.bransle === 'electric' ? 'elbil' : bcEsc(s.bil.namn)) + ' i stället.' +
+            (s.bil.bransle === 'electric' ? '<small>Räknat på ' + bcEsc(s.bil.namn) + ' med ' + s.hur + '.</small>' : '')
+          : s.spar < 0 ? 'Du sparade <span class="bc-vinst">' + bcFmt(-s.spar, 0) + ' kr</span> mot en ' + bcEsc(s.bil.namn) + '.'
+          : 'Resan kostar lika mycket med en ' + bcEsc(s.bil.namn) + '.') +
+        '<u>Visa uträkningen</u></button><button type="button" class="bc-smyg-bort" id="bc-smygBort" aria-label="Stäng">×</button>';
+      b.hidden = true; void b.offsetWidth; b.hidden = false;
+      document.getElementById('bc-smygText').addEventListener('click', function() {
+        bcOppnaChatt();
+        bcChattSkicka('Samma resa med en ' + s.bil.namn);
+      });
+      document.getElementById('bc-smygBort').addEventListener('click', function() { bcSmygStangd = true; bcDoljSmyg(); });
+      bcSmygTimer = setTimeout(bcDoljSmyg, 15000);     // chatten finns kvar, bubblan ska inte ligga i vägen
+    }, 1300);
+  });
+}
+
+/** Väntar tills resultatet faktiskt syns. */
+function bcSmygFram() {
+  var res = document.getElementById('bc-results');
+  if (!res || !document.getElementById('bc-chattKnapp')) return;
+  bcDoljSmyg();
+  if (bcSmygVakt) bcSmygVakt.disconnect();
+  if (typeof IntersectionObserver !== 'function') { bcVisaSmyg(); return; }
+  bcSmygVakt = new IntersectionObserver(function(p) {
+    if (!p.some(function(x) { return x.isIntersecting; })) return;
+    bcSmygVakt.disconnect();
+    bcVisaSmyg();
+  }, { rootMargin: '0px 0px -35% 0px' });
+  bcSmygVakt.observe(res);
+}
+
+/** Gula gnistor från ett element. Bara transform och opacity, och de städar efter sig. */
+function bcGnistor(el) {
+  if (!el || !el.getBoundingClientRect || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
+  var r = el.getBoundingClientRect();
+  for (var i = 0; i < 18; i++) {
+    var g = document.createElement('i'), v = Math.PI * 2 * i / 18, d = 50 + Math.random() * 80;
+    g.className = 'bc-gnista';
+    g.style.left = (r.left + r.width / 2) + 'px';
+    g.style.top = (r.top + r.height / 2) + 'px';
+    g.style.setProperty('--x', Math.cos(v) * d + 'px');
+    g.style.setProperty('--y', Math.sin(v) * d + 'px');
+    document.body.appendChild(g);
+    setTimeout(function(x) { return function() { x.remove(); }; }(g), 1050);
+  }
+}
+
 function bcChattRad(html, jag) {
   var logg = document.getElementById('bc-chattLogg');
   if (!logg) return null;
@@ -4378,15 +4543,24 @@ function bcChattRad(html, jag) {
 }
 
 function bcChattVisa(svar) {
+  if (svar.tips) { bcTipsVisat = true; bcChattRad(svar.html).classList.add('tips'); return; }
   // Texten escapas först; bara **fetstil**, punktlistor och radbrytning blir HTML.
   var html = bcEsc(svar.text).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/^\s*[-*] /gm, '• ').replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
+    .replace(/(hade du sparat )([\d\s]+ kr)/g, '$1<span class="bc-vinst">$2</span>')
+    .replace(/(\d) kr\b/g, '$1\u00a0kr').replace(/^\s*[-*] /gm, '• ').replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
   var rad = bcChattRad(html + (svar.ai ? '<small>AI-svar. Kontrollera viktiga uppgifter.</small>' : ''));
   var logg = document.getElementById('bc-chattLogg');
   // Ett långt svar ska läsas uppifrån, inte från slutet.
   function tillSvaret() { if (rad) logg.scrollTop = rad.offsetTop - logg.offsetTop - 14; }
   tillSvaret();
-  if (!svar.bilar || !svar.bilar.length) return;
+  if (rad && /bc-vinst/.test(html)) bcGnistor(rad.querySelector('.bc-vinst'));
+  function tipsa() {
+    if (!svar.tipsa || bcTipsVisat) return;
+    bcTipsVisat = true;
+    bcChattRad(bcElbilstips()).classList.add('tips');
+    tillSvaret();
+  }
+  if (!svar.bilar || !svar.bilar.length) { tipsa(); return; }
   var box = document.createElement('div');
   box.className = 'bc-forslag';
   bcRitaForslag(box, svar.bilar, function(bil) {
@@ -4395,6 +4569,7 @@ function bcChattVisa(svar) {
     svar.valj(bil).then(bcChattVisa);
   });
   logg.appendChild(box);
+  tipsa();
   tillSvaret();
 }
 
@@ -4404,12 +4579,21 @@ function bcChattSkicka(text) {
   if (!text || bcChattUpptagen) return;
   bcChattUpptagen = true;
   bcChattRad(bcEsc(text), true);
-  var vantar = bcChattRad('Skriver…');
+  var vantar = bcChattRad('<span class="bc-tankar" role="img" aria-label="Räknar"><i></i><i></i><i></i></span>');
   bcChattSvar(text).catch(function() { return { text: 'Något gick fel. Försök igen.' }; }).then(function(svar) {
     bcChattUpptagen = false;
     if (vantar) vantar.remove();
     bcChattVisa(svar);
   });
+}
+
+function bcOppnaChatt() {
+  bcDoljSmyg();
+  document.getElementById('bc-chatt').hidden = false;
+  document.getElementById('bc-chattKnapp').hidden = true;
+  if (!document.getElementById('bc-chattLogg').firstChild)
+    bcChattRad('Skriv vilken bil du har och vilken du vill jämföra med, till exempel <strong>Jag har en Skoda Kamiq, jämför med MG5</strong>. ' +
+      'Skriv <strong>spara</strong> för att spara beräkningen i 10 minuter.');
 }
 
 function bcInitChatt() {
@@ -4419,27 +4603,23 @@ function bcInitChatt() {
   knapp.type = 'button';
   knapp.id = 'bc-chattKnapp';
   knapp.className = 'bc-chatt-knapp';
-  knapp.textContent = 'Jämför bilar i chatten';
+  knapp.setAttribute('aria-label', 'Jämför bilar i chatten');
+  knapp.innerHTML = '<div class="bc-sken"></div><div class="bc-glod"></div>' + BC_BLIXT + '<span>Jämför bilar</span>';
   var ruta = document.createElement('div');
   ruta.id = 'bc-chatt';
   ruta.className = 'bc-chatt';
   ruta.hidden = true;
   ruta.setAttribute('role', 'dialog');
   ruta.setAttribute('aria-label', 'Chatt om resekostnad');
-  ruta.innerHTML = '<div class="bc-chatt-topp"><span>Resekostnad</span><button type="button" id="bc-chattStang" aria-label="Stäng chatten">×</button></div>' +
+  ruta.innerHTML = '<div class="bc-sken"></div><div class="bc-glod"></div><div class="bc-chatt-inre"><div class="bc-chatt-topp">' + BC_BLIXT + '<span>Resekostnad</span><button type="button" id="bc-chattStang" aria-label="Stäng chatten">×</button></div>' +
     '<div class="bc-chatt-logg" id="bc-chattLogg" role="log" aria-live="polite"></div>' +
     '<form id="bc-chattForm"><input id="bc-chattText" type="text" maxlength="500" autocomplete="off" aria-label="Meddelande" placeholder="Jag har en Kamiq, jämför med…">' +
-    '<button type="submit">Skicka</button></form>';
+    '<button type="submit">Skicka</button></form></div>';
   document.body.appendChild(knapp);
   document.body.appendChild(ruta);
   var falt = document.getElementById('bc-chattText');
   function stang() { ruta.hidden = true; knapp.hidden = false; knapp.focus(); }
-  knapp.addEventListener('click', function() {
-    ruta.hidden = false; knapp.hidden = true; falt.focus();
-    if (!document.getElementById('bc-chattLogg').firstChild)
-      bcChattRad('Skriv vilken bil du har och vilken du vill jämföra med, till exempel <strong>Jag har en Skoda Kamiq, jämför med Tesla Model 3</strong>. ' +
-        'Skriv <strong>spara</strong> för att spara beräkningen i 10 minuter.');
-  });
+  knapp.addEventListener('click', function() { bcOppnaChatt(); falt.focus(); });
   document.getElementById('bc-chattStang').addEventListener('click', stang);
   ruta.addEventListener('keydown', function(e) { if (e.key === 'Escape') stang(); });
   document.getElementById('bc-chattForm').addEventListener('submit', function(e) {
