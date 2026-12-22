@@ -826,6 +826,13 @@ public class DataLoader implements CommandLineRunner {
                         if (fel || felDc) toUpdate.add(spec);
                     }
 
+                    double acNu = spec.getMaxAcKw() == null ? 0 : spec.getMaxAcKw();
+                    double ac = EvDatabaseScraperService.svenskAcKw(spec.getCarName(), acNu);
+                    if (ac != acNu) {
+                        spec.setMaxAcKw(ac);
+                        if (!toUpdate.contains(spec)) toUpdate.add(spec);
+                    }
+
                     // Svenska listpriser over synkens EUR-omrakning. Ligger i default-grenen
                     // och inte i extras-listan av samma skal som Audi A3 PHEV: raderna FINNS
                     // redan i drift, sa `existing.contains` hade hoppat over dem.

@@ -23,6 +23,23 @@ class EvDatabaseScraperServicePrisTest {
     }
 
     @Test
+    void decimalenIAcEffektenFoljerMed() {
+        assertThat(EvDatabaseScraperService.extractAc("Charge Power 7.4 kW AC Charge Time")).isEqualTo(7.4);
+        assertThat(EvDatabaseScraperService.extractAc("Charge Power 6.6 kW AC")).isEqualTo(6.6);
+        assertThat(EvDatabaseScraperService.extractAc("Charge Power 11 kW AC")).isEqualTo(11);
+        assertThat(EvDatabaseScraperService.extractAc("Charge Power 11.0 kW AC")).isEqualTo(11);
+        assertThat(EvDatabaseScraperService.extractAc("Charge Power 22 kW AC")).isEqualTo(22);
+    }
+
+    @Test
+    void nyaMgHar11KwISverige() {
+        assertThat(EvDatabaseScraperService.svenskAcKw("MG MGS5 EV 64 kWh", 6.6)).isEqualTo(11);
+        assertThat(EvDatabaseScraperService.svenskAcKw("MG4 Premium Long Range", 6)).isEqualTo(11);
+        assertThat(EvDatabaseScraperService.svenskAcKw("MG ZS EV 44.5 kWh", 6.6)).isEqualTo(6.6);
+        assertThat(EvDatabaseScraperService.svenskAcKw("Dacia Spring Electric 70", 6.6)).isEqualTo(6.6);
+    }
+
+    @Test
     void tomtPrisFyllsI() {
         assertThat(EvDatabaseScraperService.prisBorUppdateras(null, 425_000)).isTrue();
         assertThat(EvDatabaseScraperService.prisBorUppdateras(0, 425_000)).isTrue();

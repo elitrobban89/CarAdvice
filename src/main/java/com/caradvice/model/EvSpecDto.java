@@ -9,7 +9,7 @@ public record EvSpecDto(
         String daysLabel,
         double batteryKwh,
         int maxDcKw,
-        int maxAcKw,
+        double maxAcKw,
         int priceKr,
         String valueLabel,
         String carType,

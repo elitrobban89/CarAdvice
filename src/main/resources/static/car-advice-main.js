@@ -2931,7 +2931,7 @@ function caSpecSektioner(r) {
     // rutinmässigt som "kräver 22 kW-box".
     sektion('Hur snabbt laddar den?', [
       rad(ev.maxDcKw > 0, 'Snabb (DC)', ev.maxDcKw + ' kW', 'Toppeffekt vid publik snabbladdare. Verklig effekt beror på batteriets temperatur och laddnivå, och på vad stolpen klarar.'),
-      rad(ev.maxAcKw > 0, 'Hemma (AC)', ev.maxAcKw + ' kW', 'Toppeffekt från laddbox. Taket sitter i bilens ombordladdare - en kraftigare laddbox ger ändå inte mer än så här mycket.')]);
+      rad(ev.maxAcKw > 0, 'Hemma (AC)', String(ev.maxAcKw).replace('.', ',') + ' kW', 'Toppeffekt från laddbox. Taket sitter i bilens ombordladdare - en kraftigare laddbox ger ändå inte mer än så här mycket.')]);
     sektion('Batteri', [
       rad(ev.batteryKwh > 0, 'Storlek', tal(ev.batteryKwh) + ' kWh'),
       rad(ev.chemistry, 'Typ', ev.chemistry)]);
@@ -3007,7 +3007,7 @@ function caEvChips(ev, hp) {
   // Tooltiparna upprepar kortversionen av brasklappen i caRenderChargingNotice — chipset syns
   // långt innan man fäller ut rutan, och AC-talet missförstås rutinmässigt som "kräver 22 kW-box"
   if (ev.maxDcKw > 0) chips += '<span class="ca-ev-chip ca-ev-dc" title="Toppeffekt vid publik snabbladdare. Verklig effekt beror p\xe5 batteriets temperatur och laddniv\xe5, och p\xe5 vad stolpen klarar.">&#x26A1; DC '+ev.maxDcKw+' kW</span>';
-  if (ev.maxAcKw > 0) chips += '<span class="ca-ev-chip ca-ev-ac" title="Toppeffekt fr\xe5n laddbox. Taket sitter i bilens ombordladdare - en kraftigare laddbox ger \xe4nd\xe5 inte mer \xe4n s\xe5 h\xe4r mycket.">&#x1F50C; AC '+ev.maxAcKw+' kW</span>';
+  if (ev.maxAcKw > 0) chips += '<span class="ca-ev-chip ca-ev-ac" title="Toppeffekt fr\xe5n laddbox. Taket sitter i bilens ombordladdare - en kraftigare laddbox ger \xe4nd\xe5 inte mer \xe4n s\xe5 h\xe4r mycket.">&#x1F50C; AC '+String(ev.maxAcKw).replace('.', ',')+' kW</span>';
   if (hp > 0) chips += '<span class="ca-ev-chip ca-ev-dc">&#x1F4AA; '+hp+' hk</span>';
   if (ev.batteryKwh > 0) chips += '<span class="ca-ev-chip ca-ev-bat">&#x1F50B; '+ev.batteryKwh+' kWh'+(ev.chemistry ? ' &middot; '+ev.chemistry : '')+'</span>';
   if (ev.priceKr > 0) chips += '<span class="ca-ev-chip ca-ev-price">fr\xe5n '+Math.round(ev.priceKr/1000)+' tkr</span>';
@@ -4012,7 +4012,7 @@ function caRenderCompare(recs, targetEl) {
       fn: function(r){ return ev(r, function(e){ return e.maxDcKw > 0 ? chip(e.maxDcKw + ' kW', 'rgba(34,197,94,.16)') : '<span class="ca-cmp-tom">ingen DC</span>'; }); }});
     rows.push({ label: '<span class="ca-cmp-hjalp" title="Toppeffekt fr\xe5n laddbox, satt av bilens ombordladdare. S\xe4llan avg\xf6rande: 11 kW fyller batteriet \xf6ver natten \xe4nd\xe5, och de flesta hemmainstallationer ger inte mer.">&#x1F50C; AC max</span>',
       rikt: 'hog', tal: function(r){ return r.evSpec ? r.evSpec.maxAcKw : 0; },
-      fn: function(r){ return ev(r, function(e){ return e.maxAcKw > 0 ? chip(e.maxAcKw + ' kW', 'rgba(139,92,246,.18)') : TOM; }); }});
+      fn: function(r){ return ev(r, function(e){ return e.maxAcKw > 0 ? chip(String(e.maxAcKw).replace('.', ',') + ' kW', 'rgba(139,92,246,.18)') : TOM; }); }});
     rows.push({ label: '&#x1F50B; Batteri', rikt: 'hog',
       tal: function(r){ return r.evSpec ? r.evSpec.batteryKwh : 0; },
       fn: function(r){ return ev(r, function(e){ return e.batteryKwh > 0 ? chip(e.batteryKwh + ' kWh' + (e.chemistry ? ' &middot; ' + e.chemistry : ''), 'rgba(56,189,248,.14)') : TOM; }); }});

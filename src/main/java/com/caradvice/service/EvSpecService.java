@@ -1744,7 +1744,7 @@ public class EvSpecService {
         }
 
         int maxDc  = spec.getMaxDcKw()    != null ? (int) spec.getMaxDcKw().doubleValue()    : 0;
-        int maxAc  = spec.getMaxAcKw()    != null ? (int) spec.getMaxAcKw().doubleValue()     : 0;
+        double maxAc = spec.getMaxAcKw()  != null ? spec.getMaxAcKw() : 0;
         double bat = spec.getBatteryKwh() != null ? spec.getBatteryKwh()                      : 0.0;
         int price  = spec.getPriceKr()    != null ? spec.getPriceKr()                         : 0;
 

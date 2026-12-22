@@ -620,7 +620,7 @@ class EvSpecServiceTest {
             assertThat(dto).describedAs(titel).isNotNull();
             assertThat(dto.batteryKwh()).describedAs(titel).isEqualTo(8.9);
             assertThat(dto.wltpKm()).describedAs(titel).isEqualTo(58);
-            assertThat(dto.maxAcKw()).describedAs(titel).isEqualTo(3);
+            assertThat(dto.maxAcKw()).describedAs(titel).isEqualTo(3.3);
             // Hela poängen för användaren: laddraden går bara att räkna ut med en räckvidd.
             assertThat(dto.daysLabel()).describedAs(titel).isNotBlank();
         }
@@ -647,7 +647,7 @@ class EvSpecServiceTest {
             assertThat(dto).describedAs(titel).isNotNull();
             assertThat(dto.batteryKwh()).describedAs(titel).isEqualTo(8.9);
             assertThat(dto.wltpKm()).describedAs(titel).isEqualTo(50);
-            assertThat(dto.maxAcKw()).describedAs(titel).isEqualTo(3);
+            assertThat(dto.maxAcKw()).describedAs(titel).isEqualTo(3.3);
         }
         // Bensin-Ceeden får INGEN av raderna: titeln bär ingen laddhybridbadge, och alla tre
         // radnamnen gör det. Samma spärr som skyddar bensin-XC40 från elbilsraden.

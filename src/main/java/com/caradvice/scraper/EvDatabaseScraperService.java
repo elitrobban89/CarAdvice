@@ -216,7 +216,7 @@ public class EvDatabaseScraperService {
                     if (scraped.rangeKm() > 0 && scraped.batteryKwh() > 0) {
                         EvSpec newSpec = new EvSpec(
                                 scraped.name(),
-                                scraped.acKw() > 0 ? (double) scraped.acKw() : 11.0,
+                                scraped.acKw() > 0 ? scraped.acKw() : 11.0,
                                 scraped.dcKw() > 0 ? (double) scraped.dcKw() : 0.0,
                                 scraped.batteryKwh(),
                                 scraped.rangeKm(),
@@ -288,8 +288,8 @@ public class EvDatabaseScraperService {
                     andrade.dc++;
                     changed = true;
                 }
-                if (scraped.acKw() > 0 && !Objects.equals(match.getMaxAcKw(), (double) scraped.acKw())) {
-                    match.setMaxAcKw((double) scraped.acKw());
+                if (scraped.acKw() > 0 && !Objects.equals(match.getMaxAcKw(), scraped.acKw())) {
+                    match.setMaxAcKw(scraped.acKw());
                     andrade.ac++;
                     changed = true;
                 }
@@ -436,7 +436,7 @@ public class EvDatabaseScraperService {
                     extractWltp(text),
                     extractBattery(text),
                     extractDc(text),
-                    extractAc(text),
+                    svenskAcKw(name, extractAc(text)),
                     extractPrice(text),
                     extractCargoCell(doc, "Cargo Volume"),
                     extractCargoCell(doc, "Cargo Volume Max"),
@@ -481,13 +481,26 @@ public class EvDatabaseScraperService {
         return 0;
     }
 
-    private int extractAc(String text) {
-        // "NNN kW AC" or "AC ... NNN kW"
-        Matcher m = Pattern.compile("(\\d{1,3})\\s*kW\\s*AC", Pattern.CASE_INSENSITIVE).matcher(text);
-        if (m.find()) return Integer.parseInt(m.group(1));
-        m = Pattern.compile("(?:AC|home|destination)[^\\d]{0,20}(\\d{1,3})\\s*kW", Pattern.CASE_INSENSITIVE).matcher(text);
-        if (m.find()) return Integer.parseInt(m.group(1));
+    /**
+     * "NNN kW AC" eller "AC ... NNN kW". Decimalen ska med: utan den blev "7.4 kW AC" 4 och
+     * "6.6 kW AC" 6, och 66 elbilar fick för lång laddtid hemma (hittat 2026-12-22).
+     */
+    static double extractAc(String text) {
+        Matcher m = Pattern.compile("(\\d{1,3}(?:\\.\\d+)?)\\s*kW\\s*AC", Pattern.CASE_INSENSITIVE).matcher(text);
+        if (m.find()) return Double.parseDouble(m.group(1));
+        m = Pattern.compile("(?:AC|home|destination)[^\\d]{0,20}(\\d{1,3}(?:\\.\\d+)?)\\s*kW", Pattern.CASE_INSENSITIVE).matcher(text);
+        if (m.find()) return Double.parseDouble(m.group(1));
         return 0;
+    }
+
+    /**
+     * MG säljs i Sverige med 11 kW trefas. ev-database anger det brittiska grundutförandet, 6,6 kW
+     * enfas, med 11 kW som tillval (Robert, 2026-12-22). 6 är samma tal med decimalen bortläst.
+     * Första generationens ZS EV hade 6,6 kW även här och ägs av DataLoader.
+     */
+    public static double svenskAcKw(String carName, double acKw) {
+        boolean mg = carName != null && carName.matches("(?i)MG[ \\d].*") && !DataLoader.agerBatteri(carName);
+        return mg && acKw >= 6 && acKw < 7 ? 11.0 : acKw;
     }
 
     /**
@@ -751,7 +764,7 @@ public class EvDatabaseScraperService {
                 .trim();
     }
 
-    record ScrapedSpec(String name, int rangeKm, double batteryKwh, int dcKw, int acKw, int priceKr,
+    record ScrapedSpec(String name, int rangeKm, double batteryKwh, int dcKw, double acKw, int priceKr,
                        int cargoLiters, int cargoMaxLiters, int hk, int modelYear) {}
 
     /**
