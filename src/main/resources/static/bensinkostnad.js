@@ -3875,7 +3875,7 @@ function bcRitaTvaTips(j) {
   if (!box) return;
   if (j.lista.length > 1) { box.innerHTML = ''; return; }
   var nu = j.lista[0].bil;
-  var bilar = (nu.bransle === 'electric' ? ['Skoda Kamiq 1.0 TSI 110 hk DSG', 'Golf 2.0 TDI 115 hk', 'Tesla Model 3'] : ['MG5 Long Range', 'Tesla Model 3', 'Volvo EX30'])
+  var bilar = (nu.bransle === 'electric' ? ['Skoda Kamiq 1.0 TSI 110 hk DSG', 'Golf 2.0 TDI 115 hk', 'Tesla Model 3'] : ['MG5 Long Range', 'Tesla Model 3', 'Volvo EX30', 'Volkswagen ID.4'])
     .map(function(n) { return bcSokBilar(n, 1)[0]; }).filter(function(b) { return b && b.namn !== nu.namn; });
   bcHamtaPriser().then(function(p) {
     if (bcBil2) return;
@@ -4398,9 +4398,20 @@ function bcInjectTvaStyles() {
     '.bc-tips-val button:hover{transform:translateY(-2px);border-color:#facc15;box-shadow:0 6px 22px rgba(250,204,21,.4)}.bc-tips-val button:focus-visible{outline:2px solid #6366f1;outline-offset:2px}' +
     '.bc-tips-val svg{flex:none;box-sizing:border-box;width:38px;height:38px;padding:9px;border-radius:11px;background:#241a5c;fill:#ddd6fe}.bc-tips-val .el svg{fill:#fde047}' +
     '.bc-tips-val span{flex:1;min-width:0}.bc-tips-val strong{display:block;font-size:.95rem}.bc-tips-val small{font-size:.82rem;color:#475569}.bc-tips-val em{flex:none;font-style:normal;font-size:.86rem;font-weight:700;color:#475569}.bc-tips-val em.mindre{padding:4px 10px;border-radius:99px;background:#fde047;color:#231500;box-shadow:0 0 14px rgba(250,204,21,.5)}' +
-    '@media(min-width:1000px){.bc-scen .bc-tva{display:flex;flex-direction:column}.bc-scen .bc-tva .bc-tva-knappar{margin-top:auto}.bc-scen .bc-tips-val:not(:empty){display:flex;flex:1;flex-direction:column}.bc-scen .bc-tips-val button{flex:1;max-height:104px}}' +
-    '.bc-tva h4,.bc-ar h4{margin-bottom:12px;font-size:1.1rem;letter-spacing:0;text-transform:none;color:#1e1b4b}.bc-tva h4::before,.bc-ar h4::before{width:9px;height:9px;background:#f59e0b;box-shadow:0 0 12px 2px rgba(250,204,21,.9)}' +
-    ':is(.bc-tva,.bc-ar) .bc-cmp-name{font-size:.95rem;color:#1e293b}:is(.bc-tva,.bc-ar) .bc-cmp-name small,:is(.bc-tva,.bc-ar) .bc-cmp-note{font-size:.8rem;color:#5b6478}' +
+    '@media(min-width:1000px){.bc-scen .bc-tva{display:flex;flex-direction:column}.bc-scen .bc-tva .bc-tva-knappar{margin-top:auto}.bc-scen .bc-tips-val:not(:empty){display:flex;flex:1;flex-direction:column}.bc-scen .bc-tips-val button{flex:1;max-height:116px}}' +
+    // Reglage, fält och knappar på den mörka panelen
+    '.bc-tva.bc-driv{border-color:rgba(250,204,21,.7)}.bc-driv .bc-cmp-row .bc-cmp-cost{white-space:nowrap}' +
+    '.bc-driv :is(.bc-ar-val label,.bc-tva-falt label,.bc-tva-text){color:#fff}.bc-driv .bc-ar-tal em,.bc-driv .bc-tips-val p,.bc-driv #bc-tvaStatus{color:#d6d0f3}' +
+    '.bc-driv :is(.bc-ar-tal,.bc-tva-falt) input{border-color:rgba(253,224,71,.45);background:rgba(10,7,28,.6);color:#fff;caret-color:#fde047}.bc-driv .bc-ar-tal input{color:#fde047;text-shadow:0 0 14px rgba(250,204,21,.5)}.bc-driv .bc-tva-falt input::placeholder{color:#aaa2d3;opacity:1}' +
+    '.bc-driv :is(.bc-ar-tal,.bc-tva-falt) input:focus{outline:2px solid #fde047;outline-offset:1px;box-shadow:0 0 22px rgba(250,204,21,.4)}' +
+    '.bc-driv .bc-ar-drag::-webkit-slider-runnable-track{background:linear-gradient(90deg,#f59e0b,#fde047 var(--p,25%),rgba(255,255,255,.16) var(--p,25%))}.bc-driv .bc-ar-drag::-moz-range-track{background:linear-gradient(90deg,#f59e0b,#fde047 var(--p,25%),rgba(255,255,255,.16) var(--p,25%))}' +
+    '.bc-driv .bc-ar-drag::-webkit-slider-thumb{transition:box-shadow .2s}.bc-driv .bc-ar-drag:is(:hover,:active)::-webkit-slider-thumb{box-shadow:0 0 0 1px #b45309,0 0 0 9px rgba(250,204,21,.22),0 0 26px 4px rgba(250,204,21,.95)}' +
+    '.bc-driv :is(.bc-forslag,.bc-tva-knappar) button{border-color:rgba(253,224,71,.45);background:rgba(255,255,255,.07);color:#fef9c3}.bc-driv :is(.bc-forslag,.bc-tva-knappar) button:hover{border-color:#fde047;background:rgba(250,204,21,.18);box-shadow:0 0 16px rgba(250,204,21,.35)}.bc-driv :is(.bc-forslag,.bc-tva-knappar,.bc-tips-val) button:focus-visible,.bc-driv .bc-ar-drag:focus-visible{outline-color:#fde047}' +
+    '.bc-driv .bc-forslag{color:#d6d0f3}.bc-driv .bc-ar-priser button[aria-pressed="true"],.bc-driv .bc-ar-priser button[aria-pressed="true"]:hover{background:linear-gradient(120deg,#fde047,#fbbf24);color:#231500}' +
+    '.bc-driv .bc-ar-svar{margin:4px 0 14px;padding:14px 16px;border:1px solid rgba(253,224,71,.4);border-radius:14px;background:linear-gradient(110deg,rgba(250,204,21,.18),rgba(250,204,21,.04));font-size:1.02rem;line-height:1.7;color:#fff}.bc-driv .bc-ar-svar:empty{display:none}.bc-driv .bc-ar-svar strong{font-size:1.15rem;animation:bcPuls 2.8s ease-in-out infinite}.bc-driv .bc-ar-byte{color:#fde047}' +
+    '@keyframes bcPuls{50%{box-shadow:0 0 28px 5px rgba(250,204,21,.75)}}' +
+    '.bc-driv .bc-tips-val button{border-color:rgba(196,181,253,.25);background:rgba(255,255,255,.06);color:#fff}.bc-driv .bc-tips-val button:hover{border-color:#fde047;background:rgba(255,255,255,.1)}.bc-driv .bc-tips-val small,.bc-driv .bc-tips-val em{color:#d6d0f3}.bc-driv .bc-tips-val em.mindre{color:#231500}.bc-driv .bc-tips-val svg{background:rgba(250,204,21,.16)}' +
+    '@media(prefers-reduced-motion:reduce){.bc-driv .bc-ar-svar strong{animation:none}}' +
     '@media(prefers-reduced-motion:reduce){.bc-flode li,.bc-flode li+li::after,.bc-driv .bc-cmp-row,.bc-driv .bc-stapel i::after{animation:none!important}.bc-flode li+li::after,.bc-driv .bc-stapel i::after{display:none}.bc-driv .bc-cmp-row:hover,.bc-tips-val button:hover{transform:none}}' +
     '@media(prefers-reduced-motion:reduce){.bc-glod::before,.bc-sken,.bc-chatt-knapp,.bc-chatt-knapp svg,.bc-chatt-knapp.framme,.bc-smyg,.bc-chatt,.bc-chatt-rad,.bc-tankar i,.bc-forslag button,.bc-stapel i{animation:none!important}.bc-chatt-knapp span{transition:none}}';
   document.head.appendChild(s);
@@ -4463,7 +4474,7 @@ function bcRenderTva() {
   if (!box) {
     box = document.createElement('div');
     box.id = 'bc-tva';
-    box.className = 'bc-compare bc-tva';
+    box.className = 'bc-compare bc-tva bc-driv';
     box.innerHTML = '<h4>Jämför två bilar på samma resa</h4>' +
       '<p class="bc-tva-text" id="bc-tvaText" aria-live="polite"></p><div id="bc-tvaRader"></div>' +
       '<div class="bc-tva-falt" id="bc-tvaFalt"><label for="bc-tvaInput">Bil nummer 2</label>' +
@@ -4512,10 +4523,10 @@ function bcRenderTva() {
           : d < 0 ? '<span class="bc-cmp-diff cheaper">' + bcFmt(-d, 0) + ' kr billigare</span>'
           : d > 0 ? '<span class="bc-cmp-diff pricier">' + bcFmt(d, 0) + ' kr dyrare</span>'
           : '<span class="bc-cmp-diff same">lika mycket</span>';
-        return '<div class="bc-cmp-row"><span class="bc-cmp-name">' + bcEsc(l.bil.namn) + (r.hur ? ', ' + r.hur : '') +
+        return bcRadStart(l.bil, i, k, d < 0 && k === 0) + '<span class="bc-cmp-name">' + bcEsc(l.bil.namn) + (r.hur ? ', ' + r.hur : '') +
           '<small>' + bcFmt(l.bil.cons, 2) + ' ' + e[0] + ' × ' + bcFmt(r.kr, 2) + ' ' + e[1] + '</small></span>' +
-          '<span class="bc-cmp-cost">' + bcFmt(r.cost, 0) + ' kr</span>' + marke +
-          '<div class="bc-stapel' + (l.bil.bransle === 'electric' ? ' el' : '') + '" aria-hidden="true"><i style="--w:' + (r.cost / dyrast).toFixed(3) + '"></i></div></div>';
+          '<span class="bc-driv-pris"><span class="bc-cmp-cost">' + bcFmt(r.cost, 0) + ' kr</span>' + marke + '</span>' +
+          '<div class="bc-stapel" aria-hidden="true"><i style="--w:' + (r.cost / dyrast).toFixed(3) + '"></i></div></div>';
       }).join('');
     }).join('') + '<p class="bc-cmp-note">' + bcFmt(j.mil, 1) + ' mil med varje bils egen förbrukning.' +
       (elbil ? ' Elbilens siffra är tillverkarens WLTP-värde med laddförluster. Vinter och motorväg drar mer.' : '') + '</p>';
@@ -4605,7 +4616,7 @@ function bcRenderAr() {
   if (!box) {
     box = document.createElement('div');
     box.id = 'bc-ar';
-    box.className = 'bc-compare bc-tva bc-ar';
+    box.className = 'bc-compare bc-tva bc-ar bc-driv';
     box.innerHTML = '<h4 id="bc-arRubrik">Vad kostar det per år?</h4>' +
       '<div class="bc-ar-stracka"><div class="bc-ar-val"><label for="bc-arMil">Så långt kör jag</label><span class="bc-ar-tal"><input id="bc-arMil" type="text" inputmode="numeric" maxlength="6" autocomplete="off"><em>mil per år</em></span></div>' +
       '<input id="bc-arDrag" class="bc-ar-drag" type="range" min="100" max="4000" step="100" aria-label="Mil per år"></div>' +
@@ -4625,11 +4636,19 @@ function bcRenderAr() {
     });
     document.getElementById('bc-arDrag').addEventListener('input', function() { bcSattArMil(+this.value, this); });
   }
-  if (!bcArslage) box.classList.remove('bc-stilla');
+  if (!bcArslage || bcCmpNy) box.classList.remove('bc-stilla');
+  if (bcCmpNy) bcVantaPaSyn(box);
   var rubrik = document.getElementById('bc-arRubrik');
   if (rubrik) rubrik.textContent = bcArslage ? 'Jämför bilar per år' : 'Vad kostar det per år?';
   bcRitaArFalt(null);
   bcRitaAr();
+}
+
+/** Början på en rad i jämförelserna: ikon, din bil i ljusgrått och den som lönar sig i gult. */
+function bcRadStart(bil, i, k, lyft) {
+  var el = bil.bransle === 'electric';
+  return '<div class="bc-cmp-row' + (i === 0 && k === 0 ? ' din' : el ? ' el' : '') + (lyft ? ' best' : '') + '" style="--n:' + (i + k) + '">' +
+    '<span class="bc-cmp-ico">' + (el ? BC_BLIXT : BC_PUMP) + '</span>';
 }
 
 function bcRitaAr() {
@@ -4654,11 +4673,11 @@ function bcRitaAr() {
         : d < 0 ? 'Du sparar <strong>' + bcFmt(-d, 0) + ' kr om året</strong> mot en ' + namn + '.' : 'En ' + namn + ' kostar lika mycket per år.';
     }
     var dyrast = Math.max.apply(null, j.lista.map(function(l) { return Math.max.apply(null, l.rader.map(function(r) { return r.cost; })); }));
-    rader.innerHTML = j.lista.map(function(l) {
-      return l.rader.map(function(r) {
-        return '<div class="bc-cmp-row"><span class="bc-cmp-name">' + bcEsc(l.bil.namn) + (r.hur ? ', ' + r.hur : '') +
+    rader.innerHTML = j.lista.map(function(l, i) {
+      return l.rader.map(function(r, k) {
+        return bcRadStart(l.bil, i, k, i === 1 && k === 0 && r.cost < j.basKostnad) + '<span class="bc-cmp-name">' + bcEsc(l.bil.namn) + (r.hur ? ', ' + r.hur : '') +
           '<small>' + bcFmt(r.cost / 12, 0) + ' kr i månaden' + bcArSkillnad(l.bil, j) + '</small></span><span class="bc-cmp-cost">' + bcFmt(r.cost, 0) + ' kr/år</span>' +
-          '<div class="bc-stapel' + (l.bil.bransle === 'electric' ? ' el' : '') + '" aria-hidden="true"><i style="--w:' + (r.cost / dyrast).toFixed(3) + '"></i></div></div>';
+          '<div class="bc-stapel" aria-hidden="true"><i style="--w:' + (r.cost / dyrast).toFixed(3) + '"></i></div></div>';
       }).join('');
     }).join('') + '<p class="bc-cmp-note">Bara drivmedel, med ' + (bcArPris ? bransleNamn + ' för ' + bcFmt(bcArPris.kr, 2) + ' kr litern och dagens elpris' : 'dagens priser') + '. Skatt, försäkring och service tillkommer.</p>';
   });
