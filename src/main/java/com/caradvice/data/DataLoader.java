@@ -377,6 +377,7 @@ public class DataLoader implements CommandLineRunner {
             java.util.Map.entry("Nissan Leaf 40 kWh",    new double[]{40.0, 270}),
             java.util.Map.entry("Nissan Leaf e+ 62 kWh", new double[]{62.0, 385}),
             java.util.Map.entry("MG ZS EV 44.5 kWh",     new double[]{44.5, 263}),
+            java.util.Map.entry("MG5 Standard Range",    new double[]{50.3, 320, 63}),
             java.util.Map.entry("Volkswagen e-Golf 24.2 kWh", new double[]{24.2, 130}),
             java.util.Map.entry("Volkswagen e-Golf 35.8 kWh", new double[]{35.8, 231}),
             java.util.Map.entry("Renault Zoe 22 kWh",    new double[]{22.0, 130}),
@@ -917,6 +918,12 @@ public class DataLoader implements CommandLineRunner {
         // för en 2020:a fick 2022 års bil. Priset lämnas 0 av samma skäl som Leaf-raderna.
         if (!existing.contains("MG ZS EV 44.5 kWh"))
             extras.add(new EvSpec("MG ZS EV 44.5 kWh",      6.6,  76.0, 44.5, 263, 0));
+
+        // MG5 med det mindre batteriet (2022–2025), 50,3 kWh brutto / 320 km WLTP / 63 kW DC enligt
+        // ev-database. Såldes i Sverige bredvid Long Range men saknades, så varje MG5 fick 61,1 kWh.
+        // Brutto med flit: Long Range-raden bär också brutto. Bilen är utgången och priset lämnas 0.
+        if (!existing.contains("MG5 Standard Range"))
+            extras.add(new EvSpec("MG5 Standard Range",     11.0,  63.0, 50.3, 320, 0));
 
         // Volkswagen e-Golf saknades HELT — kortet föll tillbaka på AI:ns fritext, som
         // 2026-08-11 gav "35.8 kWh (190km), 45 kWh (230km)". 45 kWh har aldrig funnits;
