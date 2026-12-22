@@ -3676,4 +3676,19 @@ class GroqServiceTest {
         return new CarPreferences(400_000, kategori, false, 15_000, "pendling",
                 4, false, "el", null, "köp", null, null);
     }
+
+    /** Skarpt svar 2026-12-22: "helt befriade från fordonsskatt". Grundbeloppet är 360 kr/år. */
+    @Test
+    void chattenSagerAttElbilarBetalarGrundbeloppet() {
+        assertThat(serviceMedPristabeller().buildChatSystemPrompt(null, null))
+                .contains("360 kr/år i fordonsskatt")
+                .doesNotContain("befriade från fordonsskatt");
+    }
+
+    /** Samma svar hade en tabell med sex kolumner på mobilen och en påhittad gräns för lasttröskeln. */
+    @Test
+    void chattenSvararKortOchHittarIntePaMatt() {
+        assertThat(serviceMedPristabeller().buildChatSystemPrompt(null, null))
+                .contains("150 ord", "högst 3 kolumner", "Hitta aldrig på ett gränsvärde");
+    }
 }
