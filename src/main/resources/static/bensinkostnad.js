@@ -3622,7 +3622,7 @@ function bcShareCalculation() {
 
 // ── Bränslejämförelse: samma resa med genomsnittsbil ─────────────
 // Genomsnittsförbrukning för jämförelseraderna (svensk blandad körning)
-// Sista reserv, när referensbilen nedan saknas i listan (CarAdvice svarar inte).
+// Visas i parentes bredvid bilens egen förbrukning. Räknas bara på om referensbilen nedan saknas.
 var BC_CMP_CONS = { petrol: 0.75, diesel: 0.60, electric: 1.70 };
 
 // Riktiga bilar i stället för ett snitt (2026-12-22): raden ska gå att kontrollera mot en bil.
@@ -3708,7 +3708,11 @@ function bcRenderComparison(mil, kostnad) {
     var current = bcIsElectric ? 'electric' : bcIsDiesel ? 'diesel' : 'petrol';
     var bensin = bcCmpBil('petrol'), diesel = bcCmpBil('diesel'), elbil = bcCmpBil('electric');
     function namn(ref, reserv, hur) { return ref.namn ? bcEsc(ref.namn) + (hur ? ' (' + hur + ')' : '') : reserv; }
-    function forbr(ref, enhet) { return (ref.namn ? '' : 'snitt ') + bcFmt(ref.cons, 2) + ' ' + enhet + ' × '; }
+    // Bilens egen förbrukning räknas; snittet för drivmedlet står i parentes som jämförelse.
+    function forbr(ref, enhet) {
+      var snitt = bcFmt(BC_CMP_CONS[ref === bensin ? 'petrol' : ref === diesel ? 'diesel' : 'electric'], 2);
+      return ref.namn ? bcFmt(ref.cons, 2) + ' ' + enhet + ' (snitt ' + snitt + ') × ' : 'snitt ' + snitt + ' ' + enhet + ' × ';
+    }
     var alts = [
       { key: 'petrol', ico: '⛽', name: namn(bensin, 'Bensinbil'),
         sub: forbr(bensin, 'l/10km') + bcFmt(fuel.bensin95, 2) + ' kr/l',
