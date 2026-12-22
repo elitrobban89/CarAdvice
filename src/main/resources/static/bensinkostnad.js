@@ -2652,13 +2652,10 @@ else bcBakgrund();
 /**
  * "Räkna ut kostnaden" som glasknapp (2026-09-27), i samma designspråk som bilrådgivningens
  * "Hitta min bil" och elbilsappen: lila→indigo-gradienten, 14 px rundning och glansstråket -
- * plus det som gör den till glas: en ljus välvd reflex i överkanten, mörkare botten, och samma
- * vandrande färgkant som går runt appen och toppytan.
- *
- * Kanten är en andra bakgrund i border-box (inte ett pseudoelement - de två är redan upptagna av
- * reflexen och glansen), roterad med --bc-knapp-ang. Glansen sveper av sig själv var femte
- * sekund, inte bara vid hovring: på en telefon finns ingen hovring. Bara #bc-calcBtn - andra
- * .bc-btn på sidan lämnas som de är.
+ * plus samma gula glöd som chatten (2026-12-22): ::after är ytan med ljuskanten som vandrar runt
+ * (--bc-knapp-ang) och ::before skenet som andas bakom. Skenet animerar bara transform och opacity
+ * och lever därför på telefonen också; kanten står still där. Kostnadsrutan i resultatet är
+ * byggd likadant, fast mörk. Bara #bc-calcBtn - andra .bc-btn på sidan lämnas som de är.
  */
 function bcGlasknapp() {
   if (document.getElementById('bc-glasknapp')) return;
@@ -2676,26 +2673,30 @@ function bcGlasknapp() {
     // samma lila som de tända stegen. Rättat härifrån: WP-blocket är en manuell kopia.
     '.bc-step-line{margin-top:13px!important;border-radius:2px}' +
     '.bc-step.active+.bc-step-line{background:linear-gradient(90deg,#6366f1,#8b5cf6)!important;opacity:.6}' +
-    '#bc-calcBtn{isolation:isolate;border:2px solid transparent!important;border-radius:16px!important;' +
-      'background:linear-gradient(135deg,rgba(139,92,246,.94) 0%,rgba(99,102,241,.92) 50%,rgba(14,165,233,.88) 100%) padding-box,' +
-        'conic-gradient(from var(--bc-knapp-ang),#fbbf24,#ec4899,#8b5cf6,#0ea5e9,#fbbf24) border-box!important;' +
-      'background-size:200% 200%,100% 100%!important;' +
-      'animation:bc-knapp-flod 7s ease infinite,bc-knapp-kant 6s linear infinite!important;' +
-      'box-shadow:0 10px 30px rgba(99,102,241,.45),0 0 26px rgba(236,72,153,.18),' +
-        'inset 0 -10px 22px rgba(49,46,129,.35)!important;' +
-      'text-shadow:0 1px 2px rgba(30,27,75,.4);letter-spacing:.02em}' +
-    '#bc-calcBtn::before{content:"";position:absolute;left:2px;right:2px;top:2px;height:52%;z-index:-1;' +
-      'border-radius:13px 13px 45% 45%/13px 13px 14px 14px;pointer-events:none;' +
-      'background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.04))}' +
-    '#bc-calcBtn::after{left:-70%!important;background:rgba(255,255,255,.28)!important;' +
-      'transition:none!important;animation:bc-knapp-glans 5s ease-in-out infinite}' +
-    '#bc-calcBtn:hover{transform:translateY(-2px);' +
-      'box-shadow:0 14px 38px rgba(99,102,241,.6),0 0 34px rgba(236,72,153,.28),inset 0 -10px 22px rgba(49,46,129,.35)!important}' +
-    '#bc-calcBtn:hover::after{left:-70%!important}' +
-    '#bc-calcBtn:active{transform:translateY(0) scale(.99)}' +
-    '#bc-calcBtn:disabled{opacity:.7;cursor:progress}' +
-    '#bc-calcBtn:focus-visible{outline:3px solid rgba(139,92,246,.55);outline-offset:3px}' +
-    '@media(prefers-reduced-motion:reduce){#bc-calcBtn,#bc-calcBtn::after{animation:none!important}}';
+    '@keyframes bc-sken-andas{0%,100%{opacity:.5;transform:scale(.97)}50%{opacity:1;transform:scale(1.04)}}' +
+    '@keyframes bc-tal-tand{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.08)}100%{transform:none}}' +
+    '#bc-calcBtn{isolation:isolate;overflow:visible!important;min-height:58px;border:0!important;border-radius:16px!important;background:none!important;' +
+      'box-shadow:none!important;color:#231500!important;font-weight:800!important;font-size:1.08rem!important;letter-spacing:.01em;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif!important;animation:none!important}' +
+    '#bc-calcBtn::after,.bc-scen .bc-res-item.bc-big::after{content:"";position:absolute;inset:0;left:0!important;top:0!important;width:auto!important;height:auto!important;' +
+      'z-index:-1;border:2px solid transparent;border-radius:16px;pointer-events:none;transform:none!important;transition:none!important}' +
+    '#bc-calcBtn::after{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 50%) padding-box,linear-gradient(120deg,#fde047,#fbbf24 55%,#f59e0b) padding-box,' +
+      'conic-gradient(from var(--bc-knapp-ang),#fffbeb,#f59e0b 20%,#b45309 45%,#fde047 70%,#fffbeb) border-box!important;' +
+      'box-shadow:0 0 22px rgba(250,204,21,.65),0 8px 26px rgba(245,158,11,.4)!important;animation:bc-knapp-kant 5s linear infinite!important}' +
+    '#bc-calcBtn::before,.bc-scen .bc-res-item.bc-big::before{content:"";position:absolute;inset:-26px -22px;z-index:-2;border-radius:48px;pointer-events:none;' +
+      'background:radial-gradient(closest-side,rgba(253,224,71,.8),rgba(245,158,11,.4) 60%,transparent);filter:blur(14px);animation:bc-sken-andas 2.8s ease-in-out infinite}' +
+    '#bc-calcBtn:hover{transform:translateY(-2px)}#bc-calcBtn:hover::after{filter:brightness(1.07);box-shadow:0 0 36px rgba(250,204,21,.95),0 12px 34px rgba(245,158,11,.5)!important}' +
+    '#bc-calcBtn:active{transform:translateY(0) scale(.98)}' +
+    '#bc-calcBtn:disabled{opacity:.75;cursor:progress}' +
+    '#bc-calcBtn:focus-visible{outline:3px solid #fff;outline-offset:4px}' +
+    // Kostnaden: mörk ruta med gult lysande tal.
+    '.bc-scen .bc-res-item.bc-big{position:relative;isolation:isolate;margin:10px 0 12px;border:0;background:none;box-shadow:none;animation:none}' +
+    '.bc-scen .bc-res-item.bc-big::before{inset:-34px -24px;border-radius:80px}' +
+    '.bc-scen .bc-res-item.bc-big::after{background:radial-gradient(80% 130% at 50% 0%,#40327f,#171233 75%) padding-box,' +
+      'conic-gradient(from var(--bc-knapp-ang),#fde047,#7c4a03 22%,#f59e0b 48%,#7c4a03 72%,#fde047) border-box;animation:bc-knapp-kant 6s linear infinite}' +
+    '.bc-scen .bc-big .bc-rvalue{color:#fde047;text-shadow:0 0 22px rgba(250,204,21,.75)}' +
+    '.bc-results.show .bc-big .bc-rvalue{animation:bc-tal-tand .7s cubic-bezier(.22,1,.36,1) .15s both}' +
+    '@media(max-width:999px){#bc-calcBtn::after,.bc-scen .bc-res-item.bc-big::after{animation:none!important}}' +
+    '@media(prefers-reduced-motion:reduce){#bc-calcBtn::before,#bc-calcBtn::after,.bc-scen .bc-big::before,.bc-scen .bc-big::after,.bc-results.show .bc-big .bc-rvalue{animation:none!important}}';
   (document.head || document.documentElement).appendChild(s);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bcGlasknapp);
@@ -2763,8 +2764,8 @@ function bcScen() {
     // ── Resultatet: kostnaden först och närmast, de andra talen i en båge under
     '.bc-scen .bc-res-header{color:#6ee7b7;font-size:.8rem}' +
     '.bc-scen .bc-res-grid{perspective:900px}' +
-    '.bc-scen .bc-res-item.bc-big{order:-1;text-align:center;padding:20px 16px}' +
-    '.bc-scen .bc-big .bc-rvalue{font-size:2.9rem;font-variant-numeric:tabular-nums}.bc-scen .bc-big .bc-rlabel,.bc-scen .bc-big .bc-runit{color:rgba(255,255,255,.9)}' +
+    '.bc-scen .bc-res-item.bc-big{order:-1;text-align:center;padding:24px 16px}' +
+    '.bc-scen .bc-big .bc-rvalue{font-size:3.3rem;font-variant-numeric:tabular-nums}.bc-scen .bc-big .bc-rlabel,.bc-scen .bc-big .bc-runit{color:rgba(255,255,255,.9)}' +
     '.bc-scen .bc-rlabel{color:#64748b}.bc-scen .bc-res-item:not(.bc-big) .bc-rvalue{font-size:1.55rem;font-variant-numeric:tabular-nums}' +
     '.bc-scen .bc-stops{margin:0 12px 14px;background:#fffbeb;border-color:#fcd34d;color:#422006}' +
     // ── Telefon: lägre toppyta, så att första fältet syns direkt
@@ -4073,6 +4074,7 @@ function bcInjectTvaStyles() {
     '.bc-ar-drag:focus-visible{outline:2px solid #f59e0b;outline-offset:2px;border-radius:12px}' +
     '.bc-ar-svar{margin:2px 0 8px;font-size:1rem;line-height:1.5;color:#1e293b}.bc-ar-svar strong{padding:2px 8px;border-radius:8px;background:#fde047;color:#231500;white-space:nowrap;box-shadow:0 0 16px rgba(250,204,21,.6)}.bc-ar-svar:empty{display:none}' +
     '.bc-stilla .bc-stapel i{animation:none}' +
+    '@media(min-width:1000px){.bc-scen .bc-results-inner{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bc-scen .bc-tva{grid-column:1;align-self:stretch}.bc-scen .bc-ar{grid-column:2}}' +
     '.bc-tva-text{margin:0 0 8px;font-size:.95rem;line-height:1.5;font-weight:600;color:#1e293b}.bc-tva-text:empty{display:none}' +
     '.bc-tva-falt{margin-top:12px}.bc-tva-falt label{display:block;margin:0 0 6px;font-size:.82rem;font-weight:600;color:#374151}' +
     '.bc-tva-falt input{box-sizing:border-box;width:100%;min-height:46px;padding:10px 14px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;font:inherit;font-size:16px}' +
@@ -4137,7 +4139,7 @@ function bcInjectTvaStyles() {
     '.bc-chatt-rad.tips{border-color:rgba(250,204,21,.6);background:linear-gradient(150deg,#3a2c12,#211a47 70%)}.bc-chatt-rad.tips a{display:inline-block;margin-top:6px;padding:6px 0;color:#fde047;font-weight:700;text-underline-offset:3px}' +
     '.bc-prisknappar{display:flex;flex-wrap:wrap;gap:8px}.bc-chatt-logg .bc-prisknappar button{width:auto;min-height:44px;border-color:#facc15;font-weight:700}' +
     '.bc-gnista{position:fixed;z-index:99995;width:7px;height:7px;margin:-3px;border-radius:50%;background:#fef08a;box-shadow:0 0 10px 3px rgba(250,204,21,.85);pointer-events:none;animation:bcGnista 1s cubic-bezier(.15,.7,.3,1) forwards}' +
-    '.bc-tva.bc-compare{border-color:#facc15;box-shadow:0 0 0 1px rgba(250,204,21,.4),0 0 38px rgba(250,204,21,.38)}' +
+    '.bc-tva.bc-compare{box-sizing:border-box;border-color:#facc15;box-shadow:0 0 0 1px rgba(250,204,21,.4),0 0 38px rgba(250,204,21,.38)}' +
     '.bc-stapel{flex:0 0 100%;height:7px;border-radius:99px;background:#eef0f7;overflow:hidden}' +
     '.bc-stapel i{display:block;height:100%;border-radius:inherit;transform-origin:0 50%;transform:scaleX(var(--w));background:#94a3b8;animation:bcVax .9s cubic-bezier(.22,1,.36,1) both}' +
     '.bc-stapel.el i{background:linear-gradient(90deg,#f59e0b,#fde047)}' +
@@ -4205,7 +4207,7 @@ function bcRitaSparStatus() {
 
 function bcRenderTva() {
   bcRenderAr();
-  var ankare = document.getElementById('bc-compare');
+  var ankare = document.getElementById('bc-ar') || document.getElementById('bc-compare');
   if (!ankare || !(bcLastMil > 0)) return;
   bcInjectTvaStyles();
   var box = document.getElementById('bc-tva');
