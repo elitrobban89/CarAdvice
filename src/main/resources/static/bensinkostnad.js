@@ -2533,6 +2533,9 @@ function bcInjectKortStyles() {
  */
 function bcHeroFarger() {
   var hero = document.querySelector('.bc-header');
+  // Underrubriken säger allt kalkylatorn gör. Skrivs härifrån, så att WP-blocket slipper klistras om.
+  var underrubrik = hero && hero.querySelector && hero.querySelector('p');
+  if (underrubrik) underrubrik.innerHTML = 'Räkna ut vad resan kostar, jämför bilar och se hur mycket du <strong>sparar på elbil</strong> med din årliga körsträcka.';
   if (!hero) return;
   if (!document.getElementById('bc-hero-farger')) {
     var s = document.createElement('style');
@@ -2741,7 +2744,7 @@ function bcScen() {
     // Stegraden var alltid helt tänd och upprepade kortens egna nummer.
     '.bc-scen .bc-steps{display:none}' +
     '.bc-scen .bc-header{margin-bottom:14px;box-shadow:none;border-color:transparent}' +
-    '.bc-scen .bc-header p{color:rgba(255,255,255,.86)}' +
+    '.bc-scen .bc-header p{color:rgba(255,255,255,.9);text-wrap:balance}.bc-scen .bc-header p strong{color:#fde047;font-weight:700;text-shadow:0 0 14px rgba(250,204,21,.6)}' +
     '.bc-scen .bc-demo-banner{padding:8px 14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#e6e3ff}' +
     '.bc-scen .bc-demo-banner a.bc-kortlank{color:#fff;background:rgba(139,92,246,.35);border-color:rgba(196,181,253,.5)}' +
     '.bc-scen .bc-calc-status{color:#c7d2fe;margin:0;min-height:0}' +
