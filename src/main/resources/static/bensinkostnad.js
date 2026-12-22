@@ -4193,6 +4193,7 @@ function bcInjectTvaStyles() {
     '.bc-ar-drag:focus-visible{outline:2px solid #f59e0b;outline-offset:2px;border-radius:12px}' +
     '.bc-ar-svar{margin:2px 0 8px;font-size:1rem;line-height:1.5;color:#1e293b}.bc-ar-svar strong{padding:2px 8px;border-radius:8px;background:#fde047;color:#231500;white-space:nowrap;box-shadow:0 0 16px rgba(250,204,21,.6)}.bc-ar-svar:empty{display:none}' +
     '.bc-ar-priser{margin:0 0 14px}.bc-ar-priser button{min-height:44px}.bc-ar-priser button[aria-pressed="true"],.bc-ar-priser button[aria-pressed="true"]:hover{border-color:#f59e0b;background:#fde047;color:#231500;box-shadow:0 0 14px rgba(250,204,21,.55)}' +
+    '.bc-ar-byte{display:block;margin-bottom:2px;color:#92400e}' +
     // Växlaren En resa / Per år
     '.bc-lage{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 16px;padding:4px;border-radius:14px;background:#e9e8f7}' +
     '.bc-lage button{min-height:44px;padding:8px 10px;border:0;border-radius:11px;background:none;color:#4b4a68;font:inherit;font-size:.92rem;font-weight:700;cursor:pointer;transition:background .2s,box-shadow .2s}' +
@@ -4534,7 +4535,10 @@ function bcRitaAr() {
     svar.innerHTML = '';
     if (j.lista[1]) {
       var b = j.lista[1], d = Math.round(j.basKostnad) - Math.round(b.rader[0].cost), namn = bcEsc(b.bil.namn);
-      svar.innerHTML = d > 0 ? 'Med en ' + namn + ' skulle du spara <strong>' + bcFmt(d, 0) + ' kr om året</strong>.'
+      // "Exempel" bara när bilen är vår egen referens och inte en som besökaren har valt.
+      var byte = j.lista[0].bil.bransle !== 'electric' && b.bil.bransle === 'electric'
+        ? '<b class="bc-ar-byte">Om du skulle byta till elbil' + (bcBil2 && bcBil2.namn === b.bil.namn ? '' : ', exempel') + ':</b> ' : '';
+      svar.innerHTML = d > 0 ? byte + 'Med en ' + namn + ' skulle du spara <strong>' + bcFmt(d, 0) + ' kr om året</strong>.'
         : d < 0 ? 'Du sparar <strong>' + bcFmt(-d, 0) + ' kr om året</strong> mot en ' + namn + '.' : 'En ' + namn + ' kostar lika mycket per år.';
     }
     var dyrast = Math.max.apply(null, j.lista.map(function(l) { return Math.max.apply(null, l.rader.map(function(r) { return r.cost; })); }));
