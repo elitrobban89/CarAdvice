@@ -10,6 +10,9 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * @author Robert Andersson Kopler
+ */
 class PlatsprisServiceTest {
 
     private static final LocalDate IDAG = LocalDate.of(2026, 12, 21);

@@ -1,4 +1,6 @@
 {
   "_om": "Elbilsnyheter som INTE ska visas i elbilsappen, skrivna av nattrutinen (docs/nattrutin.md avsnitt 23). Appen hamtar nyheterna sjalv varje timme; har star bara undantagen: {\"lank\": \"https://...\", \"datum\": \"YYYY-MM-DD\", \"skal\": \"kort skal\"}. Ta bort rader aldre an 14 dagar.",
-  "dolda": []
+  "dolda": [
+    {"lank": "https://carup.se/gnagare-bet-sonder-ny-bil-tvingas-betala-anda/", "datum": "2026-12-21", "skal": "ELBIL: rubriken handlar om gnagarskada och försäkringstvist, inget om elbil, laddning eller elpris."}
+  ]
 }
