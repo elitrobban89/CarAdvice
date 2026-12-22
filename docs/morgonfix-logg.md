@@ -1,5 +1,76 @@
 # Morgonfix-logg
 
+## 2026-12-22
+
+**DOM: KOLLA** - ingen granskning/morgonfix gjordes natten 2026-12-20→21
+(ingen `morgonfix 2026-12-21`-commit finns, baslinjen var skriven
+2026-12-20T00:52:01Z). Nattkedjan (skrapningen) kördes dock som vanligt
+båda nätterna - det var bara granskningen som uteblev. Baslinjen täckte
+därför två nätters diff i natt; jag räknade ihop dem enligt
+baslinje-reglerna (id-serien 2595-2604 har `marked_at` 2026-12-21, 2605-
+2610 är i natt - matchar scrape-status perSource exakt). Värt att kolla om
+det schemalagda triggret gick av den natten.
+
+**Grundkollen/körningen:** status OK, lastScrapeFinishedAt 2026-12-22
+00:29:17, deployad commit 225cdc2 matchar origin/main. newInsights 6
+(Teknikens Värld 0/1, Vi Bilägare 0/10, M3 2/4, AMS 0/3, CarUp 4/12).
+ev-specs: uppdaterade 7 (0-25), kollisioner 171. cargo-specs: 2 nya
+bilnamn (2-20). Bagagelarmet: medVolym still (1069) + bagageMissar +2
+(870->872) = VÄNTAT. Groq: HTTP 200, OK, referensens tre modeller. vPIC:
+291/0/275/126/165/AVVIKER 0 - exakt referensen. Drivmedel: 532/445/87/16 -
+exakt oförändrat, inga flippar. Kategorivakten: 0 utslag sedan omstart
+(~6,7 h). Kontrollräkning: cargo 1896+evSpecs 677+ice 960=3533=variants,
+går ihop. Kö: 78->80 rader, 43->44 bilar.
+
+**Fynd för dig (ingen kodfix, ANVÄNDAREN BESLUTAR):** insikt 2610 (CarUp,
+"Mercedes GLB", räckvidd 20-28 mil under hård körning) ser ut att egentligen
+gälla EQB (GLB säljs inte som elbil i Sverige; `/api/ev-spec?car=Mercedes
+EQB` ger rimliga 419 km/66,5 kWh/100 kW). Samtidigt ger
+`/api/ev-spec?car=Mercedes-Benz GLB` orimliga 85 kWh/353 kW/615 km för en
+kompakt SUV - troligen en egen namnkollision i ev_spec. Jag har inget
+entydigt bevis eller rött→grönt-prov för var felet sitter, så jag har inte
+rättat något.
+
+**Splashvakten:** 6 appar OK. VARNING: Voyage AI (`api.voyageai.com`,
+`EmbeddingService.java`) saknar splashrad i CarAdvice. Databaser,
+Dokumentläsaren, Fångdjupet, Java-labbar (samt biluthyrning.onrender.com)
+gav "fetch failed" - verifierat med egen curl/WebFetch: agent-proxyn ger
+`connect_rejected, HTTP 403` på alla, dvs domänerna saknas i den här
+molnsessionens Allowed domains. Räknas enligt avsnitt 14 inte som
+apphaveri. Samma gap gjorde att `www.m3.se` och `carup.se` inte gick att
+läsa (Bästa elbilarna, elitrobban.se, elbilsnyheter).
+
+**elitrobban.se (dag 22):** 11/11 sidor OK, 17/22 länkar verifierade OK (5
+overifierbara p.g.a. Allowed domains-gapet ovan), inga textsiffror att
+jämföra hittades på bilrådgivning-sidan denna gång.
+
+### Morgonfixen
+- **Kö-beslut (atgarder.json):** parkera 2595, 2596 (Micro Microverdi) -
+  INGA_ANNONSER (annonskollen), korrekt stavat "Microverdi", ingen
+  bekräftad svensk försäljningsstart av denna L6e/L7e-mikrobil.
+- **Nytt laddtips (laddtips.json):** VW ID. California Cruise (insikt
+  2605/2606, källa M3) - 79/86 kWh, 502 km WLTP, 200 kW/~28 min 10-80 %,
+  pris 628 200 kr. Prov: `LaddtipsServiceTest` rött (55/56) innan
+  stapeldiagrammets 79-värde stod i texten, grönt (56/56) efter.
+- **Bilvideorna (bilvideor.json):** 3 nya - Elbilsmagasinet "Skoda Peaq
+  runt Siljan" (12-20), Studio Esse "Elpriset förklarat" (12-15), Alriks
+  Bilar "Hur ska Europa överleva i Kina?" (12-20). Listan är nu vid taket
+  på 8.
+- **Elbilsnyheter (elbilsnyheter.json):** 1 ny dold - CarUp "Gnagare bet
+  sönder ny bil" (rubriken handlar inte om elbil/laddning/elpris).
+- **Kodfix (1 fil, inom taket på 5):** `PlatsprisServiceTest.java` saknade
+  `@author Robert Andersson Kopler` - `AuthorshipTest.allaJavafilerBar
+  Forfattaren` pekade ut filen exakt (den lades till i en annan commit
+  12-21, utanför nattrutinen). Lade till javadoc-raden. Prov:
+  `AuthorshipTest`+`PlatsprisServiceTest` rött (1 failure) före, grönt
+  efter. `mvn test` (1365 prov) och `mvn -DskipTests package` gröna efter
+  fixen.
+- Baslinjen skriven om (`node scripts/mat-baslinje.js`): kontrollräkning
+  3533/3533, går ihop.
+- Lämnat: Mercedes GLB/EQB-fynd (se ovan, kräver ditt beslut), Allowed
+  domains-gapet (se ovan), Voyage AI-splashraden (förslag i natt-
+  rapporten, rör frontend/splash.js - ändras inte av rutinen).
+
 ## 2026-12-20
 
 **DOM: KOLLA** - natten i sig är ren (grundkollen, nattkörningen, Groq, vPIC,
