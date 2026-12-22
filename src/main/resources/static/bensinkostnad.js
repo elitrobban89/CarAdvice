@@ -2779,43 +2779,118 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else bcScen();
 
 /**
- * 3D på telefonen (2026-12-21). Under 1000 px står stegen under varandra, och vinklarna från den
- * breda skärmen kan inte användas. Här böjs sidan i stället i rullningen: ett kort som kommer in
- * nerifrån lutar bakåt och rätar upp sig mot mitten av skärmen, och ett som lämnar uppåt lutar
- * bakåt igen. I mittfältet ligger allt plant, och kortet man skriver i ligger alltid plant.
+ * 3D på telefonen (2026-12-21, omskriven 2026-12-22 för att den hackade). Under 1000 px står stegen
+ * under varandra och sidan böjs i rullningen: ett kort som kommer in nerifrån lutar bakåt och rätar
+ * upp sig mot mitten av skärmen, och ett som lämnar uppåt lutar bakåt igen. I mittfältet ligger allt
+ * plant, och kortet man skriver i ligger alltid plant. Kartan lutas inte: den är tung att rita om.
  *
- * Måtten läses en gång per bildruta, bara medan man rullar.
+ * Lutningen är en CSS-animation som drivs av rullningen (animation-timeline:view()). Webbläsaren kör
+ * den utanför JavaScript, så den hänger med fingret även när sidan har annat att göra. Bara transform
+ * animeras. Vridpunkten ligger därför i translateY(±50%/100%) och inte i transform-origin, som hade
+ * flyttat tillbaka animationen till huvudtråden.
+ *
+ * Förut mättes korten med getBoundingClientRect i varje bildruta. Måttet innehöll lutningen som
+ * nyss satts, så vinkeln påverkade sig själv och kortet darrade. Webbläsare utan rullningsanimation
+ * får bcRullscenReserv, som mäter korten plana en gång och sedan bara räknar.
  */
+var BC_RULLDELAR = ['.bc-form>.bc-card', '.bc-form>.bc-formula', '.bc-form>.bc-btn', '.bc-results-inner>*'];
+function bcHarRullanimation() {
+  return !!(window.CSS && CSS.supports && CSS.supports('animation-timeline:view()') && CSS.supports('animation-range:entry-crossing 0% entry-crossing 50svh'));
+}
 function bcRullscen() {
   if (!window.matchMedia || !window.requestAnimationFrame || !window.addEventListener) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!document.getElementById('bc-rull-css')) {
+    var egen = bcHarRullanimation();
+    var val = BC_RULLDELAR.map(function(d) { return '.bc-scen ' + d; });
+    var s = document.createElement('style');
+    s.id = 'bc-rull-css';
+    s.textContent =
+      // Telefonen slipper det som ritas om i varje bildruta. De två drivande lagren bakom appen
+      // (större än hela sektionen) blir en stilla bakgrund. Färgkanterna, rubriken och logotypen
+      // lever när sidan står still och pausas medan man rullar (klassen bc-rullar på <html>).
+      '@media(max-width:999px){' +
+        '.bc-sida::before,.bc-sida::after{animation:none!important;will-change:auto!important;inset:0!important}' +
+        '.bc-sida::after{opacity:.5}' +
+        '#bc-calcBtn{animation:none!important}' +
+        '.bc-src-badge,.bc-cmp-row.el .bc-cmp-ico{animation:none!important}' +
+        '.bc-rullar :is(.vk-logo,.bc-page-title,.bc-header,.bc-src-dot,.bc-res-item.bc-big),' +
+          '.bc-rullar :is(.bc-header,.bc-sida .bc-wrap,#bc-calcBtn)::before,.bc-rullar :is(.bc-header,.bc-sida .bc-wrap,#bc-calcBtn)::after' +
+          '{animation-play-state:paused!important}' +
+      '}' +
+      (!egen ? '' :
+      '@keyframes bc-rull-in{from{transform:translateY(-50%) perspective(800px) translateZ(-90px) rotateX(-30deg) translateY(50%)}' +
+        'to{transform:translateY(-50%) perspective(800px) translateZ(0) rotateX(0deg) translateY(50%)}}' +
+      '@keyframes bc-rull-ut{from{transform:translateY(50%) perspective(800px) translateZ(0) rotateX(0deg) translateY(-50%)}' +
+        'to{transform:translateY(50%) perspective(800px) translateZ(-90px) rotateX(30deg) translateY(-50%)}}' +
+      '@media(max-width:999px) and (prefers-reduced-motion:no-preference){' +
+        val.join(',') + ',.bc-scen #bc-calcBtn{animation:bc-rull-in linear backwards,bc-rull-ut linear forwards!important;' +
+          'animation-timeline:view(),view()!important;' +
+          'animation-range:entry-crossing 0% entry-crossing 50svh,exit-crossing calc(100% - 35svh) exit-crossing 100%!important}' +
+        val.map(function(v) { return v + ':focus-within'; }).join(',') + '{animation:none!important}' +
+      '}');
+    (document.head || document.documentElement).appendChild(s);
+    bcPausaIRullning();
+    if (egen) return;
+  } else return;
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) bcRullscenReserv();
+}
+
+/** Sätter bc-rullar på <html> medan man rullar. Klassen byts bara när rullningen börjar och slutar. */
+function bcPausaIRullning() {
+  var rot = document.documentElement, vila = 0;
+  if (!rot || !rot.classList) return;
+  window.addEventListener('scroll', function() {
+    if (vila) clearTimeout(vila); else rot.classList.add('bc-rullar');
+    vila = setTimeout(function() { vila = 0; rot.classList.remove('bc-rullar'); }, 180);
+  }, { passive: true });
+}
+
+/** Vinkeln för ett kort: 0 i mittfältet, upp till 1 vid kanterna. topp och botten räknas från skärmens överkant. */
+function bcRullvinkel(topp, botten, vh) {
+  if (topp > vh * .5) return { y: Math.min(1, (topp - vh * .5) / (vh * .5)), upp: false };
+  if (botten < vh * .35) return { y: Math.min(1, (vh * .35 - botten) / (vh * .35)), upp: true };
+  return { y: 0, upp: false };
+}
+
+/** Lutningen för webbläsare utan rullningsanimation: måtten läses när layouten ändras, aldrig i rullningen. */
+function bcRullscenReserv() {
   var smal = window.matchMedia('(max-width:999px)');
-  var ram = 0;
-  function delar() {
-    return document.querySelectorAll('.bc-scen .bc-form>.bc-card,.bc-scen .bc-form>.bc-formula,.bc-scen .bc-form>.bc-btn,' +
-      '.bc-scen .bc-utfall>.bc-map-card,.bc-scen .bc-utfall>.bc-results');
+  var ram = 0, matt = null, bredd = 0, vh = 700;
+  function mat() {
+    // Höjden läses bara när bredden ändras: adressfältet som fälls in ska inte flytta mittfältet.
+    if (window.innerWidth !== bredd) { bredd = window.innerWidth; vh = window.innerHeight || 700; }
+    var els = Array.prototype.slice.call(document.querySelectorAll(BC_RULLDELAR.map(function(d) { return '.bc-scen ' + d; }).join(',')));
+    els.forEach(function(el) { el.style.transform = ''; });
+    matt = els.map(function(el) {
+      var r = el.getBoundingClientRect();
+      return { el: el, topp: r.top + window.pageYOffset, h: r.height, nu: '' };
+    });
   }
   function luta() {
     ram = 0;
-    var lista = delar(), vh = window.innerHeight || 700;
-    Array.prototype.forEach.call(lista, function(el) {
-      if (!smal.matches || el.matches(':focus-within')) { el.style.transform = ''; return; }
-      var r = el.getBoundingClientRect(), y = 0, upp = false;
-      if (!r.height) { el.style.transform = ''; return; }                 // dold: kartan och resultatet före en beräkning
-      if (r.top > vh * .5) y = (r.top - vh * .5) / (vh * .5);               // på väg in nerifrån
-      else if (r.bottom < vh * .35) { y = (vh * .35 - r.bottom) / (vh * .35); upp = true; }   // på väg ut uppåt
-      if (y <= 0 || r.bottom < -vh || r.top > vh * 2) { el.style.transform = ''; return; }
-      y = Math.min(1, y);
-      el.style.transformOrigin = upp ? '50% 100%' : '50% 0';
-      el.style.transform = 'perspective(800px) translateZ(' + (-90 * y).toFixed(0) + 'px) rotateX(' + ((upp ? 30 : -30) * y).toFixed(1) + 'deg)';
+    if (!matt) mat();
+    var rull = window.pageYOffset;
+    matt.forEach(function(m) {
+      var t = '', topp = m.topp - rull;
+      if (smal.matches && m.h && topp < vh * 1.3 && topp + m.h > -vh * .3 && !m.el.matches(':focus-within')) {
+        var v = bcRullvinkel(topp, topp + m.h, vh);
+        if (v.y > 0) {
+          var o = v.upp ? 50 : -50;
+          t = 'translateY(' + o + '%) perspective(800px) translateZ(' + (-90 * v.y).toFixed(1) + 'px) rotateX(' +
+            ((v.upp ? 30 : -30) * v.y).toFixed(2) + 'deg) translateY(' + (-o) + '%)';
+        }
+      }
+      if (t !== m.nu) { m.nu = t; m.el.style.transform = t; }
     });
   }
   function bestall() { if (!ram) ram = requestAnimationFrame(luta); }
+  function matOm() { matt = null; bestall(); }
   window.addEventListener('scroll', bestall, { passive: true });
-  window.addEventListener('resize', bestall);
+  window.addEventListener('resize', function() { if (window.innerWidth !== bredd) matOm(); });
+  window.addEventListener('load', matOm);
   document.addEventListener('focusin', bestall);
   document.addEventListener('focusout', function() { setTimeout(bestall, 0); });
-  if (smal.addEventListener) smal.addEventListener('change', bestall);
+  if (window.ResizeObserver) new ResizeObserver(matOm).observe(document.body);
   bestall();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bcRullscen);
