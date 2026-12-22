@@ -2300,6 +2300,26 @@ function bcFetchRoute(sLon, sLat, eLon, eLat) {
     });
 }
 
+/** Rund kartnål i sidans färger. sort: a = start, b = mål, s = laddstopp. */
+function bcKartnal(sort, text) {
+  return L.divIcon({ className: '', html: '<div class="bc-nal bc-nal-' + sort + '">' + text + '</div>', iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16] });
+}
+
+/** Kartans rubrik: varifrån och vart. */
+function bcKartrubrik(fran, till) {
+  var titel = document.querySelector('#bc-mapCard .bc-map-title');
+  if (!titel || !titel.firstChild) return;
+  var namn = document.getElementById('bc-ruttNamn');
+  if (!namn) {
+    namn = document.createElement('span');
+    namn.id = 'bc-ruttNamn';
+    namn.className = 'bc-rutt-namn';
+    titel.replaceChild(namn, titel.firstChild);
+  }
+  namn.textContent = fran + ' → ' + till;
+  namn.title = namn.textContent;
+}
+
 function bcShowMapRoute(sLat, sLon, eLat, eLon, routeCoords, startName, endName) {
   var card = document.getElementById('bc-mapCard');
   if (card) card.classList.add('show');
@@ -2316,17 +2336,18 @@ function bcShowMapRoute(sLat, sLon, eLat, eLon, routeCoords, startName, endName)
   }
 
   var latLngs = routeCoords.map(function(c) { return [c[1], c[0]]; });
-  // Vit kant under linjen, så att rutten syns även mot vägarna på kartan.
+  // Guldlinje på mörk kant, med ett sken under och ett ljus som löper från A till B.
   bcRouteLayer = L.featureGroup([
-    L.polyline(latLngs, { color: '#fff', weight: 10, opacity: 0.95 }),
-    L.polyline(latLngs, { color: '#4f46e5', weight: 5, opacity: 1 })
+    L.polyline(latLngs, { color: '#facc15', weight: 18, opacity: 0.28, interactive: false }),
+    L.polyline(latLngs, { color: '#1a1033', weight: 9, opacity: 0.95, interactive: false }),
+    L.polyline(latLngs, { color: '#fbbf24', weight: 5, opacity: 1, interactive: false }),
+    L.polyline(latLngs, { color: '#fffbe6', weight: 4, opacity: 1, interactive: false, className: 'bc-rutt-ljus' })
   ]).addTo(bcMap);
 
-  var pinA = L.divIcon({ className: '', html: '<div style="background:#059669;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,0.3)">A</div>', iconSize:[28,28], iconAnchor:[14,14] });
-  var pinB = L.divIcon({ className: '', html: '<div style="background:#dc2626;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,0.3)">B</div>', iconSize:[28,28], iconAnchor:[14,14] });
-
-  L.marker([sLat, sLon], { icon: pinA }).addTo(bcMap).bindPopup('<b>Start:</b> ' + startName);
-  L.marker([eLat, eLon], { icon: pinB }).addTo(bcMap).bindPopup('<b>Destination:</b> ' + endName);
+  // Namnen kan komma från en delad länk, så de måste skyddas innan de blir HTML.
+  L.marker([sLat, sLon], { icon: bcKartnal('a', 'A'), title: 'Start' }).addTo(bcMap).bindPopup('<b>Start</b><br>' + bcEsc(startName));
+  L.marker([eLat, eLon], { icon: bcKartnal('b', 'B'), title: 'Destination' }).addTo(bcMap).bindPopup('<b>Destination</b><br>' + bcEsc(endName));
+  bcKartrubrik(startName, endName);
 
   bcKartaEgen = false;
   bcVisaHelaRutten();
@@ -3579,7 +3600,8 @@ function bcValdRackvidd() {
   if (!b || !m || !b.value || !m.value) return null;
   var km = BC_EV_RANGE[b.value] && BC_EV_RANGE[b.value][m.value];
   if (!(km > 0)) return null;
-  return { km: km, bil: b.value + ' ' + String(m.value).replace(/\s*\(el\)\s*$/i, '') };
+  var modell = String(m.value).replace(/\s*\(el\)\s*$/i, '');
+  return { km: km, bil: modell.indexOf(b.value) === 0 ? modell : b.value + ' ' + modell };   // "MG5", inte "MG MG5"
 }
 
 function bcFetchChargeStops() {
@@ -3618,6 +3640,17 @@ function bcMilText(km) {
   return (mil % 1 === 0 ? String(mil) : mil.toFixed(1).replace('.', ',')) + ' mil';
 }
 
+/** Zoomar kartan till ett laddstopp och öppnar dess ruta. "Visa hela rutten" tar en tillbaka. */
+function bcVisaStopp(nr) {
+  var m = bcStopMarkers[nr], ruta = document.getElementById('bc-map');
+  if (!bcMap || !m) return;
+  bcKartaEgen = true;
+  bcMap.setView(m.getLatLng(), 13, { animate: false });
+  m.openPopup();
+  var r = ruta.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > innerHeight) ruta.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+}
+
 function bcRenderChargeStops(data, vald) {
   bcInjectExtrasStyles();
   var results = document.getElementById('bc-results');
@@ -3634,38 +3667,40 @@ function bcRenderChargeStops(data, vald) {
                  document.querySelector('#bc-results .bc-trace');
     if (!anchor) return;
     anchor.insertAdjacentElement('afterend', box);
+    box.addEventListener('click', function(e) {
+      var b = e.target.closest && e.target.closest('[data-stopp]');
+      if (b) bcVisaStopp(+b.getAttribute('data-stopp'));
+    });
   }
   if (!data || !data.stopsNeeded || !data.stops || !data.stops.length) {
     box.style.display = 'none';
     return;
   }
-  var html = '<div class="bc-stops-title">🔌 Laddstopp längs rutten</div>';
-  data.stops.forEach(function(s) {
-    if (!s.station) return;
+  var stopp = data.stops.filter(function(s) { return s.station; });
+  function plats(id) { var el = document.getElementById(id); return bcEsc(el && el.value ? String(el.value).trim() : ''); }
+  var html = '<div class="bc-stops-title">' + BC_BLIXT + '<span>' + stopp.length + ' laddstopp längs rutten</span></div><ol class="bc-stopp">' +
+    '<li class="bc-stopp-ande"><i class="bc-nal bc-nal-a">A</i><span>' + (plats('bc-start') || 'Start') + '</span></li>';
+  stopp.forEach(function(s, k) {
     var st = s.station;
-    html += '<div>Stopp ' + s.order + ' · ' + bcMilText(s.distanceFromStartKm) + ' från start · <strong>' +
-      bcEsc(st.name) + '</strong> · ' + Math.round(st.maxEffKw) + ' kW' +
-      (st.chargepricePerKwh ? ' · ' + bcEsc(st.chargepricePerKwh) : '') + '</div>';
+    html += '<li><i class="bc-nal bc-nal-s">' + s.order + '</i><button type="button" data-stopp="' + k + '"><strong>' + bcEsc(st.name) + '</strong>' +
+      '<small>' + bcMilText(s.distanceFromStartKm) + ' från start</small><span class="bc-stopp-fakta"><em>' + Math.round(st.maxEffKw) + ' kW</em>' +
+      (st.chargepricePerKwh ? '<em class="pris">' + bcEsc(st.chargepricePerKwh) + '</em>' : '') + '</span></button></li>';
   });
+  html += '<li class="bc-stopp-ande"><i class="bc-nal bc-nal-b">B</i><span>' + (plats('bc-dest') || 'Mål') + '</span></li></ol>';
   var grund = vald
     ? 'Beräknat på ' + bcEsc(vald.bil) + 's räckvidd, ' + bcMilText(vald.km) + ' (WLTP), med 75 % per etapp'
     : 'Beräknat på en generisk elbil med ' + bcMilText(BC_STOPS_RANGE_KM) + ' räckvidd';
-  html += '<div class="bc-stops-note">' + grund + ' · stationer från Open Charge Map · priser ungefärliga — verifiera i operatörens app</div>';
+  html += '<div class="bc-stops-note">' + grund + '. Stationer från Open Charge Map. Priserna är ungefärliga, kontrollera i operatörens app.</div>';
   box.innerHTML = html;
   box.style.display = 'block';
   // ⚡-markörer på kartan för varje stopp
   if (bcMap && typeof L !== 'undefined') {
     bcStopMarkers.forEach(function(m) { bcMap.removeLayer(m); });
     bcStopMarkers = [];
-    data.stops.forEach(function(s) {
-      if (!s.station) return;
-      var icon = L.divIcon({ className: '', html:
-        '<div style="background:#f59e0b;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;' +
-        'align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,0.3)">⚡</div>',
-        iconSize: [26, 26], iconAnchor: [13, 13] });
-      var m = L.marker([s.station.lat, s.station.lon], { icon: icon }).addTo(bcMap)
+    stopp.forEach(function(s) {
+      var m = L.marker([s.station.lat, s.station.lon], { icon: bcKartnal('s', s.order), title: s.station.name, zIndexOffset: 500 }).addTo(bcMap)
         .bindPopup('<b>' + bcEsc(s.station.name) + '</b><br>' + Math.round(s.station.maxEffKw) + ' kW' +
-          (s.station.chargepricePerKwh ? ' · ' + bcEsc(s.station.chargepricePerKwh) : ''));
+          (s.station.chargepricePerKwh ? ' · ' + bcEsc(s.station.chargepricePerKwh) : ''), { maxWidth: 220, autoPanPadding: [12, 12] });
       bcStopMarkers.push(m);
     });
   }
@@ -4387,6 +4422,24 @@ function bcInjectTvaStyles() {
     '.bc-wrap.bc-scen .bc-res-item:not(.bc-big) :is(.bc-rlabel,.bc-runit){color:#cdc6ee}.bc-wrap.bc-scen .bc-res-item:not(.bc-big) .bc-rvalue{color:#fff}.bc-wrap.bc-scen .bc-map-title{color:#fff;border-color:rgba(250,204,21,.3);background:none}' +
     '.bc-wrap.bc-scen .bc-stops{border-color:rgba(250,204,21,.5);background:linear-gradient(160deg,#2b2160,#15102f);color:#fff}.bc-wrap.bc-scen .bc-stops a{color:#fde047}.bc-wrap.bc-scen .bc-stops-note{color:#cdc6ee;opacity:1}' +
     '.bc-wrap.bc-scen .bc-sparad{border:1px solid rgba(250,204,21,.45);background:rgba(255,255,255,.08);color:#fff}.bc-wrap.bc-scen .bc-sparad button{border-color:rgba(253,224,71,.5);background:rgba(255,255,255,.08);color:#fef9c3}' +
+    // ── Kartan: samma OpenStreetMap-bilder, inverterade och färgade åt lila
+    '.bc-scen #bc-map{background:#17123a}.bc-scen #bc-map .leaflet-tile-pane{filter:invert(1) hue-rotate(215deg) saturate(.75) brightness(1.05) contrast(.92)}' +
+    '.bc-wrap.bc-scen .bc-map-title{padding:12px 16px;font-size:1rem;letter-spacing:0;text-transform:none}.bc-rutt-namn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bc-hela-rutten{flex:none;min-height:36px}' +
+    '.bc-nal{display:grid;place-items:center;box-sizing:border-box;width:32px;height:32px;border:2px solid #fff;border-radius:50%;font:800 14px/1 "Segoe UI",system-ui,sans-serif;color:#fff}' +
+    '.bc-nal-a{background:#047857;box-shadow:0 0 16px 3px rgba(52,211,153,.75)}.bc-nal-b{background:#be123c;box-shadow:0 0 16px 3px rgba(251,113,133,.75)}.bc-nal-s{border-color:#231500;background:linear-gradient(135deg,#fde047,#f59e0b);color:#231500;box-shadow:0 0 16px 3px rgba(250,204,21,.8)}' +
+    '#bc-map .bc-nal-s{animation:bcNal 2.4s ease-in-out infinite}@keyframes bcNal{50%{box-shadow:0 0 24px 9px rgba(250,204,21,.55)}}' +
+    '#bc-map .bc-rutt-ljus{stroke-dasharray:14 170;animation:bcRutt 3.2s linear infinite;filter:drop-shadow(0 0 5px #fff)}@keyframes bcRutt{from{stroke-dashoffset:184}to{stroke-dashoffset:0}}' +
+    '#bc-map :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip){border:1px solid #fde047;background:#1a1440;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.6)}#bc-map .leaflet-popup-content{font-size:14px;line-height:1.5}#bc-map .leaflet-popup-content b{color:#fde047}#bc-map .leaflet-popup-close-button{color:#fff}' +
+    '#bc-map .leaflet-bar{border:1px solid rgba(253,224,71,.6)}#bc-map .leaflet-bar a{border-color:rgba(253,224,71,.3);background:#1a1440;color:#fde047}#bc-map .leaflet-bar a:hover{background:#33276f}#bc-map .leaflet-bar a.leaflet-disabled{color:#8a82b5}' +
+    '#bc-map .leaflet-control-attribution{background:rgba(19,14,48,.85);color:#d6d0f3}#bc-map .leaflet-control-attribution a{color:#fde68a}' +
+    // ── Laddstoppen: en tidslinje från A till B
+    '.bc-wrap.bc-scen .bc-stops{padding:16px;box-shadow:0 0 26px rgba(250,204,21,.13)}.bc-wrap.bc-scen .bc-stops-title{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:1.02rem;line-height:1.3}.bc-stops-title svg{flex:none;width:20px;height:20px;fill:#fde047;filter:drop-shadow(0 0 6px rgba(250,204,21,.9))}' +
+    '.bc-stopp{margin:0;padding:0;list-style:none}.bc-stopp li{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:12px;margin:0;padding:0 0 12px}.bc-stopp i{position:relative;z-index:1;font-style:normal}' +
+    '.bc-stopp li::before{content:"";position:absolute;left:15px;top:0;bottom:0;width:2px;background:repeating-linear-gradient(#fde047 0 6px,transparent 6px 12px);opacity:.7}.bc-stopp li:first-child::before{top:16px}.bc-stopp li:last-child::before{bottom:auto;height:16px}.bc-stopp-ande span{overflow-wrap:anywhere;font-weight:600;color:#fff}' +
+    '.bc-stopp button{display:block;width:100%;padding:10px 12px;border:1px solid rgba(196,181,253,.28);border-radius:12px;background:rgba(255,255,255,.06);color:#fff;font:inherit;line-height:1.4;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s}.bc-stopp button:hover{border-color:#fde047;background:rgba(250,204,21,.13);box-shadow:0 0 20px rgba(250,204,21,.3)}.bc-stopp button:focus-visible{outline:2px solid #fde047;outline-offset:2px}' +
+    '.bc-stopp strong{display:block;overflow-wrap:anywhere;font-size:.95rem}.bc-stopp small{display:block;font-size:.82rem;color:#cdc6ee}.bc-stopp-fakta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.bc-stopp-fakta em{padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.13);font-style:normal;font-size:.8rem;font-weight:700}.bc-stopp-fakta .pris{border-radius:10px;background:rgba(250,204,21,.2);color:#fde68a}' +
+    '.bc-wrap.bc-scen .bc-stops-note{margin-top:4px;font-size:.8rem;line-height:1.5}' +
+    '@media(prefers-reduced-motion:reduce){#bc-map .bc-nal-s,#bc-map .bc-rutt-ljus{animation:none}#bc-map .bc-rutt-ljus{display:none}}' +
     // Skenet runt kostnadsrutan gjorde sidan några pixlar för bred på telefon med minskad rörelse
     '@media(max-width:760px){.bc-wrap.bc-scen{overflow-x:clip}}' +
     // Så räknade vi
