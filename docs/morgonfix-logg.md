@@ -1,5 +1,116 @@
 # Morgonfix-logg
 
+## 2026-12-23
+
+**DOM: LARM** - evSpecs, modeller och cargo total föll i natt utan känd orsak.
+Baslinjen i /api/health gick från 677 (igår) till 672 (`/api/health`), /api/stats
+`models` från 2384 till 2379 och cargo-coverage `total` från 1896 till 1891
+(`medVolym` 1069->1064, `utanVolym` oförändrat 827). Kontrollräkningen går
+ändå ihop (cargo 1891 + evSpecs 672 + ice 960 = 3523 = variants i /api/stats),
+så det är inte ett räknarglapp mellan tabellerna - det är själva raderna som
+blivit färre, i både ev_spec och cargo_spec, med exakt samma tal (5) i båda.
+cargo-specs-jobbet rapporterade 0 nya bilnamn/0 bagagevolymer i natt (gjorde
+alltså ingenting), och B (ev-specs egen bagagefyllning) var också 0, så inget
+av de kända mekanismerna i avsnitt 3/3f förklarar ett FALL här - de förklarar
+bara stillestånd. LoggBuffert (`/api/admin/logg`) hade bara 3 WARN-rader
+sedan omstarten 22:53 (autosläpp av Hyundai Inster 2611, en köparkering
+samma bil, och ev-specs kollisionsspärren 171 st) - ingen ERROR, ingen rad om
+en borttagen cargo_spec- eller ev_spec-rad. Kollisionsspärren (171, mot ett
+normalt ~100) är den enda avvikande siffran i natt, men den spärren SKA bara
+hoppa över skrivningar, inte ta bort befintliga rader - jag har inget belägg
+för att den är orsaken, bara att den är ovanligt hög samma natt. Enligt
+baslinjereglerna skrivs ingen ny baslinje vid LARM - `docs/baslinje.json`
+lämnas orört på gårdagens 677/1896/2384, så fallet syns igen i morgon om det
+inte är åtgärdat. Jag har inte gissat orsaken och inte rört någon kod - det
+kräver Render-loggens INFO-nivå (utanför LoggBuffertens WARN/ERROR-filter)
+runt 00:00-00:27 svensk tid för att se vilka DELETE/UPDATE som gjorde det.
+
+**Grundkollen/körningen:** status OK, lastScrapeFinishedAt 2026-12-23 00:27:07,
+deployad commit fb22b68 matchar origin/main. uptimeSeconds 9740 (omstart
+22:53, före nattkedjan - ingen färsk omstart mitt i). newInsights 5
+(Teknikens Värld 0/2, Vi Bilägare 1/9, M Sverige 0/0, M3 0/4, AMS 1/3,
+CarUp 3/12, Folksam 0). ev-specs: uppdaterade 51 (över det väntade 0-25,
+mest ac: 44 - en AC-ladddatauppdatering hos ev-database, se ovan om
+kollisionerna). cargo-specs: 0 nya bilnamn, bagagevolymer 0 av 150 kvar
+(150 omprövningar). Bagagelarmet (3f): medVolym FÖLL (1069->1064) medan
+bagageMissar stod still (872 oförändrat) - det mönstret finns inte ens bland
+3f:s fyra fall (de täcker bara stillestånd och ett sjunkande bagageMissar,
+inte ett fallande medVolym) och hör ihop med LARM-fyndet ovan. Groq: HTTP
+200, OK, referensens tre modeller. vPIC: 291/0/275/126/165/AVVIKER 0 - exakt
+referensen. Drivmedel: 532/445/87/16 - exakt oförändrat, inga flippar.
+Kategorivakten: 0 utslag sedan omstart (~2,7 h). Kö (ad-check): 80 rader/44
+bilar, 0 LARM, 12 GRANSKA, 32 INGA_ANNONSER - samtliga rader redan
+`raderBeslutade` (låsta av tidigare beslut), så ingen ny kö-rad krävde
+beslut i natt.
+
+**Fynd för dig (ANVÄNDAREN BESLUTAR):** insikt 2611 (Vi Bilägare, Hyundai
+Inster, kategori suv) gick genom "kommande"-extravakten, parkerades och
+auto-släpptes samma natt (45 Blocket-annonser) - korrekt hantering enligt
+avsnitt 3b. Värt att notera: `basta-elbilar.json` klassar själva Hyundai
+Inster som **Småbil**, inte suv, men kategorivakten (InsightTaxonomy) gav 0
+utslag på raden i natt - jag är inte säker nog på var gränsen går för en
+liten crossover-formad elbil för att kalla det ett fynd, så jag skriver bara
+ut observationen i stället för att hävda ett hål i LAGA_MODELLER.
+
+**Splashvakten:** 6 appar OK (CarAdvice, Elbilsladdning, MiniPrisTåget,
+Bankomat 2.0, VäderKläder, Bränslekostnad). VARNING (oförändrad sedan
+12-22): Voyage AI (`api.voyageai.com`, `EmbeddingService.java`, semantisk
+sökning över expertinsikter) saknar fortfarande splashrad i CarAdvice.
+NY VARNING (Bränslekostnad): okänd extern värd `www.naturvardsverket.se` i
+koden - ny integration, förslag: en splashrad + en rad i INTEGRATIONER
+(rör ett annat repo, ändras inte här). Databaser, Dokumentläsaren,
+Fångdjupet, Java-labbar gav "fetch failed" igen - verifierat själv med
+curl/WebFetch: agent-proxyn ger `connect_rejected, HTTP 403` på alla fyra,
+samt på `biluthyrning.onrender.com`, `www.m3.se`, `carup.se` och
+`www.skatteverket.se` - samma molnmiljö-gap som 12-20 och 12-22, nu
+bekräftat att det även blockerar `www.skatteverket.se` (stoppade kvällens
+försök att hinna i kapp elkostnads mandagskoll, se nedan). Räknas enligt
+avsnitt 14 inte som apphaveri.
+
+**Elkostnaden (13b, extra kontroll):** `kontrollerad` i elkostnad.json står
+på 2026-12-13 - 10 dygn gammalt, och förra måndagen (12-21) verkar inte ha
+uppdaterat det (helgens/häromdagens nätverksgap, se ovan). Jag kunde INTE
+läsa Skatteverket eller elnätsbolagens sidor i natt (samma Allowed
+domains-gap), så jag har inte rört filen - `energiskattOre`/`elnatRorligOre`
+(36,0/28,0 öre) ligger kvar overifierade sedan 12-13. `/api/elkostnad`
+svarar 200, spotpriset (`bilresa`) är live (`_source: elprisetjustnu`,
+uppdaterat för en timme sedan). Vantar på dig: skatteverket.se och
+elnätsbolagens domäner i Allowed domains, så mandagskollen kan göras.
+
+### Morgonfixen
+- **Baslinjen: SKRIVS INTE** (ramar rad 15, LARM i natt) - `docs/baslinje.json`
+  oförändrad, gårdagens 677/1896/2384/2118 ligger kvar.
+- **Kö-beslut (atgarder.json):** inga nya i natt - hela kön är redan
+  `raderBeslutade` sedan tidigare nätter, 0 LARM i ad-check. Filen skriven
+  om till tom lista (`"atgarder": []`).
+- **Nytt laddtips (laddtips.json):** Mercedes GLB (insikt 2610, källa CarUp,
+  avgjord 12-22 i avsnitt 6 - GLB:s egen elbilsrad, inte EQB) - WLTP 615 km
+  mot 20-28 mil (200-280 km) vid hård vinterkörning med polisutrustning.
+  Kontrollerat mot `/api/ev-spec?car=Mercedes-Benz GLB` (85 kWh, 615 km,
+  353 kW - stämmer). Prov: `LaddtipsServiceTest` grönt efter tillägget.
+- **Bilvideorna (bilvideor.json):** 2 nya - "Volvos ödesbil heter EX50
+  leverans till sommaren!" (BilTV med Perstad, 12-22, hämtat ur videons
+  egen beskrivning) och "Vem är mest rädd – Europa eller Kina?" (Alriks
+  Bilar, 12-22). Tog bort de 2 äldsta (Trump-podden 12-17, Autogefühls
+  Li Auto L8 12-09 - kvar i `titlar`) för att hålla taket på 8. Prov:
+  `BilvideoUrvalServiceTest` grönt efter ändringen.
+- **Elbilsnyheter (elbilsnyheter.json):** inget nytt att dölja - alla
+  nattens/gårdagens rubriker handlar om elbilar, laddning, elpris eller
+  elbilsmarknaden; inga dubbletter från samma källa. Filen lämnad orörd.
+- **Bästa elbilarna (basta-elbilar.json):** `www.m3.se` onåbart i natt (se
+  Allowed domains-gapet ovan) - kunde inte kontrollera M3:s samlingssida.
+  Filen lämnad orörd.
+- **Kodfix:** ingen. Det enda fyndet som kräver kod (evSpecs/cargo-fallet)
+  saknar en entydig, bevisbar orsak - jag har inte rättat något jag bara
+  tror är fel.
+- `mvn test`: 1370 prov, 0 failures, 0 errors, 0 skipped. `mvn -DskipTests
+  package`: grönt (`target/caradvice-1.0.0.jar` byggd).
+- Lämnat: evSpecs/cargo-fallet (se DOM-raden - kräver Render-loggens
+  INFO-nivå), Hyundai Inster/basta-elbilar-observationen (se ovan), Voyage
+  AI-splashraden, naturvardsverket.se-splashraden (Bränslekostnad, annat
+  repo), Allowed domains-gapet (nu även skatteverket.se), elkostnads
+  mandagskoll (blockerad av samma gap).
+
 ## 2026-12-22
 
 **DOM: KOLLA** - ingen granskning/morgonfix gjordes natten 2026-12-20→21
