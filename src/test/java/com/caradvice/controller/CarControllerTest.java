@@ -440,6 +440,31 @@ class CarControllerTest {
     }
 
     @Test
+    void inloggadHarEgenPottAvenNarUppkopplingensArSlut() throws Exception {
+        when(groqService.getRecommendation(any()))
+                .thenReturn(new GroqService.Result(List.of(), false, 0, null));
+        com.caradvice.model.User konto = org.mockito.Mockito.mock(com.caradvice.model.User.class);
+        when(konto.getId()).thenReturn(4711L);
+        when(userService.extractToken("Bearer t")).thenReturn("t");
+        when(userService.findByToken("t")).thenReturn(java.util.Optional.of(konto));
+
+        // Någon annan på samma nätverk har förbrukat uppkopplingens sökningar.
+        for (int i = 0; i < 31; i++)
+            mvc.perform(post("/api/recommend").header("CF-Connecting-IP", "10.3.3.9")
+                    .contentType(MediaType.APPLICATION_JSON).content("{}"));
+        mvc.perform(get("/api/search-status").header("CF-Connecting-IP", "10.3.3.9"))
+           .andExpect(jsonPath("$.remaining").value(0));
+
+        mvc.perform(post("/api/recommend").header("CF-Connecting-IP", "10.3.3.9").header("Authorization", "Bearer t")
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+           .andExpect(status().isOk())
+           .andExpect(jsonPath("$.remainingSearches").value(29));
+        // Kontots räkning följer med till en annan uppkoppling.
+        mvc.perform(get("/api/search-status").header("CF-Connecting-IP", "10.3.3.10").header("Authorization", "Bearer t"))
+           .andExpect(jsonPath("$.remaining").value(29));
+    }
+
+    @Test
     void rekommendationRateLimitGer429EfterTrettioSokningar() throws Exception {
         when(groqService.getRecommendation(any()))
                 .thenReturn(new GroqService.Result(List.of(), false, 0, null));

@@ -591,7 +591,7 @@ public class CarController {
                                        @RequestHeader(value = "Authorization", required = false) String auth) {
         // Gamla WP-snippets postar fortfarande kategorin "ekonomibil" — se canonical().
         CarPreferences prefs = rawPrefs == null ? null : rawPrefs.canonical();
-        String ip = getClientIp(request);
+        String ip = sokNyckel(request, auth);
         boolean subscriber = userService.isActiveSubscriber(auth);
         boolean loggedIn = subscriber || userService.isLoggedIn(auth);
         if (!subscriber && isRateLimited(ip)) {
@@ -669,7 +669,7 @@ public class CarController {
         if (car1.equalsIgnoreCase(car2))
             return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Välj två olika bilar"));
 
-        String ip = getClientIp(httpReq);
+        String ip = sokNyckel(httpReq, auth);
         boolean subscriber = userService.isActiveSubscriber(auth);
         boolean loggedIn = subscriber || userService.isLoggedIn(auth);
         if (!subscriber && isRateLimited(ip)) {
@@ -696,7 +696,7 @@ public class CarController {
     public ResponseEntity<?> budgetAlternatives(@RequestBody CarPreferences rawPrefs, HttpServletRequest httpReq,
                                                 @RequestHeader(value = "Authorization", required = false) String auth) {
         CarPreferences prefs = rawPrefs == null ? null : rawPrefs.canonical();
-        String ip = getClientIp(httpReq);
+        String ip = sokNyckel(httpReq, auth);
         boolean subscriber = userService.isActiveSubscriber(auth);
         boolean loggedIn = subscriber || userService.isLoggedIn(auth);
         if (!subscriber && isRateLimited(ip)) {
@@ -718,7 +718,7 @@ public class CarController {
     @GetMapping("/search-status")
     public ResponseEntity<?> searchStatus(HttpServletRequest request,
                                           @RequestHeader(value = "Authorization", required = false) String auth) {
-        String ip = getClientIp(request);
+        String ip = sokNyckel(request, auth);
         boolean subscriber = userService.isActiveSubscriber(auth);
         boolean loggedIn = subscriber || userService.isLoggedIn(auth);
         Map<String, Object> body = new HashMap<>();
@@ -737,7 +737,7 @@ public class CarController {
     @PostMapping("/chat")
     public ResponseEntity<?> chat(@RequestBody Map<String, Object> req, HttpServletRequest httpReq,
                                   @RequestHeader(value = "Authorization", required = false) String auth) {
-        String ip = getClientIp(httpReq);
+        String ip = sokNyckel(httpReq, auth);
         boolean subscriber = userService.isActiveSubscriber(auth);
         boolean loggedIn = subscriber || userService.isLoggedIn(auth);
         // Kombinerad pott: chattfrågor räknas mot SAMMA pott som rekommendationer och
@@ -769,7 +769,7 @@ public class CarController {
     @PostMapping(value = "/chat/stream", produces = "text/event-stream")
     public ResponseEntity<StreamingResponseBody> chatStream(@RequestBody Map<String, Object> req, HttpServletRequest httpReq,
                                                             @RequestHeader(value = "Authorization", required = false) String auth) {
-        String ip = getClientIp(httpReq);
+        String ip = sokNyckel(httpReq, auth);
         boolean subscriber = userService.isActiveSubscriber(auth);
         boolean loggedInStream = subscriber || userService.isLoggedIn(auth);
         // Kombinerad pott: chattfrågor drar en sökning ur samma pott som sök/jämförelse.
@@ -1574,6 +1574,18 @@ public class CarController {
 
     private String getClientIp(HttpServletRequest request) {
         return com.caradvice.config.ClientIp.of(request);
+    }
+
+    /**
+     * Vem sökningen räknas på: kontot när man är inloggad, annars uppkopplingen.
+     *
+     * <p>Taket är detsamma. Men en inloggad ska inte få slut på sökningar för att någon annan
+     * på samma nätverk har sökt, och mobiloperatörernas kunder delar ofta uppkoppling.
+     */
+    private String sokNyckel(HttpServletRequest request, String auth) {
+        return userService.findByToken(userService.extractToken(auth))
+                .map(u -> "konto:" + u.getId())
+                .orElseGet(() -> getClientIp(request));
     }
 
     /** Antal poster inom ett fönster, utan att förbruka något. */
