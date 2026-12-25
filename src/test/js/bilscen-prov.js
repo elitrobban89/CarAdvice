@@ -112,7 +112,7 @@ prov("elbilens uppgifter delas upp efter frågan man har", () => {
   assert.deepStrictEqual(Object.values(d["Räckvidd"]), ["~45 mil", "~37 mil", "53 mil"]);
   assert.deepStrictEqual(Object.values(d["Hur ofta ladda?"]), ["var 13:e dag"]);
   assert.deepStrictEqual(d["Batteri"], { Storlek: "77,4 kWh", Typ: "NMC" });
-  assert.deepStrictEqual(d["Prisvärdhet"], { "Omdöme": "Bra", "Listpris från": "570 000 kr" });
+  assert.deepStrictEqual(d["Prisvärdhet"], { "Omdöme": "Bra" });
   assert.deepStrictEqual(d["Bagageutrymme"], { "Med baksätet": "490 liter" });
 });
 
@@ -124,15 +124,32 @@ prov("verklig räckvidd är WLTP minus 15 %, som i Elbilsladdning", () => {
 });
 
 prov("måttbandet märker bäst åt rätt håll och aldrig vid lika eller när en bil saknar talet", () => {
-  const a = { wltpKm: 400, daysPerCharge: 15, maxDcKw: 87, priceKr: 355000 }, b = { wltpKm: 320, daysPerCharge: 12, maxDcKw: 87, priceKr: 329000, batteryKwh: 50.3 };
+  const a = { wltpKm: 400, daysPerCharge: 15, maxDcKw: 87, blocketKr: 199900 }, b = { wltpKm: 320, daysPerCharge: 12, maxDcKw: 87, blocketKr: 169900, batteryKwh: 50.3 };
   const r = Object.fromEntries(caTejpRader(a, b).map((x) => [x.etikett, x]));
   assert.strictEqual(r["Verklig räckvidd"].bast, 0);
-  assert.strictEqual(r["Pris som ny"].bast, 1);
+  assert.strictEqual(r["Pris på Blocket"].bast, 1);
+  assert.strictEqual(r["Pris på Blocket"].sidor[0].text, "fr. 200 000 kr");
   assert.strictEqual(r["Snabbladdning"].bast, -1);
   assert.strictEqual(r["Batteri"].bast, -1);
   assert.strictEqual(r["Batteri"].sidor[0].text, "–");
   assert.strictEqual(r["Ladda"].sidor[1].text, "var 12:e dag");
   assert.deepStrictEqual(caTejpRader(null, null), []);
+});
+
+prov("märken samlas även när modellen sitter ihop med märket eller stavas olika", () => {
+  const i = kalla.indexOf("var CA_MARKE_NAMN"), kod = kalla.slice(i, kalla.indexOf("/** Emblemet för ett MÄRKE", i));
+  const { caMarkeAv, caModellLista } = new Function(kod + "return { caMarkeAv, caModellLista };")();
+  for (const [bil, marke] of [["MG4 Long Range", "MG"], ["MG MG4 XPOWER", "MG"], ["MG5", "MG"], ["MG ZS EV", "MG"], ["MGB", "MGB"], ["Mazda3", "Mazda"],
+    ["Skoda Kamiq", "Škoda"], ["Škoda Enyaq", "Škoda"], ["Citroen C3", "Citroën"], ["Mercedes EQB", "Mercedes-Benz"], ["Range Rover Sport", "Land Rover"], ["Volvo V60", "Volvo"]])
+    assert.strictEqual(caMarkeAv(bil), marke, bil);
+  // Samma modell ur två källor visas en gång, och värdet är ett av de riktiga namnen.
+  assert.deepStrictEqual(caModellLista(["MG MG4 Premium Long Range", "MG5", "MG4 Premium Long Range"]),
+    [{ namn: "MG4 Premium Long Range", visa: "MG4 Premium Long Range" }, { namn: "MG5", visa: "MG5" }]);
+});
+
+prov("km blir mil även med smala mellanslag och hårda bindestreck", () => {
+  assert.strictEqual(caKmTillMil("räckvidd på 440\u202fkm"), "räckvidd på 44 mil");
+  assert.strictEqual(caKmTillMil("350\u2011400\u2009km"), "35\u201140 mil");
 });
 
 prov("delad ledning ger ingen pokal", () => {

@@ -3424,19 +3424,22 @@ public class GroqService {
     private static final int FAMILJE_ELBILAR_MAX = 4;
 
     /**
-     * Elbilarna i en familjebilssökning där drivmedlet är öppet.
+     * De familjestora elbilarna i en familjebilssökning där drivmedlet är öppet eller el.
      *
      * <p>{@link #affordableModelsLine} gäller bara rena elbilssökningar. Den som valde Familjebil,
      * 200 000 kr och lät drivmedlet vara öppet fick därför en prompt utan ett enda elbilspris, och
      * MG5 (elkombi från 180 000 kr) föreslogs aldrig. Utan laddbox får ett förslag vara en elbil,
      * och {@link #laddningUtanBox} ber om bilar som inte laddas till de andra två.
+     *
+     * <p>Laddbox hemma sätter drivmedlet till el i formuläret. Prislistan ensam gav då MG ZS EV,
+     * ID.3 och Niro för 200 000 kr, men inte MG5 som har mest bagage av dem.
      */
     static String familjeElbilarLine(CarPreferences prefs) {
         String drivmedel = prefs.fuelType();
         boolean oppet = drivmedel == null || drivmedel.isBlank() || "spelar ingen roll".equals(drivmedel);
         FuelIntent avsikt = fuelIntent(drivmedel, prefs.carCategory());
-        if (!oppet || !harGolvvakt(prefs) || !requiresFamilySizedCar(prefs)
-                || requiresSuvShapedCar(prefs) || avsikt.pureEv() || avsikt.phev()) return "";
+        if (!(oppet || avsikt.pureEv()) || !harGolvvakt(prefs) || !requiresFamilySizedCar(prefs)
+                || requiresSuvShapedCar(prefs) || avsikt.phev()) return "";
         int minst = (int) Math.round(prefs.budget() * BUDGET_OVRE_DEL_ANDEL);
         int tak = prefs.budget() + BUDGET_CEILING_MARGIN_KR;
         List<String> ryms = FAMILJE_ELBILAR.stream()
@@ -3446,6 +3449,10 @@ public class GroqService {
                         .replace(',', ' ') + ")")
                 .toList();
         if (ryms.isEmpty()) return "";
+        if (avsikt.pureEv())
+            return " FAMILJESTORA ELBILAR I BUDGETEN, mest bagage för pengarna först: " + String.join(", ", ryms)
+                    + ". Minst två av de tre förslagen ska komma härifrån, och den första ska vara med om inget i"
+                    + " profilen talar emot den.";
         return " ELBILAR SOM RYMS (uppmätta begagnatpriser): " + String.join(", ", ryms)
                 + (prefs.hasCharger()
                     ? ". Laddbox finns och drivmedlet är öppet, så ett av de tre förslagen ska vara en av dessa."
