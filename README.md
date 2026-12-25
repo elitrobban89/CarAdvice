@@ -1366,7 +1366,7 @@ Följden: budgetrutan, bagagestegen, kvotrutans trappa och bränslekalkylatorns 
 
 **Ändringar i `ev-app.js` den 2026-12-20** (gjorda i Elbilsladdning och kopierade hit; detaljerna står i Elbilsladdnings README):
 
-- **Tabellerna i "Jämför bilarna" i 3D**: pelare för topp tre och din bil, listan som en trumma.
+- **"Jämför bilarna"**: en egen bild per blad (linjer, blixtar, punktdiagram, mätare, väg, glapp), listan som en trumma.
 - **3D-menyn med två solsystem**: Min elbil räknar på den valda bilen, Allmänt om elbil samlar tips, nyheter och videor.
 - **Nya sidor för den valda bilen**: Laddning, och Räckvidd & batteri. Elpriset räknas om till bilen.
 - **Laddstationer, karta och AI-råd ligger under "Planera rutt"** och söks först när man öppnar den. Överst väljer man bara bil och årlig körsträcka.
