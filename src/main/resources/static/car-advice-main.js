@@ -2276,6 +2276,7 @@ function caTrappanHtml(harRad) {
   };
   return (harRad ? '<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(245,158,11,.25)"></div>' : '')
        + rad('Utan konto', CA_SEARCHES_PER_HOUR + ' sökningar per timme — kostar ingenting', false)
+       + rad('Med konto', CA_SEARCHES_INLOGGAD + ' sökningar per timme — kostar ingenting', false)
        + rad('29 kr/mån', '<b>obegränsat</b>, plus AI EV Laddassistent', true);
 }
 
@@ -5373,10 +5374,9 @@ function caOpenSubscribe() {
    gränsen i backend måste den ändras här. /api/search-status skickar numera med limit +
    period, och när de finns vinner de över konstanten nedan.
 
-   Ett enda tal sedan 2026-08-22: gratiskontot är avskaffat och alla utan prenumeration har
-   samma pott, inloggad som ej. Dygnstaket (100) står MEDVETET inte här — det är en
+   Inloggade har en större pott sedan 2026-12-26, räknad per konto. Dygnstaken (100 och 300) står MEDVETET inte här — det är en
    kostnadsbroms mot skript, inte ett erbjudande, och en besökare når det aldrig. */
-var CA_SEARCHES_PER_HOUR = 30;
+var CA_SEARCHES_PER_HOUR = 30, CA_SEARCHES_INLOGGAD = 100;
 
 /* "Senast använda inställningar" återställs inte längre (2026-09-25): varje landning börjar
    på startläget, se caForvalStartlage. Båda generationerna av nyckeln städas bort så de inte
@@ -5413,7 +5413,7 @@ function caUpdateSubBar(isSubscriber, isLoggedIn, remaining, limit, period) {
     if (caEmail) { emailEl.textContent = caEmail; emailEl.style.display = 'inline'; }
   } else if (isLoggedIn || caEmail) {
     title.textContent = 'Inloggad';
-    var inLim = limit || CA_SEARCHES_PER_HOUR;
+    var inLim = limit || CA_SEARCHES_INLOGGAD;
     var inPer = (period === 'day') ? 'i dag' : 'denna timme';
     desc.textContent = remaining !== null ? ' – ' + remaining + ' av ' + inLim + ' s\xf6kningar kvar ' + inPer : ' – ' + inLim + ' s\xf6kningar per timme';
     if (remaining !== null && remaining <= 5) bar.classList.add('ca-sub-bar-limited');

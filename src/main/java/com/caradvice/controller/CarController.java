@@ -107,9 +107,9 @@ public class CarController {
      * var flaskhalsen — och kontoflödet var dessutom trasigt fram till 08-20 (rel="noopener"),
      * så nivån hade knappt två dygn med fungerande registrering.
      *
-     * Nu gäller SAMMA tak för alla utan prenumeration, inloggad som ej: 30 i timmen. Ett konto
-     * skapas hädanefter för att prenumerera, inte för att få en större pott. Prenumeranter
-     * räknas inte alls (se subscriber-grenen i getRecommendation).
+     * Från 2026-08-22 gällde SAMMA tak för alla utan prenumeration: 30 i timmen. Sedan 2026-12-26
+     * har inloggade 100 i timmen och en egen räkning per konto (se {@link #sokNyckel}).
+     * Prenumeranter räknas inte alls (se subscriber-grenen i getRecommendation).
      *
      * DYGNSTAKET ÄR EN KOSTNADSBROMS, INTE EN KONVERTERINGSSPÄRR. 30/timme per IP är 720
      * sökningar per dygn, och varje sökning är ett Groq-anrop mot en gratisplan med TPM-tak.
@@ -122,8 +122,11 @@ public class CarController {
      * alla andra bakom samma NAT till midnatt.
      */
     private static final int SEARCHES_PER_HOUR = 30;
+    private static final int SEARCHES_PER_HOUR_INLOGGAD = 100;
     private static final long HOUR_WINDOW_MS = 3_600_000L;
     private static final int SEARCHES_PER_DAY = 100;
+    private static final int SEARCHES_PER_DAY_INLOGGAD = 300;
+    private static final String KONTO_PREFIX = "konto:";
     private static final long DAY_WINDOW_MS = 24 * 60 * 60 * 1000L;
 
     /**
@@ -729,7 +732,7 @@ public class CarController {
         // timme" är olika texter, och klienten kan inte gissa det ur remaining ensam.
         // Sedan trappan avskaffades är timpotten den som gäller i praktiken; dygnstaket är
         // en kostnadsbroms som en besökare aldrig når, så baren ska inte prata om det.
-        body.put("limit", subscriber ? null : SEARCHES_PER_HOUR);
+        body.put("limit", subscriber ? null : timtak(ip));
         body.put("period", subscriber ? null : "hour");
         return ResponseEntity.ok(body);
     }
@@ -1579,13 +1582,21 @@ public class CarController {
     /**
      * Vem sökningen räknas på: kontot när man är inloggad, annars uppkopplingen.
      *
-     * <p>Taket är detsamma. Men en inloggad ska inte få slut på sökningar för att någon annan
+     * <p>En inloggad ska inte få slut på sökningar för att någon annan
      * på samma nätverk har sökt, och mobiloperatörernas kunder delar ofta uppkoppling.
      */
     private String sokNyckel(HttpServletRequest request, String auth) {
         return userService.findByToken(userService.extractToken(auth))
-                .map(u -> "konto:" + u.getId())
+                .map(u -> KONTO_PREFIX + u.getId())
                 .orElseGet(() -> getClientIp(request));
+    }
+
+    private static int timtak(String nyckel) {
+        return nyckel.startsWith(KONTO_PREFIX) ? SEARCHES_PER_HOUR_INLOGGAD : SEARCHES_PER_HOUR;
+    }
+
+    private static int dygnstak(String nyckel) {
+        return nyckel.startsWith(KONTO_PREFIX) ? SEARCHES_PER_DAY_INLOGGAD : SEARCHES_PER_DAY;
     }
 
     /** Antal poster inom ett fönster, utan att förbruka något. */
@@ -1611,8 +1622,8 @@ public class CarController {
             list.add(now);
             return list;
         });
-        return anvandaInom(ip, HOUR_WINDOW_MS) > SEARCHES_PER_HOUR
-                || anvandaInom(ip, DAY_WINDOW_MS) > SEARCHES_PER_DAY;
+        return anvandaInom(ip, HOUR_WINDOW_MS) > timtak(ip)
+                || anvandaInom(ip, DAY_WINDOW_MS) > dygnstak(ip);
     }
 
     /**
@@ -1621,8 +1632,8 @@ public class CarController {
      * åt någon som har två kvar på dygnet.
      */
     private int remainingSearches(String ip) {
-        long kvarTimme = SEARCHES_PER_HOUR - anvandaInom(ip, HOUR_WINDOW_MS);
-        long kvarDygn = SEARCHES_PER_DAY - anvandaInom(ip, DAY_WINDOW_MS);
+        long kvarTimme = timtak(ip) - anvandaInom(ip, HOUR_WINDOW_MS);
+        long kvarDygn = dygnstak(ip) - anvandaInom(ip, DAY_WINDOW_MS);
         return (int) Math.max(0, Math.min(kvarTimme, kvarDygn));
     }
 
@@ -1631,11 +1642,11 @@ public class CarController {
      * besked: det ena betyder "vänta en stund", det andra "det här ser ut som en robot".
      */
     private String limitMessage(String ip) {
-        if (anvandaInom(ip, DAY_WINDOW_MS) > SEARCHES_PER_DAY) {
-            return "Du har använt " + SEARCHES_PER_DAY + " sökningar det senaste dygnet."
+        if (anvandaInom(ip, DAY_WINDOW_MS) > dygnstak(ip)) {
+            return "Du har använt " + dygnstak(ip) + " sökningar det senaste dygnet."
                     + " Som prenumerant är sökningarna obegränsade.";
         }
-        return "Du har använt dina " + SEARCHES_PER_HOUR + " sökningar denna timme."
+        return "Du har använt dina " + timtak(ip) + " sökningar denna timme."
                 + " Försök igen om en stund — som prenumerant är sökningarna obegränsade.";
     }
 }

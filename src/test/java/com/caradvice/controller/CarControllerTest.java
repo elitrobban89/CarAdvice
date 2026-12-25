@@ -458,10 +458,11 @@ class CarControllerTest {
         mvc.perform(post("/api/recommend").header("CF-Connecting-IP", "10.3.3.9").header("Authorization", "Bearer t")
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
            .andExpect(status().isOk())
-           .andExpect(jsonPath("$.remainingSearches").value(29));
+           .andExpect(jsonPath("$.remainingSearches").value(99));
         // Kontots räkning följer med till en annan uppkoppling.
         mvc.perform(get("/api/search-status").header("CF-Connecting-IP", "10.3.3.10").header("Authorization", "Bearer t"))
-           .andExpect(jsonPath("$.remaining").value(29));
+           .andExpect(jsonPath("$.limit").value(100))
+           .andExpect(jsonPath("$.remaining").value(99));
     }
 
     @Test
