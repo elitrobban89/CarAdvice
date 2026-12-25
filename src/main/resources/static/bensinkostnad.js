@@ -2676,6 +2676,9 @@ function bcHeroFarger() {
   var hero = document.querySelector('.bc-header');
   // Underrubriken säger allt kalkylatorn gör. Skrivs härifrån, så att WP-blocket slipper klistras om.
   var underrubrik = hero && hero.querySelector && hero.querySelector('p');
+  // Sidans HTML har ett mjukt bindestreck före s:et, så telefonen bröt "Bränslekostnad-sberäkning".
+  var titel = hero.querySelector('h2');
+  if (titel) titel.innerHTML = 'Bränslekostnads<span class="bc-titel-slut">beräkning</span>';
   if (underrubrik) underrubrik.innerHTML = 'Räkna ut vad resan kostar, jämför bilar och se hur mycket du <strong>sparar på elbil</strong> med din årliga körsträcka.';
   if (!hero) return;
   if (!document.getElementById('bc-hero-farger')) {
@@ -2914,7 +2917,15 @@ function bcScen() {
     '.bc-scen .bc-stops{margin:0 12px 14px;background:#fffbeb;border-color:#fcd34d;color:#422006}' +
     // ── Telefon: lägre toppyta, så att första fältet syns direkt
     '@media(max-width:999px){' +
-      '.bc-scen .bc-header{padding:22px 18px 18px}.bc-scen .bc-header-icon{display:none}.bc-scen .bc-header h2{font-size:1.7rem}' +
+      '.bc-scen .bc-header{padding:22px 18px 18px}.bc-scen .bc-header-icon{display:none}.bc-scen .bc-header h2{font-size:min(1.7rem,5.8vw);white-space:nowrap}' +
+      '.bc-scen .bc-titel-slut{color:#fde047;text-shadow:0 0 16px rgba(250,204,21,.45)}' +
+      // Under 16 px zoomar iPhone in sidan när man trycker i ett fält, och man får zooma ut själv.
+      '.bc-scen :is(input,select,textarea){font-size:16px!important}' +
+      '.bc-scen .bc-input-wrap :is(input,select){height:auto;min-height:48px;line-height:1.35}' +
+      // Inget väntande dubbeltryck och en knapp som känns nedtryckt.
+      '.bc-scen :is(button,a,select,label,input){touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
+      '.bc-scen button:active{filter:brightness(1.18)}' +
+      '.bc-scen .bc-demo-banner a.bc-kortlank{min-height:40px;box-sizing:border-box}' +
       '.bc-scen .bc-card{padding:18px 16px}.bc-scen .bc-card-title{margin-bottom:14px}' +
       '.bc-scen .bc-res-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-scen .bc-res-item:not(.bc-big){padding:13px 14px}' +
       '.bc-scen .bc-res-item.bc-res-mil{grid-column:1/-1}' +
@@ -3036,14 +3047,14 @@ function bcRullscen() {
           '{animation-play-state:paused!important}' +
       '}' +
       (!egen ? '' :
-      '@keyframes bc-rull-in{from{transform:translateY(-50%) perspective(800px) translateZ(-90px) rotateX(-30deg) translateY(50%)}' +
+      '@keyframes bc-rull-in{from{transform:translateY(-50%) perspective(800px) translateZ(-45px) rotateX(-18deg) translateY(50%)}' +
         'to{transform:translateY(-50%) perspective(800px) translateZ(0) rotateX(0deg) translateY(50%)}}' +
       '@keyframes bc-rull-ut{from{transform:translateY(50%) perspective(800px) translateZ(0) rotateX(0deg) translateY(-50%)}' +
-        'to{transform:translateY(50%) perspective(800px) translateZ(-90px) rotateX(30deg) translateY(-50%)}}' +
+        'to{transform:translateY(50%) perspective(800px) translateZ(-45px) rotateX(18deg) translateY(-50%)}}' +
       '@media(max-width:999px) and (prefers-reduced-motion:no-preference){' +
         val.join(',') + ',.bc-scen #bc-calcBtn{animation:bc-rull-in linear backwards,bc-rull-ut linear forwards!important;' +
           'animation-timeline:view(),view()!important;' +
-          'animation-range:entry-crossing 0% entry-crossing 50svh,exit-crossing calc(100% - 35svh) exit-crossing 100%!important}' +
+          'animation-range:entry-crossing 0% entry-crossing 34svh,exit-crossing calc(100% - 35svh) exit-crossing 100%!important}' +
         val.map(function(v) { return v + ':focus-within'; }).join(',') + '{animation:none!important}' +
       '}');
     (document.head || document.documentElement).appendChild(s);
@@ -5641,7 +5652,8 @@ function bcWireEvents() {
   try {
     document.querySelectorAll('h1').forEach(function(el) {
       if (el.textContent.trim().toLowerCase().indexOf('bränslekostnad') !== -1 && !el.querySelector('.bc-page-title')) {
-        el.innerHTML = '<span class="bc-page-title">' + el.textContent + '</span>';
+        // Ordet är längre än en smal telefon är bred: bryt mellan orden, inte mitt i "beräkni-ng"
+        el.innerHTML = '<span class="bc-page-title">' + el.textContent.replace(/kostnadsberäkning/i, 'kostnads\u00adberäkning') + '</span>';
       }
     });
   } catch(e) {}
@@ -5774,6 +5786,49 @@ function bcFastHuvudHojd() {
   return Math.min(hojd, 160);
 }
 
+/** Öppnad från hemskärmen, inte i en flik. */
+function bcInstallerad() {
+  try {
+    return navigator.standalone === true ||
+      !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  } catch (e) { return false; }
+}
+
+/**
+ * Den installerade appen är bara kalkylatorn (2026-12-25). Förut öppnade ikonen hela
+ * WordPress-sidan med meny, säljtext och sidfot, som man sedan rullades förbi. Allt som ligger
+ * bredvid vägen ner till .bc-wrap göms, utom kalkylatorns egna delar (id eller klass på bc).
+ * I webbläsaren är sidan oförändrad.
+ */
+function bcAppLage() {
+  var wrap = document.querySelector('.bc-wrap');
+  if (!wrap || !bcInstallerad() || !document.documentElement.classList) return;
+  document.documentElement.classList.add('bc-app');
+  for (var el = wrap; el.parentElement && el !== document.body && !el.classList.contains('wp-site-blocks'); el = el.parentElement) {
+    Array.prototype.forEach.call(el.parentElement.children, function (granne) {
+      if (granne === el || /^(SCRIPT|STYLE|LINK)$/.test(granne.tagName)) return;
+      if (/^bc/.test(granne.id || '') || /(^|\s)bc/.test(granne.getAttribute('class') || '')) return;
+      granne.classList.add('bc-app-dold');
+    });
+    el.parentElement.classList.add('bc-app-vag');
+  }
+  var s = document.createElement('style');
+  s.textContent =
+    '.bc-app-dold{display:none!important}' +
+    '.bc-app,.bc-app body{background:#14112f!important}' +
+    '.bc-app .bc-app-vag{margin:0 auto!important;padding:0!important;max-width:none!important;min-height:0!important}' +
+    '@media(max-width:999px){.bc-app .bc-wrap.bc-scen{width:100%!important;max-width:none!important;margin:0!important;border-radius:0!important;border-width:0!important;box-shadow:none!important;' +
+      'min-height:100svh;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}' +
+      '.bc-app .bc-scen .bc-header{border-radius:0}}';
+  document.head.appendChild(s);
+  // Statusraden i kalkylatorns färg i stället för manifestets orange
+  var farg = document.querySelector('meta[name="theme-color"]') || document.head.appendChild(document.createElement('meta'));
+  farg.setAttribute('name', 'theme-color');
+  farg.setAttribute('content', '#2b2468');
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bcAppLage);
+else bcAppLage();
+
 function bcRullaTillAppen() {
   if (bcRullningGjord) return;
   bcRullningGjord = true;
@@ -5782,15 +5837,23 @@ function bcRullaTillAppen() {
   if (location.hash || bcAnvandarenRullade) return;
   var mal = document.querySelector('.bc-wrap');
   if (!mal) return;
+  if (bcInstallerad()) return; // appen visar bara kalkylatorn, och den ligger redan överst
   var topp = mal.getBoundingClientRect().top + window.pageYOffset - bcFastHuvudHojd() - 12;
   if (topp <= 8) return; // kalkylatorn syns redan
   var lugnt = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  try { window.scrollTo({ top: topp, behavior: lugnt ? 'auto' : 'smooth' }); }
+  // Den som varit här förut ska inte behöva se sidan åka förbi igen.
+  try { window.scrollTo({ top: topp, behavior: lugnt || bcSettSplashen() ? 'auto' : 'smooth' }); }
   catch (e) { window.scrollTo(0, topp); }
 }
 
+/** Splashen visas bara första besöket. Samma nyckel som i splashen längre ner. */
+function bcSettSplashen() {
+  try { return !!localStorage.getItem('bc_splash_seen_v1'); } catch (e) { return false; }
+}
+
 (function bcPlaneraLandning() {
-  var TAK_MS = 1400;
+  // Taket finns för splashen. Den som redan sett den landar direkt.
+  var TAK_MS = bcSettSplashen() ? 120 : 1400;
   window.addEventListener('bc-splash-klar', bcRullaTillAppen);
   setTimeout(function () {
     // Ligger splashen kvar sköter eventet ovan landningen — den vet när den släpper.
