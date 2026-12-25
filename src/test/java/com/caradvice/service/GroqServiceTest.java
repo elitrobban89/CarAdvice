@@ -3742,4 +3742,39 @@ class GroqServiceTest {
         assertThat(GroqService.fragarOmUtrymme("Vad är fordonsskatten för en elbil?")).isFalse();
         assertThat(GroqService.fragarOmUtrymme(null)).isFalse();
     }
+
+    private static CarPreferences familjeEl(int budget, Integer maxAlder, Integer bagage) {
+        return new CarPreferences(budget, "familjebil", true, 12_430, "pendling", 4, false, "el",
+                "spelar ingen roll", "köp", maxAlder, bagage);
+    }
+
+    private static CarRecommendation bara(String titel) {
+        return new CarRecommendation(titel, null, null, List.of(), null, null, null, null, null, null, null, null, null, null);
+    }
+
+    @Test
+    void enBilFyllsPaTillTreOlikaInomBudgeten() {
+        when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new BlocketPriceService.PriceRange(190_000, 260_000, 12, "190 000 – 260 000 kr (12 annonser)"));
+        var bilar = service().fyllTillTre(List.of(bara("MG MG5 (2022)")), familjeEl(200_000, 5, null));
+        assertThat(bilar).hasSize(3);
+        assertThat(bilar.get(0).title()).isEqualTo("MG MG5 (2022)");
+        assertThat(bilar.get(1).price()).contains("190").endsWith("kr");
+        assertThat(bilar.stream().filter(b -> GroqService.sammaBil(b.title(), "MG5"))).hasSize(1);
+        assertThat(bilar).extracting(CarRecommendation::title).noneMatch(n -> n.contains("Enyaq") || n.contains("EV6"));
+    }
+
+    @Test
+    void bilarOverBudgetenFyllsAldrigPa() {
+        when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new BlocketPriceService.PriceRange(300_000, 400_000, 12, ""));
+        assertThat(service().fyllTillTre(List.of(bara("MG5 (2022)")), familjeEl(200_000, 5, null))).hasSize(1);
+    }
+
+    @Test
+    void sammaBilKannsIgenTrotsOlikaNamn() {
+        assertThat(GroqService.sammaBil("Kia e-Niro (2021)", "Kia Niro EV")).isTrue();
+        assertThat(GroqService.sammaBil("MG MG4 (2022)", "MG4")).isTrue();
+        assertThat(GroqService.sammaBil("Volkswagen ID.3 (2021)", "Volkswagen ID.4")).isFalse();
+    }
 }

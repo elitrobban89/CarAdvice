@@ -1317,7 +1317,9 @@ public class GroqService {
                 }
                 log.warn("Ingen bil klarade kraven ({}) — returnerar tomt svar i stället för fel",
                         String.join(", ", activeConstraints(prefs)));
-                return new Result(List.of(), false, 0, null);
+                List<CarRecommendation> reserver = fyllTillTre(List.of(), prefs);
+                if (!reserver.isEmpty()) store(key, reserver, null);
+                return new Result(reserver, false, 0, null);
             }
             log.warn("Visar {} av 3 kort — resten bröt mot en regel ({})", parsed.size(), e.getMessage());
         } catch (RuntimeException e) {
@@ -1375,8 +1377,129 @@ public class GroqService {
             result = unika;
         }
 
+        // Låg varje förslag över budgeten byts de mot bilar som ryms, om det finns några.
+        List<CarRecommendation> fyllda = fyllTillTre(shortfall == null ? result : List.of(), prefs);
+        if (!fyllda.isEmpty()) {
+            result = fyllda;
+            shortfall = null;
+        }
+
         store(key, result, shortfall);
         return new Result(result, false, 0, shortfall);
+    }
+
+    /** Så många Blocketuppslag får påfyllningen kosta. Varje svar cachas i 30 minuter. */
+    private static final int MAX_RESERVUPPSLAG = 14;
+
+    /** Vanliga bensin-, diesel- och hybridbilar att fylla på med. Elbilar och laddhybrider har egna pristabeller. */
+    private static final List<String> RESERV_FAMILJ = List.of("Volkswagen Passat", "Skoda Octavia", "Volvo V60",
+            "Skoda Superb", "Toyota Corolla", "Kia Ceed", "Ford Focus", "Volkswagen Golf");
+    private static final List<String> RESERV_SUV = List.of("Kia Sportage", "Hyundai Tucson", "Skoda Karoq",
+            "Nissan Qashqai", "Volkswagen T-Roc", "Volvo XC40", "Skoda Kamiq", "Peugeot 3008");
+    private static final List<String> RESERV_SMABIL = List.of("Toyota Yaris", "Skoda Fabia", "Volkswagen Polo",
+            "Renault Clio", "Hyundai i20", "Kia Picanto", "Peugeot 208");
+
+    /** Fördel och nackdel för de bilar som oftast fylls på. Övriga får en allmän text. */
+    private static final Map<String, List<String>> RESERV_TEXT = Map.ofEntries(
+            Map.entry("MG5", List.of("Elkombi med stort bagage för pengarna", "Laddar långsammare än många konkurrenter på långresa")),
+            Map.entry("MG4", List.of("Bakhjulsdriven och trevlig att köra", "Mindre bagage än en kombi")),
+            Map.entry("Volkswagen ID.3", List.of("Rymlig kupé för en bil i Golfklassen", "Mindre bagage än en kombi")),
+            Map.entry("Volkswagen ID.4", List.of("Hög sittställning och gott om plats bak", "Drar mer ström än en lägre bil på motorväg")),
+            Map.entry("Tesla Model 3", List.of("Låg förbrukning och tillgång till Teslas snabbladdare", "Bagageluckan har en smal öppning")),
+            Map.entry("Polestar 2", List.of("Stor baklucka som öppnas hela vägen upp", "Trångt för den som sitter i mitten bak")),
+            Map.entry("Kia Niro EV", List.of("Lättkörd med låg förbrukning", "Laddar långsammare än många konkurrenter på långresa")),
+            Map.entry("MG ZS EV", List.of("Hög sittställning till lågt pris", "Kortare räckvidd i de tidiga årsmodellerna")));
+
+    /** Modellerna som kan fylla på en sökning, bäst först. Vakterna avgör sedan vilka som får vara med. */
+    static List<String> reservmodeller(CarPreferences prefs) {
+        FuelIntent avsikt = fuelIntent(prefs.fuelType(), prefs.carCategory());
+        boolean suv = requiresSuvShapedCar(prefs);
+        List<String> ut = new ArrayList<>();
+        if (avsikt.pureEv() || avsikt.phev()) {
+            if (avsikt.pureEv() && !suv && requiresFamilySizedCar(prefs)) ut.addAll(FAMILJE_ELBILAR);
+            Map<String, Integer> golv = avsikt.phev() ? (suv ? SUV_PHEV_PRICE_FLOOR_KR : PHEV_PRICE_FLOOR_KR)
+                    : (suv ? SUV_EV_PRICE_FLOOR_KR : EV_PRICE_FLOOR_KR);
+            // Dyrast först: närmast det budgeten räcker till.
+            golv.entrySet().stream()
+                    .filter(e -> e.getValue() <= prefs.budget() + BUDGET_CEILING_MARGIN_KR)
+                    .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                    .map(Map.Entry::getKey).filter(n -> !ut.contains(n)).forEach(ut::add);
+            ut.removeIf(n -> EV_PRICE_FLOOR_KR.getOrDefault(n, 0) > prefs.budget() + BUDGET_CEILING_MARGIN_KR);
+            return ut;
+        }
+        String kategori = prefs.carCategory() == null ? "" : prefs.carCategory().toLowerCase(java.util.Locale.ROOT);
+        return suv ? RESERV_SUV : kategori.startsWith("sm") ? RESERV_SMABIL : RESERV_FAMILJ;
+    }
+
+    /** Som {@link #sameModel}, men "Kia e-Niro" är också "Kia Niro EV" och "MG MG4" är "MG4". */
+    static boolean sammaBil(String a, String b) {
+        return sameModel(reservnamn(a), reservnamn(b));
+    }
+
+    private static String reservnamn(String titel) {
+        return CarTitle.stripYear(titel).replaceAll("(?i)^MG\\s+(?=MG)", "").replaceAll("(?i)\\s+e-(?=niro|kona)", " ")
+                .replaceAll("(?i)\\s+(EV|Electric)$", "").trim();
+    }
+
+    /**
+     * Fyller på till tre bilar när AI:n gav färre som håller måttet.
+     *
+     * <p>Prompten ber om tre, men vakterna och budgettaket fäller de som inte passar. Familjebil på
+     * el för 200 000 kr gav därför ibland en eller två bilar. Reserverna kommer ur våra egna listor,
+     * går genom samma vakter och måste finnas på Blocket inom budgeten. Inget AI-anrop, så det går
+     * fort och fungerar även när AI-tjänsten är full. Räcker inte kraven till tre bilar blir det
+     * färre: en bil som bryter mot användarens krav visas aldrig.
+     */
+    List<CarRecommendation> fyllTillTre(List<CarRecommendation> bilar, CarPreferences prefs) {
+        if (bilar.size() >= 3 || !harGolvvakt(prefs)) return bilar;
+        List<CarRecommendation> ut = new ArrayList<>(bilar);
+        var vakt = validatorFor(prefs);
+        var filter = adFilterFor(prefs.fuelType(), prefs.carCategory(), prefs.transmission());
+        int iAr = java.time.Year.now().getValue();
+        int aldst = iAr - (prefs.maxAgeYears() != null ? prefs.maxAgeYears() : 6);
+        int uppslag = 0;
+        for (String modell : reservmodeller(prefs)) {
+            if (ut.size() >= 3 || uppslag >= MAX_RESERVUPPSLAG) break;
+            if (ut.stream().anyMatch(b -> sammaBil(b.title(), modell))) continue;
+            // Prisraden täcker ett år åt varje håll, så året efter det äldsta tillåtna provas först.
+            for (int ar = Math.min(aldst + 1, iAr); ar <= Math.min(aldst + 3, iAr) && uppslag < MAX_RESERVUPPSLAG; ar++) {
+                CarRecommendation kort = reservkort(modell, ar, null, prefs);
+                try { vakt.accept(List.of(kort)); } catch (RuleViolationException e) { continue; }
+                uppslag++;
+                BlocketPriceService.PriceRange pris = blocketPriceService.fetchPriceRange(kort.title(), filter);
+                if (pris == null || pris.count() < 2) continue;
+                if (exceedsBudgetCeiling(pris, prefs.budget())) break;   // nyare årsmodeller är dyrare
+                String prisText = formatSekSpace(pris.minKr()) + "–" + formatSekSpace(pris.maxKr()) + " kr";
+                ut.addAll(enrichRecommendations(List.of(reservkort(modell, ar, prisText, prefs)), prefs.kmPerYear(), prefs.fuelType(), false,
+                        null, null, false, filter));
+                break;
+            }
+        }
+        if (ut.size() > bilar.size())
+            log.info("Fyllde på från {} till {} bilar: {}", bilar.size(), ut.size(),
+                    ut.stream().map(CarRecommendation::title).toList());
+        return ut;
+    }
+
+    private CarRecommendation reservkort(String modell, int ar, String pris, CarPreferences prefs) {
+        String titel = modell + " (" + ar + ")";
+        List<String> text = RESERV_TEXT.get(modell);
+        FuelIntent avsikt = fuelIntent(prefs.fuelType(), prefs.carCategory());
+        List<String> plus = new ArrayList<>();
+        if (text != null) plus.add(text.get(0));
+        if (avsikt.pureEv() && prefs.hasCharger()) plus.add("Går att ladda hemma över natten");
+        if (requiresFamilySizedCar(prefs)) plus.add("Tillräckligt stor för en familj");
+        plus.add("Finns till salu inom din budget");
+        com.caradvice.model.FuelSpecDto bransle = null;
+        if (!avsikt.pureEv()) {
+            try {
+                var v = iceConsumptionService.consumptionForTitle(titel, null, prefs.fuelType(), ar);
+                if (v != null) bransle = new com.caradvice.model.FuelSpecDto(v.literPerMil() * 10, null, null, null, v.fuel());
+            } catch (Exception ignored) {}
+        }
+        return new CarRecommendation(titel, pris, "Uppfyller kraven i din sökning och ryms i budgeten.", plus,
+                text != null ? text.get(1) : "Utrustning och motor skiljer sig mellan bilarna, så jämför innan du väljer",
+                null, null, null, null, null, bransle, null, null, null);
     }
 
     /**
