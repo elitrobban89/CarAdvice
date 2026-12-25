@@ -288,7 +288,8 @@ public class BlocketPriceService {
             // 3 021-4 695 kr/mån där, mot 12 375 kr/mån när dyraste änden togs med.
             if (kapad && !leasing) {
                 JsonNode dyrast = fetchDocs(query, year, leasing, "PRICE_DESC", milTak);
-                if (dyrast != null) prices.addAll(pricesFrom(dyrast, year, leasing, digits, milTak, filter));
+                if (dyrast != null)
+                    return rangeOf(prices, pricesFrom(dyrast, year, false, digits, milTak, filter), false, true);
             }
 
             return rangeOf(prices, leasing, kapad);
@@ -466,13 +467,26 @@ public class BlocketPriceService {
     }
 
     private PriceRange rangeOf(List<Integer> prices, boolean leasing, boolean kapad) {
-        if (prices.isEmpty()) return null;
-        Collections.sort(prices);
-        int n = prices.size();
-        int median = prices.get(n / 2);
-        int min = prices.get(0), max = prices.get(n - 1);
-        for (int p : prices) { if (p >= 0.4 * median) { min = p; break; } }
-        for (int p : prices) { if (p <= 2.5 * median) max = p; }
+        return rangeOf(prices, List.of(), leasing, kapad);
+    }
+
+    /**
+     * Prisspannet ur den billigaste och den dyraste änden av träfflistan.
+     *
+     * <p>Varje ände mäts mot sin EGEN median. Slogs de ihop hamnade medianen bland de dyraste
+     * bilarna när modellen sålts länge, och då räknades hela den billiga änden som avvikare:
+     * Volvo V60 visades från 562 900 kr och Golf från 501 004 kr (2026-12-25).
+     */
+    PriceRange rangeOf(List<Integer> billiga, List<Integer> dyra, boolean leasing, boolean kapad) {
+        List<Integer> lag = billiga.stream().sorted().toList();
+        List<Integer> hog = dyra.isEmpty() ? lag : dyra.stream().sorted().toList();
+        if (lag.isEmpty()) lag = hog;
+        if (lag.isEmpty()) return null;
+        int n = billiga.size() + dyra.size();
+        int lagMedian = lag.get(lag.size() / 2), hogMedian = hog.get(hog.size() / 2);
+        int min = lag.get(0), max = hog.get(hog.size() - 1);
+        for (int p : lag) { if (p >= 0.4 * lagMedian) { min = p; break; } }
+        for (int p : hog) { if (p <= 2.5 * hogMedian) max = p; }
         String antal = kapad ? "50+ annonser" : n + " annonser";
         String formatted = sekFmt.format(min) + " – " + sekFmt.format(max)
                 + (leasing ? " kr/mån (" : " kr (") + antal + ")";

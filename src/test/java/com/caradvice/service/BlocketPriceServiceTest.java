@@ -439,4 +439,14 @@ class BlocketPriceServiceTest {
         assertThat(range.minKr()).isEqualTo(125_500);
         assertThat(range.count()).isEqualTo(2);
     }
+
+    @Test
+    void denBilligaAndenKastasInteForAttDyraBilarArFler() {
+        // En modell som sålts länge: gamla exemplar för under hundra tusen, nya för sexhundra.
+        var spann = new BlocketPriceService().rangeOf(
+                java.util.List.of(12_000, 89_000, 94_900, 99_000, 105_000),
+                java.util.List.of(562_900, 575_000, 589_000, 599_900, 608_800, 5_900_000), false, true);
+        assertThat(spann.minKr()).isEqualTo(89_000);
+        assertThat(spann.maxKr()).isEqualTo(608_800);
+    }
 }
