@@ -416,3 +416,15 @@ if (document.readyState === 'loading') {
 } else {
   evCheckAuth();
 }
+
+// Installerbar som app på mobilen (2026-12-25): app-install.js länkar in manifest och ikon för
+// just den här sidan och visar en installationsknapp. Egen fil, så att alla tre sidorna delar den.
+(function () {
+  try {
+    if (window.elitrobbanAppInstall || !document.head) return;
+    var s = document.createElement('script');
+    s.src = 'https://caradvice.onrender.com/app-install.js';
+    s.async = true;
+    document.head.appendChild(s);
+  } catch (e) { /* sidan fungerar lika bra utan */ }
+})();

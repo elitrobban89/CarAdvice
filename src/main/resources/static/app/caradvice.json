@@ -1,0 +1,32 @@
+{
+  "id": "https://elitrobban.se/bilradgivning/",
+  "name": "CarAdvice – AI Bilrådgivning",
+  "short_name": "CarAdvice",
+  "description": "AI-driven bilrådgivare som rekommenderar rätt bil baserat på dina behov",
+  "start_url": "https://elitrobban.se/bilradgivning/",
+  "scope": "https://elitrobban.se/bilradgivning/",
+  "display": "standalone",
+  "background_color": "#0f0c29",
+  "theme_color": "#8b5cf6",
+  "lang": "sv",
+  "icons": [
+    {
+      "src": "https://caradvice.onrender.com/app/caradvice-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://caradvice.onrender.com/app/caradvice-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://caradvice.onrender.com/app/caradvice-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

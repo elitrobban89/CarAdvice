@@ -24,6 +24,13 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedHeaders("Authorization", "Content-Type", "Stripe-Signature")
                 .allowCredentials(false)
                 .maxAge(3600);
+        // Appmanifesten (static/app/) hamtas av webblasaren over domangransen fran
+        // WordPress-sidorna. Utan CORS gar sidorna inte att installera som appar.
+        registry.addMapping("/app/**")
+                .allowedOrigins(allowedOrigins)
+                .allowedMethods("GET", "HEAD")
+                .allowCredentials(false)
+                .maxAge(3600);
     }
 
     @Bean
