@@ -1,5 +1,158 @@
 # Morgonfix-logg
 
+## 2026-12-25
+
+**DOM: LARM** - tredje natten i rad med samma avvikelse som 12-23/12-24,
+fortfarande olöst: evSpecs (672), cargo-coverage `total` (1892) och
+/api/stats `models` (2380) ligger kvar på den nivå de föll till för två
+nätter sedan, under gällande baslinje (677/1896/2384 från 12-22). I natt
+varken föll eller återhämtade de sig (evSpecs 672→672, cargo total
+1892→1892, models 2380→2380) - samma läge som i går, bara en natt till.
+Kontrollräkningen går fortfarande ihop (cargo 1892 + evSpecs 672 + ice 960
+= 3524 = variants i /api/stats) och insights (2151) stämmer exakt mot
+id-tillväxten (baslinjens 2610 + 5 + 20 + 8 i natt = 2643 = dagens högsta
+id), så det är inte ett nytt räknarglapp. `/api/admin/logg` (uptimeSeconds
+85274, samma omstart som i går, 22:53 UTC 12-22) höll 44 rader tillbaka
+till 12-24 01:58 - ingen ERROR, inget om en borttagen ev_spec- eller
+cargo_spec-rad. Samma begränsning som de senaste två nätterna: orsaken
+kräver Render-loggens INFO-nivå, som ligger utanför det denna rutin kan
+läsa. Enligt baslinjereglerna (rad 15) skrivs ingen ny baslinje -
+`docs/baslinje.json` lämnas orört på 677/1896/2384/2118 ytterligare en
+natt.
+
+**Grundkollen:** status OK, lastScrapeFinishedAt 2026-12-25 00:25:39
+(vintertidsfönstret 00:15-00:50), deployad commit 926d393 matchar
+origin/main. uptimeSeconds 85030 (~23,6 h, omstart 2026-12-22 22:53 UTC -
+ingen färsk omstart, tredje natten med samma uptime-serie).
+
+**Nattens körning:** newInsights 8 (Teknikens Värld 0/1, Vi Bilägare 0/2,
+M Sverige 0/0, M3 0/3, Auto Motor & Sport 0/0, CarUp 8/12, Folksam 0).
+"0 av N" med N>0 hos Teknikens Värld/Vi Bilägare/M3 en enda natt - larmar
+inte på det (regeln i avsnitt 1). ev-specs: uppdaterade 7 (0-25 väntat),
+nya 0, kollisioner 171 (fortsatt förhöjt mot normala ~100, tredje natten i
+rad på samma nivå - men ingen rad föll bort i natt så jag har fortfarande
+inget belägg för att spärren orsakar fallet). cargo-specs: 0 nya bilnamn,
+bagagevolymer 0 av 154 kvar (153 omprövningar - fronten är i praktiken
+avbetad, O≈KB).
+
+**Groq-modellerna:** HTTP 200, status OK, referensens tre modeller
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** medVolym 1064 (oförändrat). Bagagelarmet (3f): bagageMissar
+873 (+1 mot gårdagens 872) - medVolym still + bagageMissar vuxit är
+VÄNTAT, inte avvikelse (KB 154 ≈ O 153, fronten avbetad). utanVolym 828
+(oförändrat). iceGenerations 291, missar 19 (310, stämmer). evPowers 568
+(oförändrat). Kö 80 rader/44 bilar (oförändrat). Kontrollräkning:
+1892+672+960=3524=variants. Allt stämmer utom de redan nämnda fallna
+talen.
+
+**Generationsåren:** total 291→291, missar 19→19 (310, väntat -
+stillestånd normalt). Notisen från i går kvarstår oförändrad: samtliga 19
+missar har `orsak: ej-hittad` (försöktDag 2026-12-20), ingen
+`vakten-avstod` längre - ingen AVVIKELSE per regeln (total faller inte,
+missar växer inte), men värt att fortsätta bevaka till nästa fönster.
+
+**vPIC-vakten:** kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, AVVIKER 0 - exakt referensen, nio+ mätningar i rad utan
+avvikelse.
+
+**Drivmedelsräknaren:** total 532, el 445, ice 87, manuella 16 - exakt
+oförändrat mot baslinjen. Alla elva elbils-raderna fortfarande `el`, alla
+fem handsatta ice-rader fortfarande `ice`. Inga flippar.
+
+**Kategorivakten:** totalt 7, iBufferten 7 (sedan omstart ~23,6 h sedan).
+Sex veteranutslag (Volvo 244 Turbo 1984, Saab Sonett II 1966, BMW M3 E30
+1987, Volvo 480 ES 1986, Mercedes W123 slutade tillverkas 1986, Saab 900
+Turbo 16 Aero 1987 - alla korrekt tömda på kategori+drivmedel) och ett
+vanligt kategoriutslag (Volkswagen Golf R32, "ingen småbil" - känd modell,
+vakten gör sitt jobb). Inga nya hål.
+
+**Nattens nya rader (2636-2643, 8 st):** alla CarUp, prisjämförelser på
+klassiska/veteranbilar (Volvo 244 Turbo, Saab Sonett II, BMW M3 E30, Volvo
+480 ES, Mercedes W123, Saab 900 Turbo 16 Aero) - samtliga redan korrekt
+hanterade av veteranvakten ovan, ingen åtgärd. 2643 (Volvo V70 2005,
+testomdöme, familjebil) - korrekt kategoriserad, inget fynd.
+
+**Tre regler (skatter, renoveringsobjekt, avvecklade modeller):** inga rena
+skatterader eller renoveringsobjekt i nattens rader. Inga avvecklade
+modeller i natt.
+
+**Värdeminskning:** 0 rader i natt om värdeminskning/restvärde/
+tillförlitlighet/livslängd/skrotålder - normalt.
+
+**Kommandevakten:** 80 rader/44 bilar, ad-check 0 hoppade. perStatus: LARM
+0, UPPSLAG_MISSLYCKADES 0, GRANSKA 12, ANNAN_DRIVLINA 0, INGA_ANNONSER 32 -
+samtliga rader redan `raderBeslutade`, ingen ny bil krävde beslut. Inga
+köbeslut skrevs i natt (atgarder.json redan tom, oförändrad).
+
+**Marknadsregeln:** inget ovanligt märke i nattens eller fönstrets rader -
+inget nytt fynd.
+
+**Splashvakten:** `node scripts/splash-vakt.js` kört. 6 appar OK
+(MiniPrisTåget, Bankomat 2.0, Elbilsladdning, CarAdvice, VäderKläder,
+Bränslekostnad). Två oförändrade VARNINGAR (Voyage AI saknar splashrad i
+CarAdvice; okänd extern värd www.naturvardsverket.se i Bränslekostnad).
+Databaser, Dokumentläsaren, Fångdjupet, Java-labbar: "fetch failed" -
+verifierat med curl (`connect_rejected, HTTP 403`) - samma molnmiljö-gap
+som senaste nätterna, räknas enligt avsnitt 14 inte som apphaveri.
+
+**Bilvideorna:** 50 klipp i appen från 8 kanaler (appen själv ikapp,
+nyaste 2026-12-24). 1 ny framlyft i natt: "Testar AI (röstassistenter) i
+Tesla, Volvo och Mercedes" (Elbilsmagasinet, 12-23) - jämför röstassistenter
+i tre stora elbilsmärken, text hämtad ordagrant ur beskrivningen. Tog bort
+den äldsta (Volkswagen ID.7 Tourer, 12-16) för att hålla taket på 8.
+Autogefühls nya klipp kontrollerade: Dacia Striker (QG78pS9Adk4) är
+LPG/fullhybrid, ingen elbilsvideo, ingen `titlar`-rad; Genesis GV60 Magma
+och Peugeot E-T16 har redan svensk titel sedan tidigare. **Observation,
+ingen åtgärd:** Genesis GV60 Magma (KYJ_F2tgYeI, svensk titel sedan 12-19)
+syns inte bland appens 50 klipp just nu - möjligen föll den ur
+Elbilsladdnings eget tak på 10 klipp per kanal när nyare Autogefühl-klipp
+kom in. Kan inte bevisas härifrån (koden ligger i Elbilsladdning) - bara en
+notis. Prov `BilvideoUrvalServiceTest` grönt efter ändringen.
+
+**Elbilsnyheterna:** 33 nyheter, nyaste 2026-12-24. Källor: CarUp (svarar,
+senast i dag), Auto Motor & Sport (svarar, senast 12-22, inom
+5-dagarsgränsen), M3 (svarar, senast i dag). Gick igenom nattens/gårdagens
+rubriker - alla handlar om elbilar, laddning, elpris eller elbilsmarknaden,
+inga dubbletter från samma källa. Inget nytt att dölja - filen lämnad
+orörd.
+
+**Bästa elbilarna:** www.m3.se onåbart i natt, tredje natten i rad - testat
+både med curl (`connect_rejected, HTTP 403`) och WebFetch (`ENOTFOUND`),
+samma Allowed domains-gap. Filen lämnad orörd (18 rader, `uppdaterad`
+2026-12-19).
+
+**Laddtips:** gick igenom `GET /api/admin/ev-fact-candidates` (60 rader
+granskade). De fyra högst poängsatta kandidaterna (2605 VW ID. California
+Cruise, 2610 Mercedes GLB, 2603 Tesla Model S, 2589 Smart EQ) finns redan i
+laddtips.json sedan tidigare nätter. Kvarvarande okontrollerade kandidater
+håller inte måttet: 2630 (Kia Seltos, konventionell hybrid - fel ämne,
+elbilsassistentens tips gäller laddning/batteri/räckvidd för elbilar), 2623
+(Lexus UX 300e - avvecklad modell, "gar att kopa i Sverige idag" uppfylls
+inte) och 2621 (Mercedes GLC - för vag jämförelse, poäng 1, ingen hård
+siffra att belägga). Inget nytt tips skrivet i natt - ingen kandidat höll
+måttet.
+
+### Morgonfixen
+- **Baslinjen: SKRIVS INTE** (ramar rad 15, LARM, tredje natten i rad) -
+  `docs/baslinje.json` oförändrad, 677/1896/2384/2118 ligger kvar.
+- **Kö-beslut (atgarder.json):** inga nya i natt - oförändrad tom lista.
+- **Nytt laddtips:** inget - ingen kandidat höll måttet, se ovan.
+- **Bilvideorna:** 1 ny framlyft, 1 äldsta borttagen, se ovan.
+- **Elbilsnyheter:** inget nytt att dölja, filen orörd.
+- **Bästa elbilarna:** orörd (M3 onåbart, tredje natten).
+- **Kodfix:** ingen. evSpecs/cargo-fallet saknar fortfarande en entydig,
+  bevisbar orsak (kräver Render-loggens INFO-nivå) - jag har inte gissat
+  och inte rättat något jag bara tror är fel.
+- `mvn test`: 1370 prov, 0 failures, 0 errors, 0 skipped. `mvn -DskipTests
+  package`: grönt (`target/caradvice-1.0.0.jar` byggd).
+- Lämnat: evSpecs/cargo/models-fallet (se DOM-raden, tredje natten - kräver
+  Render-loggens INFO-nivå runt 2026-12-22/23), Voyage AI- och
+  naturvardsverket.se-splashraderna (andra repon, oförändrat), Allowed
+  domains-gapet (databaser/dokumentlasaren/fangdjupet/java-labbar/m3.se),
+  generationsårens `ej-hittad`-skifte (ren notis), Genesis GV60
+  Magma-observationen (annat repo), basta-elbilar-kontrollen (M3 onåbart).
+
 ## 2026-12-24
 
 **DOM: LARM** - samma avvikelse som i natt mot 12-23, fortfarande olöst:
