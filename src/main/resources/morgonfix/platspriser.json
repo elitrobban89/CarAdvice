@@ -5,6 +5,7 @@
     {"plats": "kungsmässan", "ort": "Kungsbacka", "natverk": "ChargeNode", "pris": "~5,00 kr/kWh", "kalla": "https://chargefinder.com/se", "kontrollerad": "2026-12-21"},
     {"plats": "p-hus kungsgatan 6", "ort": "Kungsbacka", "natverk": "ChargeNode", "pris": "~5,00 kr/kWh", "kalla": "https://chargefinder.com/se", "kontrollerad": "2026-12-21"},
     {"plats": "bissmarksgatan", "ort": "Kungsbacka", "natverk": "E.ON", "pris": "~4,95 kr/kWh", "kalla": "https://www.edri.com/sv-se/app", "kontrollerad": "2026-12-21"},
-    {"plats": "kungsbacka storgatan", "ort": "Kungsbacka", "natverk": "Qwello", "pris": "~4,95 kr/kWh", "kalla": "https://qwello.se", "kontrollerad": "2026-12-22"}
+    {"plats": "kungsbacka storgatan", "ort": "Kungsbacka", "natverk": "Qwello", "pris": "~4,95 kr/kWh", "kalla": "https://qwello.se", "kontrollerad": "2026-12-22"},
+    {"plats": "kungsbacka badhuset", "ort": "Kungsbacka", "natverk": "ChargeNode", "pris": "~5,23 kr/kWh", "kalla": "https://chargenode.eu", "kontrollerad": "2026-12-25"}
   ]
 }
