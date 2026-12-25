@@ -140,6 +140,36 @@ public class EvSpecService {
      * strängregel kan skilja dem åt; det görs ett lager upp, av drivmedelsvakten och av regeln
      * att {@code ice_consumption} prövas före {@code ev_spec}.
      */
+    /**
+     * Bilnamnen till väljaren, med batteristorleken utskriven där den skiljer två bilar åt.
+     *
+     * <p>"MG ZS EV" är bilen med 72,6 kWh, men bara den gamla raden bar sin storlek i namnet. I
+     * listan stod därför "MG ZS EV" och "MG ZS EV 44.5 kWh", och den stora gick inte att hitta.
+     * Namnet byts bara när uppslaget på det nya namnet ger samma batteri.
+     */
+    public List<String> medBatteriINamnet(java.util.Collection<String> namnen) {
+        java.util.Map<String, EvSpec> rader = new java.util.HashMap<>();
+        for (EvSpec e : repo.findAll())
+            if (e.getCarName() != null) rader.putIfAbsent(e.getCarName().toLowerCase(java.util.Locale.ROOT), e);
+        java.util.Set<String> medStorlek = new java.util.HashSet<>();
+        java.util.regex.Pattern slut = java.util.regex.Pattern.compile("(?i)^(.+?)\\s+\\d+([.,]\\d+)?\\s*kWh$");
+        for (String n : namnen) {
+            var m = slut.matcher(n);
+            if (m.matches()) medStorlek.add(m.group(1).toLowerCase(java.util.Locale.ROOT));
+        }
+        java.util.TreeSet<String> ut = new java.util.TreeSet<>();
+        for (String n : namnen) {
+            String nyckel = n.toLowerCase(java.util.Locale.ROOT);
+            EvSpec rad = medStorlek.contains(nyckel) ? rader.get(nyckel) : null;
+            if (rad == null || rad.getBatteryKwh() == null || rad.getBatteryKwh() <= 0) { ut.add(n); continue; }
+            double kwh = rad.getBatteryKwh();
+            String nytt = n + " " + (kwh == Math.rint(kwh) ? String.valueOf((long) kwh) : String.valueOf(kwh)) + " kWh";
+            EvSpec traff = matchByTitle(nytt);
+            ut.add(traff != null && rad.getBatteryKwh().equals(traff.getBatteryKwh()) ? nytt : n);
+        }
+        return new java.util.ArrayList<>(ut);
+    }
+
     private EvSpec matchByTitle(String title) {
         if (title == null) return null;
         String cleaned = rensadTitel(title);
@@ -1612,6 +1642,9 @@ public class EvSpecService {
                 if (rad != null) {
                     Integer hamtad = evPowerService.hkFor(rad.getCarName());
                     if (hamtad != null) return hamtad;
+                    // Utan årtal i titeln säger batteriet vilken generation det är.
+                    Integer perRad = SYSTEM_POWER_PER_RAD.get(rad.getCarName().toLowerCase(java.util.Locale.ROOT));
+                    if (perRad != null) return perRad;
                 }
             } catch (Exception e) {
                 log.warn("ev_power kunde inte läsas för \"{}\": {}", title, e.getMessage());
@@ -1689,6 +1722,14 @@ public class EvSpecService {
      * <p>Källor kontrollerade 2026-08-14 (auto-data.net + EVKX/automobile-catalog):
      * e-Golf 24,2 kWh = 85 kW, 35,8 kWh = 100 kW; ZS EV 44,5 kWh = 105 kW, 72,6 kWh = 115 kW.
      */
+    private static final Map<String, Integer> SYSTEM_POWER_PER_RAD = Map.of(
+        "mg zs ev 44.5 kwh", 143,
+        "mg zs ev", 156,
+        "volkswagen e-golf 24.2 kwh", 115,
+        "volkswagen e-golf 35.8 kwh", 136,
+        "mg5 long range", 156,
+        "mg5 standard range", 177);
+
     private static final List<Systemeffekt> SYSTEM_POWER_HK = List.of(
         new Systemeffekt("MG Marvel R",             0, 180),
         new Systemeffekt("MG Marvel R Performance", 0, 288),

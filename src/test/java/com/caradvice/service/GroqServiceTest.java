@@ -2391,6 +2391,20 @@ class GroqServiceTest {
     }
 
     @Test
+    void tvaBatterierAvSammaBilGarAttJamfora() {
+        // Live 2026-12-26: "MG ZS EV" mot "MG ZS EV 44.5 kWh" gav fel, för AI:n svarade med samma titel två gånger.
+        var lika = List.of(bil("MG ZS EV"), bil("MG ZS EV"));
+        assertThat(service().valdaTitlar(lika, "MG ZS EV 44.5 kWh", "MG ZS EV 72.6 kWh"))
+                .extracting(CarRecommendation::title).containsExactly("MG ZS EV 44.5 kWh", "MG ZS EV 72.6 kWh");
+    }
+
+    @Test
+    void jamforelsenRorInteTitlarSomRedanStammer() {
+        var omvant = List.of(bil("Kia EV6"), bil("MG5"));
+        assertThat(service().valdaTitlar(omvant, "MG5", "Kia EV6")).isEqualTo(omvant);
+    }
+
+    @Test
     void anvandarensEgetArtalStarKvar() {
         // Angav användaren själv ett årtal är det ingen gissning, och då ska årsfiltret göra
         // precis det det är till för - titeln rörs inte.

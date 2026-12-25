@@ -48,7 +48,9 @@ public class BlocketprisController {
                 .body(Map.of("minKr", pris.minKr(), "maxKr", pris.maxKr(), "annonser", pris.count()));
     }
 
+    /** Väljaren kan ha lagt till batteristorleken (se EvSpecService.medBatteriINamnet). */
     private static boolean kand(List<String> namnen, String namn) {
-        return namnen != null && namnen.stream().anyMatch(namn::equalsIgnoreCase);
+        String utanBatteri = namn.replaceFirst("(?i)\\s+\\d+([.,]\\d+)?\\s*kWh$", "");
+        return namnen != null && namnen.stream().anyMatch(n -> n.equalsIgnoreCase(namn) || n.equalsIgnoreCase(utanBatteri));
     }
 }

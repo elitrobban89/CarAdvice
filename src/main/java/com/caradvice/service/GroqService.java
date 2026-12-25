@@ -610,7 +610,8 @@ public class GroqService {
             throw new RuntimeException("AI-tjänsten returnerade tomt svar. Försök igen.");
         }
         try {
-            return parseRecommendations(content);
+            // I en jämförelse har användaren valt bilarna, så lika titlar rättas i valdaTitlar.
+            return parseRecommendations(content, !label.startsWith("compareSpecific"));
         } catch (RuleViolationException e) {
             // Egen kanal för "giltig JSON men inga användbara bilar" — den loggar redan råsvaret
             // och leder till rättelseförsöket, inte till ett fel. Ska inte larma här.
@@ -2112,7 +2113,7 @@ public class GroqService {
             throw new RuntimeException(buildGroqErrorMessage(response.statusCode(), response.body()));
 
         List<CarRecommendation> parsed = parseWithRetry(response, reserveBody, "compareSpecific");
-        parsed = utanPahittadArsmodell(parsed, car1, car2);
+        parsed = valdaTitlar(utanPahittadArsmodell(parsed, car1, car2), car1, car2);
 
         List<CarRecommendation> result = enrichRecommendations(parsed, 15000);
         store(compareCacheKey, result, null);   // jämförelsen har ingen budget att bryta mot
@@ -2145,6 +2146,40 @@ public class GroqService {
                         r.fitSummary(), r.expertOpinion(), r.safetyRating(), r.evSpec(), r.cargoSpec(),
                         r.fuelSpec(), r.blocketPrice(), r.horsepower(), r.engineOptions()))
                 .collect(java.util.stream.Collectors.toList());
+    }
+
+    /**
+     * Användarens egna bilnamn tillbaka när AI:n har tappat det som skiljer dem åt.
+     *
+     * <p>"MG ZS EV 44.5 kWh" mot "MG ZS EV 72.6 kWh" kom tillbaka som "MG ZS EV" två gånger, och
+     * jämförelsen slutade i ett fel. Mot en annan bil var det värre: kortet fick tyst fel batteri.
+     */
+    List<CarRecommendation> valdaTitlar(List<CarRecommendation> rader, String car1, String car2) {
+        if (rader == null || rader.size() != 2) return rader;
+        String t1 = CarTitle.stripYear(rader.get(0).title()), t2 = CarTitle.stripYear(rader.get(1).title());
+        if (t1 == null || t2 == null) return rader;
+        boolean lika = t1.equalsIgnoreCase(t2);
+        // AI:n kan svara i omvänd ordning.
+        boolean omvant = !lika && (t1.equalsIgnoreCase(car2) || t2.equalsIgnoreCase(car1));
+        String[] valda = omvant ? new String[]{car2, car1} : new String[]{car1, car2};
+        List<CarRecommendation> ut = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            CarRecommendation r = rader.get(i);
+            if (!lika && batteri(valda[i]) == batteri(r.title())) { ut.add(r); continue; }
+            ut.add(new CarRecommendation(valda[i].replaceFirst("(?i)^MG\\s+(?=MG)", ""), r.price(), r.whyRecommended(),
+                    r.pros(), r.con(), r.fitSummary(), r.expertOpinion(), r.safetyRating(), r.evSpec(), r.cargoSpec(),
+                    r.fuelSpec(), r.blocketPrice(), r.horsepower(), r.engineOptions()));
+        }
+        return ut;
+    }
+
+    private double batteri(String titel) {
+        try {
+            var ev = evSpecService.formatForTitle(titel, 15000);
+            return ev == null ? 0 : ev.batteryKwh();
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     String buildCompareSystemPrompt() {
@@ -2236,6 +2271,10 @@ public class GroqService {
     }
 
     List<CarRecommendation> parseRecommendations(String content) throws Exception {
+        return parseRecommendations(content, true);
+    }
+
+    List<CarRecommendation> parseRecommendations(String content, boolean olikaBilar) throws Exception {
         String jsonStr = extractJson(content);
         JsonNode root;
         try {
@@ -2257,13 +2296,13 @@ public class GroqService {
             JsonNode node = root.get(key);
             if (node != null && node.isArray() && !node.isEmpty()) {
                 List<CarRecommendation> parsed = convertRecommendations(node);
-                if (parsed != null && !parsed.isEmpty()) return requireDistinctTitles(parsed);
+                if (parsed != null && !parsed.isEmpty()) return olikaBilar ? requireDistinctTitles(parsed) : parsed;
             }
         }
         // Last resort: if root itself is an array
         if (root.isArray() && !root.isEmpty()) {
             List<CarRecommendation> parsed = convertRecommendations(root);
-            if (parsed != null && !parsed.isEmpty()) return requireDistinctTitles(parsed);
+            if (parsed != null && !parsed.isEmpty()) return olikaBilar ? requireDistinctTitles(parsed) : parsed;
         }
         log.warn("AI returned no parseable recommendations. Raw: {}", content);
         // RÄTTELSEFÖRSÖK i stället för ett rakt fel (2026-08-28). Svaret var GILTIG JSON — det

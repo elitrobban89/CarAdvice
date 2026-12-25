@@ -843,7 +843,7 @@ public class CarController {
         TreeSet<String> names = new TreeSet<>();
         names.addAll(cargoSpecRepo.findAllCarNames());
         names.addAll(evSpecRepo.findAllCarNames());
-        return ResponseEntity.ok(new ArrayList<>(names));
+        return ResponseEntity.ok(evSpecService.medBatteriINamnet(names));
     }
 
     // Publikt: lätta live-antal för uppstartssplashen ("aktuellt värde"). Alla räkningar är
