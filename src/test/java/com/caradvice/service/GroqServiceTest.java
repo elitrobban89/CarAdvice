@@ -3760,8 +3760,15 @@ class GroqServiceTest {
         assertThat(bilar).hasSize(3);
         assertThat(bilar.get(0).title()).isEqualTo("MG MG5 (2022)");
         assertThat(bilar.get(1).price()).contains("190").endsWith("kr");
+        assertThat(bilar.subList(1, 3)).allSatisfy(b -> assertThat(b.expertOpinion()).isNotBlank());
         assertThat(bilar.stream().filter(b -> GroqService.sammaBil(b.title(), "MG5"))).hasSize(1);
         assertThat(bilar).extracting(CarRecommendation::title).noneMatch(n -> n.contains("Enyaq") || n.contains("EV6"));
+    }
+
+    @Test
+    void allaBilarSomKanFyllasPaHarEttOmdome() {
+        assertThat(GroqService.allaReservmodeller()).allSatisfy(m ->
+                assertThat(ReservOmdomen.forModell(m)).as(m).isNotBlank());
     }
 
     @Test

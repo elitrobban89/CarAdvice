@@ -1410,6 +1410,15 @@ public class GroqService {
             Map.entry("Kia Niro EV", List.of("Lättkörd med låg förbrukning", "Laddar långsammare än många konkurrenter på långresa")),
             Map.entry("MG ZS EV", List.of("Hög sittställning till lågt pris", "Kortare räckvidd i de tidiga årsmodellerna")));
 
+    /** Allt som någonsin kan fyllas på, oavsett budget. Provet kräver ett omdöme för var och en. */
+    static Set<String> allaReservmodeller() {
+        Set<String> alla = new java.util.TreeSet<>();
+        List.of(FAMILJE_ELBILAR, RESERV_FAMILJ, RESERV_SUV, RESERV_SMABIL).forEach(alla::addAll);
+        List.of(EV_PRICE_FLOOR_KR, SUV_EV_PRICE_FLOOR_KR, PHEV_PRICE_FLOOR_KR, SUV_PHEV_PRICE_FLOOR_KR)
+                .forEach(golv -> alla.addAll(golv.keySet()));
+        return alla;
+    }
+
     /** Modellerna som kan fylla på en sökning, bäst först. Vakterna avgör sedan vilka som får vara med. */
     static List<String> reservmodeller(CarPreferences prefs) {
         FuelIntent avsikt = fuelIntent(prefs.fuelType(), prefs.carCategory());
@@ -1520,7 +1529,7 @@ public class GroqService {
         }
         return new CarRecommendation(titel, pris, "Uppfyller kraven i din sökning och ryms i budgeten.", plus,
                 text != null ? text.get(1) : "Utrustning och motor skiljer sig mellan bilarna, så jämför innan du väljer",
-                null, null, null, null, null, bransle, null, null, null);
+                null, ReservOmdomen.forModell(modell), null, null, null, bransle, null, null, null);
     }
 
     /**
