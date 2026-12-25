@@ -1697,7 +1697,11 @@ public class EvSpecService {
         new Systemeffekt("Volkswagen e-Golf",    2017, 136),
         // ZS EV: 44,5 kWh (2019-2021) mot Long Range 72,6 kWh (facelift, europapremiär 2022)
         new Systemeffekt("MG ZS EV",                0, 143),
-        new Systemeffekt("MG ZS EV",             2022, 156)
+        new Systemeffekt("MG ZS EV",             2022, 156),
+        // MG5: 61,1 kWh Long Range = 115 kW, 50,3 kWh Standard Range = 130 kW (ArenaEV och
+        // Auto Express, 2026-12-26). Ett kort utan variantnamn visar Long Range-raden.
+        new Systemeffekt("MG5",                     0, 156),
+        new Systemeffekt("MG5 Standard Range",      0, 177)
     );
 
     /**

@@ -24,10 +24,10 @@ function klippUt(namn) {
   throw new Error("hittade inte slutet på " + namn);
 }
 
-const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur } = new Function(
+const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur } = new Function(
   "var caFigurNr = 0, caIsLeasing = false, caCurrentKm = 15000;\nfunction caScenTco(r) { return r.tco ? { perMonth: r.tco } : null; }\n" +
-  ["caVerkligKm", "caEsc", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner"].map(klippUt).join("\n") +
-  "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur };")();
+  ["caVerkligKm", "caEsc", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLaddKalender", "caLevandeFigur"].map(klippUt).join("\n") +
+  "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur };")();
 
 let fel = 0;
 function prov(namn, fn) {
@@ -237,6 +237,22 @@ prov("varje kategori har en egen bil med egen kaross eller lack", () => {
   const svg = Object.values(CA_KAT_BIL).map(b => { assert.ok(CA_KAROSS[b[3]], b[3]); return caVagBil("x", ...b); });
   assert.strictEqual(new Set(svg).size, 5);
   svg.forEach(s => assert.ok(!/NaN|undefined/.test(s) && (s.match(/class="ca-vag-hjul"/g) || []).length === 2));
+});
+
+prov("de levande figurerna ritar bilens egna tal", () => {
+  const mg5 = { price: "200 000 kr", horsepower: 156, evSpec: { carType: "EV", wltpKm: 400, winterKm: 280, daysPerCharge: 8, batteryKwh: 61.1, maxDcKw: 87, valueLabel: "Bra prisvärdhet" }, cargoSpec: { cargoLiters: 578, cargoMaxLiters: 1456 } };
+  const antal = (rubrik, klass, bil = mg5) => caLevandeFigur(rubrik, bil).svg.split(klass).length - 1;
+  assert.strictEqual(antal("Batteri", 'class="ca-lf-cell"'), 7);
+  assert.strictEqual(antal("Hur ofta ladda?", "ca-lf-laddag"), 3);
+  assert.strictEqual(antal("Hur snabbt laddar den?", "ca-lf-pil"), 4);
+  assert.strictEqual(antal("Bagageutrymme", "ca-lf-vaska"), 6);
+  assert.strictEqual(antal("Prisvärdhet", "ca-lf-hog"), 2);
+  const bilar = [mg5, diesel, bensin, el, phev, { evSpec: { carType: "EV" } }, {}];
+  bilar.forEach((b) => caSpecSektioner(b).forEach((d) => {
+    const f = caLevandeFigur(d.rubrik, b);
+    if (f) assert.ok(!/NaN|undefined|Infinity/.test(f.svg), d.rubrik);
+  }));
+  assert.strictEqual(caLevandeFigur("Batteri", {}), null);
 });
 
 console.log(fel ? "\n" + fel + " fel" : "\nAllt grönt");

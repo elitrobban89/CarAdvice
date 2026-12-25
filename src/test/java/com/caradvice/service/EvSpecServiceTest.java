@@ -1747,6 +1747,13 @@ class EvSpecServiceTest {
     }
 
     @Test
+    void mg5FarSinRiktigaEffektOchInteGissningen() {
+        assertThat(service().getSystemPowerHk("MG5 (2022)")).isEqualTo(156);
+        assertThat(service().getSystemPowerHk("MG5 Long Range (2023)")).isEqualTo(156);
+        assertThat(service().getSystemPowerHk("MG5 Standard Range (2023)")).isEqualTo(177);
+    }
+
+    @Test
     void utanArtalAvstarNarGenerationernaSkiljerSig() {
         // Två generationer, olika effekt, inget år att välja på: en "verifierad" siffra som
         // gäller halva årsspannet är sämre än AI:ns gissning, för den bär vår etikett.
