@@ -230,22 +230,24 @@ var CA_API_BASE = window.CA_API_URL || 'https://caradvice.onrender.com';
     '.ca-vp{display:contents;}' +
     // Fast position och ett z-index högt nog att stå över sidans glaslager. Bottnen är
     // helt ogenomskinlig — en panel man kan läsa igenom går inte att sikta i.
-    '.ca-vp-panel{position:fixed;z-index:99999;background:#1a1235;border:1.5px solid rgba(139,92,246,.4);border-radius:13px;box-shadow:0 18px 44px rgba(0,0,0,.6);padding:11px;}' +
+    '.ca-vp-panel{box-sizing:border-box;overflow:hidden;position:fixed;z-index:99999;background:#1a1235;border:1.5px solid rgba(139,92,246,.4);border-radius:13px;box-shadow:0 18px 44px rgba(0,0,0,.6);padding:11px;}' +
     '.ca-vp-sok{width:100%;box-sizing:border-box;padding:8px 11px;margin-bottom:9px;background:rgba(255,255,255,.06);border:1px solid rgba(139,92,246,.3);border-radius:9px;color:#e2e8f0;font-size:.8rem;outline:none;}' +
     '.ca-vp-steg{display:flex;width:200%;transition:transform .3s cubic-bezier(.22,1,.36,1);}' +
     '.ca-vp-steg.ca-vp-at-modeller{transform:translateX(-50%);}' +
+    // Steget man inte är på göms, annars skymtar det i panelens kant.
+    '.ca-vp-marken,.ca-vp-modeller{transition:visibility 0s;}.ca-vp-at-modeller .ca-vp-marken,.ca-vp-steg:not(.ca-vp-at-modeller) .ca-vp-modeller{visibility:hidden;transition-delay:.3s;}' +
     '.ca-vp-marken,.ca-vp-modeller{width:50%;flex-shrink:0;max-height:300px;overflow-y:auto;overscroll-behavior:contain;}' +
     '.ca-vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;padding:1px;}' +
     '.ca-vp-marke,.ca-vp-modell{display:flex;align-items:center;gap:8px;padding:7px;width:100%;background:rgba(139,92,246,.07);border:1.5px solid rgba(139,92,246,.18);border-radius:10px;color:#e2e8f0;font-family:inherit;text-align:left;cursor:pointer;transition:all .15s;}' +
     '.ca-vp-marke:hover,.ca-vp-modell:hover{background:rgba(139,92,246,.2);border-color:rgba(139,92,246,.6);}' +
     '.ca-vp-txt{display:flex;flex-direction:column;min-width:0;}' +
-    '.ca-vp-namn{font-size:.78rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+    '.ca-vp-namn{color:#fff;font-size:.78rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     '.ca-vp-antal{font-size:.64rem;color:rgba(255,255,255,.45);}' +
     '.ca-vp-mono{width:30px;height:30px;flex-shrink:0;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:800;background:rgba(139,92,246,.22);color:#c4b5fd;border:1.5px solid rgba(139,92,246,.35);}' +
     // Emblemplattan är mindre här än på kortet — rutnätet rymmer fler märken då.
     '.ca-vp .ca-emblem{width:30px;height:30px;padding:4px;border-radius:8px;box-shadow:none;}' +
     '.ca-vp-lista{display:flex;flex-direction:column;gap:5px;padding:1px;}' +
-    '.ca-vp-modell{font-size:.78rem;font-weight:600;}' +
+    '.ca-vp-modell{font-size:.78rem;font-weight:600;justify-content:space-between;}.ca-vp-modell small{flex:none;font-size:.72rem;font-weight:600;color:#86efac;white-space:nowrap;}' +
     '.ca-vp-back-rad{display:flex;align-items:center;gap:9px;padding:0 2px 9px;position:sticky;top:0;background:#1a1235;z-index:2;}' +
     '.ca-vp-back{background:none;border:none;color:#a78bfa;font-size:.75rem;font-weight:700;cursor:pointer;font-family:inherit;padding:3px 5px 3px 0;}' +
     '.ca-vp-tom{padding:18px 8px;text-align:center;font-size:.78rem;color:rgba(255,255,255,.45);}';
@@ -5672,11 +5674,11 @@ function caFcFetchCars() {
   if (caFcCarsFetched) return;
   caFcCarsFetched = true;
   var datalist = document.getElementById('ca-fc-datalist');
-  fetch(CA_API_BASE + '/api/cars')
+  fetch(CA_API_BASE + '/api/bilval')
     .then(function(r) { return r.json(); })
     .then(function(cars) {
       if (datalist) {
-        datalist.innerHTML = cars.map(function(name) { return '<option value="' + caEsc(name) + '">'; }).join('');
+        datalist.innerHTML = cars.map(function(b) { return '<option value="' + caEsc(b.namn) + '">'; }).join('');
       }
     })
     .catch(function() {});
@@ -5724,6 +5726,13 @@ function caModellLista(bilar) {
 /** Emblemet för ett MÄRKE (caEmblemHtml tar en biltitel). Tom sträng när filen saknas. */
 function caMarkeEmblem(marke) {
   return caEmblemHtml(marke + ' x');
+}
+
+/** Batteri och räckvidd efter namnet i väljaren, som i elbilsappen. Tomt för bilar utan sladd. */
+function caBilvalFakta(b) {
+  if (!b || !(b.kwh > 0)) return '';
+  return (/kwh/i.test(b.namn) ? '' : String(b.kwh).replace('.', ',') + ' kWh') +
+    (b.km > 0 ? (/kwh/i.test(b.namn) ? '' : ' · ') + '~' + caMil(caVerkligKm({ wltpKm: b.km })) + ' mil' : '');
 }
 
 function caFcValjare(input) {
@@ -5792,11 +5801,12 @@ function caFcValjare(input) {
     if (!g) return;
     aktivt = marke;
     f = (f || '').trim().toLowerCase();
-    var lista = g.bilar.filter(function (b) { return !f || b.visa.toLowerCase().indexOf(f) !== -1; });
+    var fakta = function (b) { return caBilvalFakta(caBilarCache && caBilarCache[b.namn]); };
+    var lista = g.bilar.filter(function (b) { return !f || (b.visa + ' ' + fakta(b)).toLowerCase().indexOf(f) !== -1; });
     listEl.innerHTML = '<div class="ca-vp-back-rad"><button type="button" class="ca-vp-back">‹ Alla märken</button>'
       + '<span class="ca-vp-namn">' + caEsc(marke) + '</span></div>'
       + '<div class="ca-vp-lista">' + lista.map(function (b) {
-          return '<button type="button" class="ca-vp-modell" data-namn="' + caEsc(b.namn) + '">' + caEsc(b.visa) + '</button>';
+          return '<button type="button" class="ca-vp-modell" data-namn="' + caEsc(b.namn) + '"><span>' + caEsc(b.visa) + '</span>' + (fakta(b) ? '<small>⚡ ' + caEsc(fakta(b)) + '</small>' : '') + '</button>';
         }).join('') + '</div>';
   }
 
@@ -5819,9 +5829,10 @@ function caFcValjare(input) {
   function stang() { panel.hidden = true; rot.classList.remove('ca-vp-open'); }
 
   function oppna() {
-    fetch(CA_API_BASE + '/api/cars').then(function (r) { return r.json(); }).then(function (cars) {
-      caBilarCache = cars;
-      bygg(cars);
+    fetch(CA_API_BASE + '/api/bilval').then(function (r) { return r.json(); }).then(function (cars) {
+      caBilarCache = {};
+      cars.forEach(function (b) { caBilarCache[b.namn] = b; });
+      bygg(cars.map(function (b) { return b.namn; }));
       panel.hidden = false;
       placera();
       rot.classList.add('ca-vp-open');

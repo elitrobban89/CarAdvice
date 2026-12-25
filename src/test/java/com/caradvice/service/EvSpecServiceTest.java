@@ -1763,16 +1763,14 @@ class EvSpecServiceTest {
     }
 
     @Test
-    void valjarenVisarBatterietNarTvaVarianterFinns() {
+    void effektenFoljerBatterietUtanArtal() {
         when(repo.findAll()).thenReturn(List.of(
                 new EvSpec("MG ZS EV", 11.0, 92.0, 72.6, 440, 300_000),
                 new EvSpec("MG ZS EV 44.5 kWh", 6.6, 76.0, 44.5, 263, 0),
                 new EvSpec("MG5 Long Range", 11.0, 87.0, 61.1, 400, 355_000)));
         EvSpecService s = service();
-        assertThat(s.medBatteriINamnet(List.of("MG ZS", "MG ZS EV", "MG ZS EV 44.5 kWh", "MG5 Long Range")))
-                .containsExactly("MG ZS", "MG ZS EV 44.5 kWh", "MG ZS EV 72.6 kWh", "MG5 Long Range");
         s.setEvPowerService(org.mockito.Mockito.mock(EvPowerService.class, i -> null));
-        assertThat(s.getSystemPowerHk("MG ZS EV 72.6 kWh")).isEqualTo(156);
+        assertThat(s.getSystemPowerHk("MG ZS EV Long Range")).isEqualTo(156);
         assertThat(s.getSystemPowerHk("MG ZS EV 44.5 kWh")).isEqualTo(143);
     }
 

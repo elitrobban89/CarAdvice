@@ -140,36 +140,6 @@ public class EvSpecService {
      * strängregel kan skilja dem åt; det görs ett lager upp, av drivmedelsvakten och av regeln
      * att {@code ice_consumption} prövas före {@code ev_spec}.
      */
-    /**
-     * Bilnamnen till väljaren, med batteristorleken utskriven där den skiljer två bilar åt.
-     *
-     * <p>"MG ZS EV" är bilen med 72,6 kWh, men bara den gamla raden bar sin storlek i namnet. I
-     * listan stod därför "MG ZS EV" och "MG ZS EV 44.5 kWh", och den stora gick inte att hitta.
-     * Namnet byts bara när uppslaget på det nya namnet ger samma batteri.
-     */
-    public List<String> medBatteriINamnet(java.util.Collection<String> namnen) {
-        java.util.Map<String, EvSpec> rader = new java.util.HashMap<>();
-        for (EvSpec e : repo.findAll())
-            if (e.getCarName() != null) rader.putIfAbsent(e.getCarName().toLowerCase(java.util.Locale.ROOT), e);
-        java.util.Set<String> medStorlek = new java.util.HashSet<>();
-        java.util.regex.Pattern slut = java.util.regex.Pattern.compile("(?i)^(.+?)\\s+\\d+([.,]\\d+)?\\s*kWh$");
-        for (String n : namnen) {
-            var m = slut.matcher(n);
-            if (m.matches()) medStorlek.add(m.group(1).toLowerCase(java.util.Locale.ROOT));
-        }
-        java.util.TreeSet<String> ut = new java.util.TreeSet<>();
-        for (String n : namnen) {
-            String nyckel = n.toLowerCase(java.util.Locale.ROOT);
-            EvSpec rad = medStorlek.contains(nyckel) ? rader.get(nyckel) : null;
-            if (rad == null || rad.getBatteryKwh() == null || rad.getBatteryKwh() <= 0) { ut.add(n); continue; }
-            double kwh = rad.getBatteryKwh();
-            String nytt = n + " " + (kwh == Math.rint(kwh) ? String.valueOf((long) kwh) : String.valueOf(kwh)) + " kWh";
-            EvSpec traff = matchByTitle(nytt);
-            ut.add(traff != null && rad.getBatteryKwh().equals(traff.getBatteryKwh()) ? nytt : n);
-        }
-        return new java.util.ArrayList<>(ut);
-    }
-
     private EvSpec matchByTitle(String title) {
         if (title == null) return null;
         String cleaned = rensadTitel(title);

@@ -2,6 +2,7 @@ package com.caradvice.controller;
 
 import com.caradvice.repository.CargoSpecRepository;
 import com.caradvice.repository.EvSpecRepository;
+import com.caradvice.service.BilvalService;
 import com.caradvice.service.BlocketPriceService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -48,9 +49,9 @@ public class BlocketprisController {
                 .body(Map.of("minKr", pris.minKr(), "maxKr", pris.maxKr(), "annonser", pris.count()));
     }
 
-    /** Väljaren kan ha lagt till batteristorleken (se EvSpecService.medBatteriINamnet). */
+    /** Väljaren kan ha lagt till batteristorleken eller versionen. */
     private static boolean kand(List<String> namnen, String namn) {
-        String utanBatteri = namn.replaceFirst("(?i)\\s+\\d+([.,]\\d+)?\\s*kWh$", "");
+        String utanBatteri = BilvalService.tabellnamn(namn).replaceFirst("(?i)\\s+\\d+([.,]\\d+)?\\s*kWh$", "");
         return namnen != null && namnen.stream().anyMatch(n -> n.equalsIgnoreCase(namn) || n.equalsIgnoreCase(utanBatteri));
     }
 }

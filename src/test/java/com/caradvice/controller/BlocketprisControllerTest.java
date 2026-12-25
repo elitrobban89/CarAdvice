@@ -37,6 +37,12 @@ class BlocketprisControllerTest {
     }
 
     @Test
+    void namnetUrValjarenKannsIgen() {
+        when(el.findAllCarNames()).thenReturn(List.of("MG ZS EV"));
+        assertThat(controller.pris("MG ZS EV Long Range").getStatusCode().value()).isEqualTo(200);
+    }
+
+    @Test
     void okandBilSlasAldrigUpp() {
         assertThat(controller.pris("vad som helst").getStatusCode().value()).isEqualTo(400);
         verify(blocket, never()).fetchPriceRange(anyString());
