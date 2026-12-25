@@ -909,10 +909,10 @@ function bcApplyIceData(list) {
 //
 // KARTAN ÄR KURERAD, inte härledd ur namnet: 'Mercedes-Benz' pekar på filen 'mercedes',
 // och ett namnbaserat uppslag missar den. Peugeot, Hyundai, Porsche med flera kom 2026-12-25 ur
-// Simple Icons (CC0). Sju av märkena i listan har monogram: Alfa Romeo, Jaguar och Land Rover togs
-// bort ur samlingen när tillståndet inte gick att bekräfta, och för Abarth, Genesis, Lancia
-// och Lotus finns inget fritt emblem som går att läsa i den här storleken. Xpeng och Zeekr är
-// public domain på Wikimedia Commons, beskurna till symbolen.
+// Simple Icons (CC0). Fem av märkena i listan har monogram: Alfa Romeo, Jaguar och Land Rover togs
+// bort ur samlingen när tillståndet inte gick att bekräfta, och för Genesis och Lotus finns
+// inget fritt emblem. Abarth, Lancia, Xpeng och Zeekr är public domain på Wikimedia Commons,
+// alla utom Lancia beskurna till symbolen.
 var BC_MARKESEMBLEM = {
   "Mercedes-Benz": "mercedes", "Volkswagen": "volkswagen", "BMW": "bmw", "Škoda": "skoda",
   "Ford": "ford", "MG": "mg", "Audi": "audi", "Smart": "smart", "Tesla": "tesla",
@@ -930,7 +930,7 @@ var BC_MARKESEMBLEM = {
   "Lucid": "lucid", "Saab": "saab", "Bentley": "bentley", "Ferrari": "ferrari",
   "Chevrolet": "chevrolet", "Chrysler": "chrysler", "Infiniti": "infiniti",
   "Lamborghini": "lamborghini", "Aston Martin": "astonmartin",
-  "Xpeng": "xpeng", "Zeekr": "zeekr",
+  "Xpeng": "xpeng", "Zeekr": "zeekr", "Abarth": "abarth", "Lancia": "lancia",
   "Mercedes": "mercedes"
 };
 var BC_MARKESFARG = {
