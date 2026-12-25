@@ -1472,4 +1472,11 @@ class CarControllerTest {
         org.assertj.core.api.Assertions.assertThat(ctx.getValue())
                 .hasSize(com.caradvice.config.ChatInput.MAX_CONTEXT_CHARS);
     }
+
+    @Test
+    void korstrackanTalSaknadeOchOrimligaVarden() {
+        org.assertj.core.api.Assertions.assertThat(CarController.korstracka("5000")).isEqualTo(5_000);
+        for (String fel : new String[] { null, "", "abc", "0", "-5", "99999999999" })
+            org.assertj.core.api.Assertions.assertThat(CarController.korstracka(fel)).isEqualTo(15_000);
+    }
 }

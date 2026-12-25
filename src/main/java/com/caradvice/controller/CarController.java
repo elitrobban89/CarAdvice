@@ -649,6 +649,16 @@ public class CarController {
         }
     }
 
+    /** Körsträckan i km per år ur en fri sträng. 15 000 när den saknas eller är orimlig, som förut. */
+    static int korstracka(String km) {
+        try {
+            int n = Integer.parseInt(km.trim());
+            return n >= 1000 && n <= 200_000 ? n : 15_000;
+        } catch (RuntimeException e) {
+            return 15_000;
+        }
+    }
+
     @PostMapping("/compare-cars")
     public ResponseEntity<?> compareCars(@RequestBody Map<String, String> req, HttpServletRequest httpReq,
                                          @RequestHeader(value = "Authorization", required = false) String auth) {
@@ -670,7 +680,8 @@ public class CarController {
         if (!subscriber) persistRateLimit(ip);
 
         try {
-            List<com.caradvice.model.CarRecommendation> result = groqService.compareSpecific(car1, car2);
+            List<com.caradvice.model.CarRecommendation> result = groqService.compareSpecific(car1, car2,
+                    korstracka(req.get("kmPerYear")));
             return ResponseEntity.ok(Map.of("success", true, "recommendations", result));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("success", false, "error", e.getMessage()));

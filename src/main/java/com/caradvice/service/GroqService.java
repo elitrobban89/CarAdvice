@@ -1902,6 +1902,30 @@ public class GroqService {
         cache.values().removeIf(e -> e.timestamp() < cutoff);
     }
 
+    /**
+     * Jämförelsen med laddintervallen räknade på användarens körsträcka.
+     *
+     * <p>AI-svaret cachas per bilpar och beror inte på milen, så bara elbilsraden räknas om. Den
+     * låg tidigare fast på 1 500 mil om året: jämförelsen sa "var 5:e dag" medan rutan ovanför,
+     * som läser formuläret, sa "var 15:e dag" om samma bil.
+     */
+    public List<CarRecommendation> compareSpecific(String car1, String car2, int kmPerYear) throws Exception {
+        return medKorstracka(compareSpecific(car1, car2), kmPerYear);
+    }
+
+    List<CarRecommendation> medKorstracka(List<CarRecommendation> rader, int kmPerYear) {
+        if (rader == null || kmPerYear <= 0) return rader;
+        return rader.stream().map(r -> {
+            if (r.evSpec() == null) return r;
+            com.caradvice.model.EvSpecDto ev = null;
+            try { ev = evSpecService.formatForTitle(r.title(), kmPerYear); } catch (Exception ignored) {}
+            return ev == null ? r : new CarRecommendation(
+                    r.title(), r.price(), r.whyRecommended(), r.pros(), r.con(), r.fitSummary(),
+                    r.expertOpinion(), r.safetyRating(), ev, r.cargoSpec(), r.fuelSpec(),
+                    r.blocketPrice(), r.horsepower(), r.engineOptions());
+        }).toList();
+    }
+
     public List<CarRecommendation> compareSpecific(String car1, String car2) throws Exception {
         String compareCacheKey = "compare|" + car1 + "|" + car2;
         CacheEntry cachedCompare = cache.get(compareCacheKey);
@@ -3392,6 +3416,39 @@ public class GroqService {
                 + String.join(", ", ryms) + ". Utgå från dessa. Följande ligger ÖVER taket "
                 + tak + " kr och kastas av kontrollen även om de passar profilen i övrigt: "
                 + String.join(", ", over) + "." + ovreDel;
+    }
+
+    /** Elbilar som är familjestora, i den ordning de ska föreslås: mest bagage för pengarna först. */
+    private static final List<String> FAMILJE_ELBILAR = List.of("MG5", "Skoda Enyaq", "Volkswagen ID.4",
+            "Hyundai Ioniq 5", "Kia EV6", "Tesla Model 3", "Polestar 2", "MG4", "Kia Niro EV");
+    private static final int FAMILJE_ELBILAR_MAX = 4;
+
+    /**
+     * Elbilarna i en familjebilssökning där drivmedlet är öppet och laddbox finns.
+     *
+     * <p>{@link #affordableModelsLine} gäller bara rena elbilssökningar. Den som valde Familjebil,
+     * 200 000 kr och lät drivmedlet vara öppet fick därför en prompt utan ett enda elbilspris, och
+     * MG5 (elkombi från 180 000 kr) föreslogs aldrig. Utan laddbox är raden tom: då ber
+     * {@link #laddningUtanBox} om bilar som inte laddas.
+     */
+    static String familjeElbilarLine(CarPreferences prefs) {
+        String drivmedel = prefs.fuelType();
+        boolean oppet = drivmedel == null || drivmedel.isBlank() || "spelar ingen roll".equals(drivmedel);
+        FuelIntent avsikt = fuelIntent(drivmedel, prefs.carCategory());
+        if (!oppet || !prefs.hasCharger() || !harGolvvakt(prefs) || !requiresFamilySizedCar(prefs)
+                || requiresSuvShapedCar(prefs) || avsikt.pureEv() || avsikt.phev()) return "";
+        int minst = (int) Math.round(prefs.budget() * BUDGET_OVRE_DEL_ANDEL);
+        int tak = prefs.budget() + BUDGET_CEILING_MARGIN_KR;
+        List<String> ryms = FAMILJE_ELBILAR.stream()
+                .filter(namn -> EV_PRICE_FLOOR_KR.get(namn) >= minst && EV_PRICE_FLOOR_KR.get(namn) <= tak)
+                .limit(FAMILJE_ELBILAR_MAX)
+                .map(namn -> namn + " (fr. " + String.format(java.util.Locale.ROOT, "%,d", EV_PRICE_FLOOR_KR.get(namn))
+                        .replace(',', ' ') + ")")
+                .toList();
+        if (ryms.isEmpty()) return "";
+        return " ELBILAR SOM RYMS (uppmätta begagnatpriser): " + String.join(", ", ryms)
+                + ". Laddbox finns och drivmedlet är öppet, så ett av de tre förslagen ska vara en av dessa."
+                + " Välj den första om inget i profilen talar emot den.";
     }
 
     /** Golvet räknat som andel av budgeten: modeller häröver hör hemma i budgetens övre del. */
@@ -4984,7 +5041,7 @@ public class GroqService {
                 budgetInfo, prefs.carCategory(), laddning,
                 km, milprofil, usageText, prefs.passengers(), fuelLine, transmissionLine, maxAgeLine,
                 leasingPrisLine, cargoLine,
-                affordableModelsLine(prefs) + suvModelsLine(prefs) + phevModelsLine(prefs)
+                affordableModelsLine(prefs) + familjeElbilarLine(prefs) + suvModelsLine(prefs) + phevModelsLine(prefs)
                         + leasingPhevLine(prefs)
         );
     }

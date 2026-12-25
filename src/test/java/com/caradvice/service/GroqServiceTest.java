@@ -129,6 +129,38 @@ class GroqServiceTest {
     }
 
     @Test
+    void jamforelsensLaddintervallFoljerAnvandarensKorstracka() {
+        // Jämförelsen räknade alltid på 1 500 mil om året, medan rutan ovanför läste formuläret.
+        var gammal = new com.caradvice.model.EvSpecDto(400, 340, 280, 5, "ladda var 5:e dag", 61.1, 87, 11, 355_000, "", "EV", "NMC");
+        var ny = new com.caradvice.model.EvSpecDto(400, 340, 280, 15, "ladda var 15:e dag", 61.1, 87, 11, 355_000, "", "EV", "NMC");
+        when(evSpecService.formatForTitle("MG5 Long Range", 5_000)).thenReturn(ny);
+        var elbil = new com.caradvice.model.CarRecommendation("MG5 Long Range", "199 000 kr", "", List.of(), "", "", "", "",
+                gammal, null, null, "179 000 kr", 156, "");
+        var bensin = new com.caradvice.model.CarRecommendation("Skoda Kamiq", "199 000 kr", "", List.of(), "", "", "", "",
+                null, null, null, null, 110, "");
+        var ut = service().medKorstracka(List.of(elbil, bensin), 5_000);
+        assertThat(ut.get(0).evSpec().daysLabel()).isEqualTo("ladda var 15:e dag");
+        assertThat(ut.get(0).blocketPrice()).isEqualTo("179 000 kr");
+        assertThat(ut.get(1)).isSameAs(bensin);
+    }
+
+    @Test
+    void familjebilMedOppetDrivmedelFarElbilarnaSomRyms() {
+        // MG5 (elkombi från 180 000 kr) kom aldrig med på Familjebil 200 000 kr: golven stod bara
+        // i prompten när man uttryckligen sökt elbil.
+        String p = service().buildPrompt(
+                prefs(200_000, "familjebil", true, 5_000, false, "spelar ingen roll", null, "köp", null));
+        assertThat(p).contains("ELBILAR SOM RYMS (uppmätta begagnatpriser): MG5 (fr. 180 000)")
+                .doesNotContain("Kia EV6", "Nissan Leaf");
+        for (String utan : new String[] {
+                service().buildPrompt(prefs(200_000, "familjebil", false, 5_000, false, "spelar ingen roll", null, "köp", null)),
+                service().buildPrompt(prefs(200_000, "familjebil", true, 5_000, false, "bensin", null, "köp", null)),
+                service().buildPrompt(prefs(200_000, "familjebil", true, 5_000, true, "spelar ingen roll", null, "köp", null)),
+                service().buildPrompt(prefs(80_000, "familjebil", true, 5_000, false, "spelar ingen roll", null, "köp", null)) })
+            assertThat(utan).doesNotContain("ELBILAR SOM RYMS");
+    }
+
+    @Test
     void elbilssokUtanLaddboxAvradsInteFranElbilar() {
         // Motsägelsen som fanns förut: prompten bad om en elbil och avrådde från elbilar i
         // samma andetag. Sedan kategoriknapparna fick egna förval är kombinationen två klick

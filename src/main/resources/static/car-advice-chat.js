@@ -179,6 +179,14 @@
    */
   var LEDANDE_EMOJI = /^(\p{Extended_Pictographic}️?)\s*/u;
 
+  // Samma levande ikoner som i appen. Finns de inte (appens skript laddas för sig) står emojin kvar.
+  var CHIP_IKON = { '⚡': ['el'], '🔋': ['Batteri', 1], '💰': ['Kostnad', 1], '🔧': ['verktyg'], '🎯': ['mal'], '📋': ['lista'],
+    '📅': ['Hur ofta ladda?', 1], '🔍': ['sok'], '⚖️': ['jamfor'] };
+  function chipIkon(emoji) {
+    var i = CHIP_IKON[emoji], rita = i && (i[1] ? window.caSpecIkon : window.caValIkon);
+    return rita && rita(i[0]) || emoji;
+  }
+
   function ritaChips(quick, chips) {
     quick.innerHTML = chips.map(function (c) {
       var etikett = String(c.label);
@@ -189,7 +197,7 @@
       }
       c = { ton: c.ton, q: c.q, label: etikett, ik: ikon };
       var ton = c.ton ? ' style="--ton:' + c.ton + '"' : '';
-      var ik = c.ik ? '<span class="ca-chat-quick-ik">' + c.ik + '</span>' : '';
+      var ik = c.ik ? '<span class="ca-chat-quick-ik">' + chipIkon(c.ik) + '</span>' : '';
       return '<button class="ca-chat-quick-btn"' + ton +
         ' data-q="' + String(c.q).replace(/"/g, '&quot;') + '">' + ik + '<span>' + c.label + '</span></button>';
     }).join('');
@@ -231,7 +239,8 @@
     recs.forEach(function(r, i) {
       var priceInfo = r.price;
       if (r.blocketPrice) priceInfo += " (Blocket just nu: " + r.blocketPrice + ")";
-      lines.push((i+1) + ". " + r.title + " — " + priceInfo + " — " + r.whyRecommended);
+      var mil = r.evSpec && r.evSpec.wltpKm > 0 ? " — verklig räckvidd ~" + Math.round(r.evSpec.wltpKm / 10 * 0.85) + " mil (WLTP " + Math.round(r.evSpec.wltpKm / 10) + " mil)" : "";
+      lines.push((i+1) + ". " + r.title + " — " + priceInfo + mil + " — " + r.whyRecommended);
     });
     if (userMsg) {
       var focused = detectMentionedCar(userMsg);
@@ -737,6 +746,89 @@
         .ca-chat-hej{right:0;bottom:70px;max-width:calc(100vw - 36px);white-space:normal;
           border-radius:15px 15px 15px 4px;transform:translateY(10px) scale(.92);transform-origin:100% 0;}
       }
+      /* ── Andra omgången: kvällsväg i rubriken, avatar vid svaren, trafikljus medan den tänker ── */
+      .ca-chat-panel{width:420px;height:660px;max-height:calc(100vh - 124px);border-radius:24px;transform-origin:100% 100%;animation:ca-chat-oppna .42s cubic-bezier(.22,1.2,.36,1);}
+      @keyframes ca-chat-oppna{from{opacity:0;transform:translateY(26px) scale(.9);}}
+      .ca-chat-header{
+        position:relative;min-height:92px;box-sizing:border-box;padding:12px 14px 22px;align-items:flex-start;overflow:hidden;border-bottom:0;
+        animation:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+      }
+      .ca-chat-panel .ca-chat-header{
+        background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 92' preserveAspectRatio='none'%3E%3Cpath d='M0 64L60 48l48 12 62-26 70 28 54-16 58 16 68-20v60H0z' fill='%23542a78'/%3E%3Cpath d='M0 72c70-22 130-6 200-12s140-16 220 4v28H0z' fill='%23311a5e'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat,
+          radial-gradient(circle at 34px 27px,#fff0c9 0 11px,rgba(255,200,140,.75) 12px,rgba(255,150,110,.35) 44px,transparent 110px),
+          linear-gradient(180deg,#3d2580 0%,#a8407f 38%,#ff9f7a 70%);
+      }
+      .ca-chat-header::before{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:#17102f;border-top:2px solid rgba(255,214,170,.55);}
+      .ca-chat-header::after{content:"";position:absolute;left:-60px;right:0;bottom:7px;height:3px;background:repeating-linear-gradient(90deg,#ffe6bf 0 26px,transparent 26px 60px);animation:ca-chat-linje 1.5s linear infinite;}
+      @keyframes ca-chat-linje{to{transform:translateX(60px);}}
+      .ca-chat-header>*{position:relative;z-index:1;}
+      .ca-chat-header-title{align-items:flex-end;gap:12px;min-width:0;height:76px;margin-bottom:-18px;}
+      .ca-hdr-bil,.ca-hdr-bil:hover{width:84px;height:60px;border:0;background:none;box-shadow:none;overflow:visible;}
+      .ca-hdr-bil svg{width:84px;height:60px;}
+      .ca-hdr-bil .ca-hdr-vag{display:none;}
+      .ca-hdr-text{align-self:flex-start;padding-top:3px;font-size:18px;font-weight:800;letter-spacing:-.01em;text-shadow:0 1px 8px rgba(40,10,70,.7);}
+      .ca-hdr-status{margin-top:4px;font-size:13px;color:#fff;letter-spacing:0;}
+      .ca-hdr-status i{width:9px;height:9px;}
+      #ca-chat-img-wrap{align-self:flex-start;margin:4px 0 0!important;width:58px!important;height:42px!important;border-radius:9px!important;box-shadow:0 0 0 2px rgba(255,255,255,.75);}
+      #ca-chat-car-img{object-fit:cover!important;}
+      .ca-chat-header-clear,.ca-chat-header-close{box-sizing:border-box;height:32px;border:0;border-radius:10px;background:rgba(28,12,58,.62);color:#fff;font-size:13px;padding:0 11px;}
+      .ca-chat-header-close{width:32px;padding:0;font-size:15px;}
+      .ca-chat-header-clear:hover,.ca-chat-header-close:hover{background:rgba(28,12,58,.9);}
+      .ca-chat-messages{padding:16px 14px;gap:14px;}
+      .ca-chat-bubble{font-size:14.5px;line-height:1.55;padding:12px 15px;border-radius:18px;}
+      .ca-chat-messages>div{animation:ca-chat-in .38s cubic-bezier(.22,1,.36,1) backwards;}
+      @keyframes ca-chat-in{from{opacity:0;transform:translateY(12px);}}
+      .ca-chat-messages>div:has(>.bot){position:relative;padding-left:42px;}
+      .ca-chat-messages>div:has(>.bot)::before{
+        content:"";position:absolute;left:0;top:2px;width:33px;height:33px;border-radius:11px;box-shadow:0 3px 10px rgba(20,6,50,.45);
+        background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 33'%3E%3Cpath d='M9 16l2.6-6.4h9.8L24 16' fill='%233b1f78' stroke='%23fff' stroke-width='1.8'/%3E%3Crect x='6' y='15' width='21' height='9' rx='3' fill='%23fff'/%3E%3Ccircle cx='10' cy='19' r='1.9' fill='%23fbbf24'/%3E%3Ccircle cx='23' cy='19' r='1.9' fill='%23fbbf24'/%3E%3Cpath d='M13.5 20.5q3 2 6 0' stroke='%235b21b6' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M8 24v2.5M25 24v2.5' stroke='%2317102f' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/100% 100%,linear-gradient(160deg,#ff9f7a,#8f3a80 60%,#5b2bb8);
+      }
+      .ca-chat-bubble.bot{max-width:100%;width:fit-content;box-sizing:border-box;border-radius:5px 18px 18px 18px;color:#f3edff;background:rgba(30,22,68,.82);}
+      .ca-chat-bubble.bot strong{color:#ffc9a8;}
+      .ca-chat-bubble.user{margin-left:auto;width:fit-content;max-width:82%;border-radius:18px 18px 5px 18px;border:0;background:linear-gradient(135deg,#7c3aed,#b83a78);box-shadow:0 6px 18px -8px rgba(190,60,130,.9);}
+      .ca-chat-table{font-size:13px;}.ca-chat-table th{font-size:12.5px;letter-spacing:0;text-transform:none;}
+      .ca-chat-typing{gap:7px;padding:5px 8px;margin:-2px -5px;border-radius:12px;background:#100a26;}
+      .ca-chat-typing span{width:12px;height:12px;background:#ff5d5d;opacity:.2;animation:ca-chat-ljus 1.5s linear infinite;}
+      .ca-chat-typing span:nth-child(2){background:#fbbf24;animation-delay:.5s;}
+      .ca-chat-typing span:nth-child(3){background:#4ade80;animation-delay:1s;}
+      @keyframes ca-chat-ljus{0%,33%{opacity:1;}38%,96%{opacity:.2;}100%{opacity:1;}}
+      .ca-chat-quick{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;padding:12px 12px 4px;}
+      .ca-chat-quick[style*="none"]{display:none!important;}
+      .ca-chat-quick-btn{min-height:46px;padding:7px 11px 7px 8px;border-radius:13px;font-size:13.5px;line-height:1.25;white-space:normal;text-align:left;gap:9px;}
+      .ca-chat-quick-btn>span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+      .ca-chat-quick-btn .ca-chat-quick-ik{width:32px;height:32px;border-radius:10px;font-size:16px;background:#251a55;}
+      .ca-chat-quick-ik svg{width:20px!important;height:20px!important;}
+      .ca-chat-input-row{padding:10px 12px;border-top:0;}
+      .ca-chat-quick[style*="none"]~.ca-chat-subbar{border-top:1px solid rgba(196,181,253,.16);}
+      .ca-chat-input{min-width:0;height:46px;box-sizing:border-box;border-radius:15px;font-size:16px;padding:0 15px;background:rgba(18,12,46,.72);}
+      .ca-chat-input::placeholder{color:rgba(221,210,255,.72);}
+      .ca-chat-send{width:46px;height:46px;border-radius:15px;background:linear-gradient(160deg,#ff9f7a,#c2456b 55%,#8f2f8f);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 0 #5c1c50;}
+      .ca-chat-send:hover{background:linear-gradient(160deg,#ffb08f,#d4527a 55%,#a03aa0);transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 5px 0 #5c1c50;}
+      .ca-chat-send:active{transform:translateY(3px);box-shadow:0 1px 0 #5c1c50;}
+      .ca-chat-send svg{width:22px;height:22px;transition:transform .2s;}.ca-chat-send:hover svg{transform:translateX(2px);}
+      .ca-chat-fab:focus-visible,.ca-chat-send:focus-visible,.ca-chat-header-clear:focus-visible,.ca-chat-header-close:focus-visible,.ca-chat-folj:focus-visible,.ca-chat-thumb:focus-visible{outline:3px solid #ffd9b0;outline-offset:2px;}
+      .ca-chat-foljrad{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;}
+      .ca-chat-folj{padding:8px 13px;border-radius:12px;border:1px solid rgba(255,180,150,.5);background:rgba(60,28,84,.78);color:#ffe3d3;font:600 13px/1.25 inherit;font-family:inherit;cursor:pointer;transition:background .15s,transform .15s;}
+      .ca-chat-folj:hover{background:#8f3a80;color:#fff;transform:translateY(-1px);}
+      .ca-chat-thumb{display:inline-flex;align-items:center;justify-content:center;width:34px;height:28px;padding:0;color:#cdbffb;background:rgba(30,22,68,.6);border-color:rgba(196,181,253,.3);}
+      .ca-chat-thumb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;}
+      .ca-chat-thumb:last-child svg{transform:rotate(180deg);}
+      .ca-chat-onlight .ca-chat-thumb{background:rgba(255,255,255,.8);color:#5b21b6;}
+      .ca-chat-onlight .ca-chat-folj{background:rgba(255,255,255,.88);color:#7a2a5e;border-color:rgba(194,69,107,.5);}
+      .ca-chat-onlight .ca-chat-bubble.bot strong{color:#8f2f6f;}
+      .ca-chat-onlight .ca-chat-input{background:rgba(255,255,255,.86);}
+      .ca-chat-onlight .ca-chat-input::placeholder{color:rgba(76,29,149,.72);}
+      .ca-chat-bubble ul br{display:none;}
+      .ca-chat-onlight .ca-chat-table th{color:#6b21a8;border-bottom-color:rgba(109,40,217,.35);}
+      .ca-chat-onlight .ca-chat-table td,.ca-chat-onlight .ca-chat-table tbody tr:first-child td{color:#3b0764;border-bottom-color:rgba(109,40,217,.15);}
+      body:has(.ca-chat-panel:not([style*="none"])) .ca-chat-fab-label{display:none;}
+      @media(max-width:640px){.ca-chat-fab-label{display:none;}}
+      @media(max-width:520px){
+        .ca-chat-panel{left:8px;right:8px;top:max(8px,env(safe-area-inset-top));bottom:8px;width:auto;height:auto;max-height:none;border-radius:20px;}
+        body:has(.ca-chat-panel:not([style*="none"])) .ca-chat-fab-wrap{display:none;}
+        .ca-chat-quick-btn{font-size:13px;}
+      }
+      @media(prefers-reduced-motion:reduce){.ca-chat-panel,.ca-chat-header::after,.ca-chat-messages>div,.ca-chat-typing span{animation:none!important;}.ca-chat-typing span{opacity:1;}}
     `;
     document.head.appendChild(style);
 
@@ -856,7 +948,7 @@
           </div>
           <div class="ca-chat-header-actions">
             <button class="ca-chat-header-clear" id="ca-chat-clear">Rensa</button>
-            <button class="ca-chat-header-close" id="ca-chat-close">✕</button>
+            <button class="ca-chat-header-close" id="ca-chat-close" aria-label="Stäng chatten">✕</button>
           </div>
         </div>
         <div class="ca-chat-messages" id="ca-chat-messages"></div>
@@ -867,14 +959,14 @@
           <button class="ca-chat-quick-btn" data-q="Vad ska jag tänka på när jag köper begagnad bil?">📋 Köpguide</button>
         </div>
         <div class="ca-chat-subbar" id="ca-chat-subbar" style="display:flex;justify-content:flex-end;padding:6px 12px 0;">
-          <button id="ca-chat-subbtn" type="button" style="background:rgba(46,32,92,0.66);border:1px solid rgba(167,139,250,0.5);color:#ddd0ff;border-radius:8px;padding:5px 11px;font-size:.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">💳 Info &amp; prenumeration</button>
+          <button id="ca-chat-subbtn" type="button" style="background:rgba(46,32,92,0.66);border:1px solid rgba(167,139,250,0.5);color:#ddd0ff;border-radius:8px;padding:5px 11px;font-size:.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">Info och prenumeration</button>
         </div>
         <div class="ca-chat-input-row">
           <input class="ca-chat-input" id="ca-chat-input" type="text" placeholder="Ställ en fråga om bilar…" autocomplete="off"/>
-          <button class="ca-chat-send" id="ca-chat-send">➤</button>
+          <button class="ca-chat-send" id="ca-chat-send" aria-label="Skicka"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
-        <div class="ca-chat-disclaimer" style="padding:4px 12px 8px;font-size:.68rem;color:rgba(255,255,255,.46);line-height:1.3">
-          🤖 AI-svar kan innehålla fel — dubbelkolla viktiga fakta.
+        <div class="ca-chat-disclaimer" style="padding:0 14px 10px;font-size:12px;color:rgba(255,255,255,.72);line-height:1.3">
+          AI-svar kan innehålla fel. Dubbelkolla viktiga fakta.
         </div>
       </div>
     `;
@@ -1182,12 +1274,12 @@
 
   function caAddFeedback(outer) {
     var fb = document.createElement("div"); fb.className = "ca-chat-feedback";
-    fb.innerHTML = '<button class="ca-chat-thumb">👍</button><button class="ca-chat-thumb">👎</button>';
+    fb.innerHTML = '<button class="ca-chat-thumb" aria-label="Bra svar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H3.5v-9zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg></button><button class="ca-chat-thumb" aria-label="Dåligt svar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H3.5v-9zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg></button>';
     fb.querySelectorAll(".ca-chat-thumb").forEach(function(btn) {
       btn.addEventListener("click", function() {
         fb.querySelectorAll(".ca-chat-thumb").forEach(function(b) { b.classList.remove("voted"); });
         btn.classList.add("voted");
-        setTimeout(function() { fb.innerHTML = '<span style="font-size:11px;color:rgba(196,181,253,0.45)">Tack!</span>'; }, 350);
+        setTimeout(function() { fb.innerHTML = '<span style="font-size:13px;opacity:.8">Tack!</span>'; }, 350);
       });
     });
     outer.appendChild(fb);
@@ -1230,13 +1322,11 @@
     if (/suv|familj|barn/.test(lower) && chips.length < 2)              chips.push("Vilken SUV passar en familj?");
     if (chips.length === 0) chips = ["Elbil eller bensin — vad passar mig?", "Vilken bil är billigast att äga?"];
     var wrap = document.createElement("div");
-    wrap.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;";
+    wrap.className = "ca-chat-foljrad";
     chips.slice(0, 3).forEach(function(chip) {
       var btn = document.createElement("button");
       btn.textContent = chip;
-      btn.style.cssText = "padding:5px 11px;font-size:.72rem;background:rgba(139,92,246,.12);border:1px solid rgba(167,139,250,.25);border-radius:16px;color:#c4b5fd;cursor:pointer;transition:background .15s;font-family:inherit;";
-      btn.onmouseenter = function() { btn.style.background = "rgba(139,92,246,.22)"; };
-      btn.onmouseleave = function() { btn.style.background = "rgba(139,92,246,.12)"; };
+      btn.className = "ca-chat-folj";
       btn.onclick = function() { wrap.remove(); document.getElementById("ca-chat-input").value = chip; caChatSend(); };
       wrap.appendChild(btn);
     });
