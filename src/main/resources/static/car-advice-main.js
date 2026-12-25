@@ -2755,7 +2755,9 @@ function caKmTillMil(text) {
     .replace(/(^|[^\d.,])(\d{1,3}(?:[ \u00a0\u2009\u202f]\d{3})+|\d+(?:[.,]\d+)?)(?:(\s*[–\u2011-]\s*|\s+till\s+)(\d{1,3}(?:[ \u00a0\u2009\u202f]\d{3})+|\d+(?:[.,]\d+)?))?[ \u00a0\u2009\u202f]*km(?![a-zåäö\/]|\s*i\s+timmen)(\s*\(\d+(?:,\d)? mil\))?/gi,
       function(hel, fore, fran, streck, till) {
         if (streck && tal(fran) === 0) return hel;
-        return fore + caMil(tal(fran)) + (streck ? streck + caMil(tal(till)) : '') + ' mil';
+        // 455–460 km avrundas till samma mil. Då räcker ett tal.
+        var a = caMil(tal(fran)), b = streck ? caMil(tal(till)) : a;
+        return fore + a + (a === b ? '' : streck + b) + ' mil';
       });
 }
 

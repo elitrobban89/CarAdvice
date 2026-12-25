@@ -148,6 +148,7 @@ prov("märken samlas även när modellen sitter ihop med märket eller stavas ol
 });
 
 prov("km blir mil även med smala mellanslag och hårda bindestreck", () => {
+  assert.strictEqual(caKmTillMil("455–460 km"), "46 mil");
   assert.strictEqual(caKmTillMil("räckvidd på 440\u202fkm"), "räckvidd på 44 mil");
   assert.strictEqual(caKmTillMil("350\u2011400\u2009km"), "35\u201140 mil");
 });
