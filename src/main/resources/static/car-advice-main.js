@@ -5851,7 +5851,7 @@ function caFcRenderResult(recs) {
 }
 
 // ── Vägen vid rubriken ───────────────────────────────────────────────────────
-// En bil som kör på en väg som aldrig tar slut, till höger om "Hitta din drömbil".
+// En elbil som kör längs havet i solnedgången, under "Hitta din drömbil".
 //
 // Byggs från JS av samma skäl som allt annat i den här filen: WP-sidan är en manuell kopia
 // och ska slippa klistras om för en ren utsmyckning. Rubriken flyttas in i en flexrad
@@ -5859,7 +5859,7 @@ function caFcRenderResult(recs) {
 //
 // Bilen står stilla och VÄGEN rullar. Att i stället köra bilen över ytan hade krävt att den
 // försvinner ut i kanten och dyker upp igen, och just den hoppen är vad "aldrig tar slut"
-// inte får se ut som. Mittlinjen förskjuts exakt en periodlängd (32 px) per varv, så
+// inte får se ut som. Varje lager förskjuts exakt en ruta per varv, så
 // slingan går ihop utan synligt skarvsteg.
 //
 // Bilen är en inline-SVG och inte 🚗: emojin pekar åt VÄNSTER i de flesta teckensnitt, och en
@@ -5937,330 +5937,33 @@ function caFcRenderResult(recs) {
     // Knappen måste vara ett eget rum för ringen, annars läggs den relativt heron.
     '.ca-rundknapp{position:relative;}',
     '#ca-sub-bar,#ca-ev-promo{display:none!important;}',
-    // Bäraren: glöden och mobilens nedskalning bor HÄR och inte på .ca-vag, eftersom
-    // remsans egen mask gäller även dess pseudo-element — en glöd där hade klippts bort i
-    // precis de kanter den ska lysa runt.
-    '.ca-vagram{position:relative;width:100%;border-radius:14px;}',
-    // Masken åt båda håll är hela poängen: utan den slutar vägen tvärt i två kanter, och
-    // en väg med synliga ändar tar per definition slut.
-    // --vagskala ar remsans enda storleksratt. Scenen ritas alltid i sitt egna 72 px hoga
-    // rum och skalas darifran, sa alla inre matt - horisonten pa 51, asfalten pa 36, havet
-    // pa 28 - behaller sitt inbordes forhallande oavsett vad skalan sats till.
-    '.ca-vag{--vagskala:1.5;position:relative;display:block;width:100%;',
-      'height:calc(72px * var(--vagskala));overflow:hidden;border-radius:inherit;',
-      // 7 % och inte 16 %: inne i en ram räcker ett andetag av toning för att dölja
-      // snittet, och 16 % lämnade en tredjedel av remsan tom innanför ramen.
-      '-webkit-mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);',
-      'mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);}',
-    // Glöden: två suddiga lager BAKOM scenen som kretsar åt var sitt håll i olika takt.
-    // Ett varmt ur solen, ett svalt ur havet. Att de går olika fort och olika väg är hela
-    // poängen — två lager i takt läser som ett enda pulserande sken, medan två ur fas gör
-    // att ljuset tycks komma från olika håll över tid.
-    //
-    // Bara transform animeras. Suddet räknas EN gång på en stillastående gradient och
-    // lagret flyttas sedan av kompositorn; en animerad box-shadow hade krävt en ny ritning
-    // av hela ytan varje bildruta — samma fälla som heroens hue-rotate gick i (31,4 mot
-    // 43,9 fps, och togs bort).
-    '.ca-vagram::before,.ca-vagram::after{content:"";position:absolute;z-index:-1;',
-      'inset:-24px;border-radius:34px;pointer-events:none;will-change:transform;}',
-    '.ca-vagram::before{background:radial-gradient(60% 120% at 72% 40%,rgba(251,146,60,.85),',
-      'rgba(244,63,94,.4) 45%,transparent 72%);filter:blur(22px);opacity:.78;',
-      'animation:ca-vagglod-varm 17s ease-in-out infinite;}',
-    '.ca-vagram::after{background:radial-gradient(62% 120% at 26% 62%,rgba(56,189,248,.8),',
-      'rgba(167,139,250,.5) 48%,transparent 74%);filter:blur(24px);opacity:.7;',
-      'animation:ca-vagglod-sval 23s ease-in-out infinite;}',
-    '@keyframes ca-vagglod-varm{0%{transform:translate(-17px,-10px)}',
-      '25%{transform:translate(12px,-15px)}50%{transform:translate(20px,10px)}',
-      '75%{transform:translate(-9px,15px)}100%{transform:translate(-17px,-10px)}}',
-    '@keyframes ca-vagglod-sval{0%{transform:translate(19px,12px)}',
-      '25%{transform:translate(-14px,14px)}50%{transform:translate(-20px,-12px)}',
-      '75%{transform:translate(10px,-15px)}100%{transform:translate(19px,12px)}}',
-    // Bredden kompenseras sa den SKALADE scenen blir exakt full bredd, och origo ligger i
-    // nedre vanstra hornet - annars vaxer havet ned ur remsan i stallet for himlen upp.
-    // Solens x-led. Den star pa 72 % i oskalat lage och glider at hoger i takt med skalan:
-    // scenens synliga utsnitt blir smalare nar den skalas upp, sa utan det steget sveper
-    // solen in over bilen. Taket ar 84 % - dar borjar masken tona ut remsans hogra kant.
-    '.ca-vag{--solx:calc(72% + (var(--vagskala) - 1) * 16%);}',
-    '.ca-vag-scen{position:absolute;left:0;bottom:0;height:72px;',
-      'width:calc(100% / var(--vagskala));',
-      'transform:scale(var(--vagskala));transform-origin:left bottom;}',
-    // ── Soluppgången framför bilen ──────────────────────────────────────────
-    // Bilens nos och strålkastare pekar åt höger, så solen ligger åt höger: man kör MOT den.
-    // Horisonten är asfaltens överkant (24 px från nederkant), och eftersom vägbanan ritas
-    // efter solen i DOM:en skär den av nedre halvan — det är den avskurna cirkeln som gör att
-    // en gul prick läser som en soluppgång i stället för som en lampa.
-    // ── Landskapet bakom vägen ───────────────────────────────────────────────
-    // Tre lager som alla rör sig LÅNGSAMMARE än vägbanan. Det är hela poängen: parallaxen är
-    // det som gör en 18 px hög himmel till ett djup i stället för en tapet. Vägbanan rullar på
-    // 1,15 s, stolparna på 2,6 s, kullarna på 60 s och molnen på 90 s.
-    //
-    // Kullarna är radialgradienter som upprepas i sidled, inte en bild: två lager med olika
-    // storlek, ton och tempo ger en fjärran ås bakom en närmare, och en fil att hålla synkad
-    // mindre. Den bortre är ljusare — luftperspektiv, avstånd bleker.
-    // Staden pa horisonten. Tre lager rektangler i olika hojd och takt ger en skyline utan en
-    // enda bildfil: hojden sitter i background-size och husen i en repeating-gradient, sa var
-    // lager blir en husrad. Rundade kullar provades forst och blev bubblor i den har skalan -
-    // atta pixlar hoga hus laser som stad, atta pixlar hoga kullar laser som ingenting.
-    '.ca-vag-stad{position:absolute;left:0;bottom:51px;width:calc(100% + 160px);height:11px;',
-      'pointer-events:none;',
-      'background-image:repeating-linear-gradient(90deg,rgba(58,44,98,.95) 0 6px,transparent 6px 26px),',
-        'repeating-linear-gradient(90deg,rgba(70,54,118,.9) 0 4px,transparent 4px 17px),',
-        'repeating-linear-gradient(90deg,rgba(48,36,84,.95) 0 8px,transparent 8px 43px);',
-      'background-size:80px 8px,80px 5px,80px 11px;',
-      'background-position:0 100%,26px 100%,52px 100%;background-repeat:repeat-x;',
-      'animation:ca-vag-kulle 60s linear infinite;}',
-    // Ljusdiset over staden: det som skiljer en svart siluett fran en stad man tror ar bebodd.
-    '.ca-vag-stadsljus{position:absolute;left:0;right:0;bottom:51px;height:9px;pointer-events:none;',
-      'background:linear-gradient(180deg,transparent,rgba(196,181,253,.16));',
-      '-webkit-mask:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);',
-      'mask:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);}',
-    '@keyframes ca-vag-kulle{from{transform:translateX(0)}to{transform:translateX(-80px)}}',
-    '.ca-vag-kullar-bort{position:absolute;left:0;bottom:53px;width:calc(100% + 200px);height:8px;',
-      'pointer-events:none;opacity:.65;',
-      'background-image:radial-gradient(ellipse 52px 8px at 50% 100%,rgba(109,88,168,.7) 0 98%,transparent 100%);',
-      'background-size:104px 8px;background-repeat:repeat-x;background-position:0 100%;',
-      'animation:ca-vag-kulle-bort 96s linear infinite;}',
-    '@keyframes ca-vag-kulle-bort{from{transform:translateX(0)}to{transform:translateX(-104px)}}',
-    // Molnen: tunna streck som färgas av soluppgången. Låg opacitet — de ska antydas, inte
-    // läsas, annars konkurrerar de med solen om en himmel som är arton pixlar hög.
-    '.ca-vag-moln{position:absolute;left:0;top:2px;width:calc(100% + 260px);height:9px;',
-      'pointer-events:none;opacity:.5;',
-      'background-image:radial-gradient(ellipse 26px 3px at 30% 50%,rgba(253,186,116,.5) 0 70%,transparent 100%),',
-        'radial-gradient(ellipse 17px 2px at 78% 80%,rgba(251,207,232,.45) 0 70%,transparent 100%);',
-      'background-size:130px 9px;background-repeat:repeat-x;',
-      'animation:ca-vag-molndrift 90s linear infinite;}',
-    '@keyframes ca-vag-molndrift{from{transform:translateX(0)}to{transform:translateX(-130px)}}',
-    // Fåglarna: tre streck som glider förbi högt uppe, med en mjuk våg i banan så de seglar i
-    // stället för att åka på en skena. De passerar var 22:a sekund — sällan nog att det känns
-    // som en händelse när man ser dem.
-    '.ca-vag-faglar{position:absolute;left:-14%;top:1px;width:34px;height:9px;pointer-events:none;',
-      'opacity:.75;animation:ca-vag-fagelfard 22s linear infinite;}',
-    '@keyframes ca-vag-fagelfard{0%{left:-14%;transform:translateY(0)}',
-      '25%{transform:translateY(2.5px)}50%{transform:translateY(-1.5px)}75%{transform:translateY(2px)}',
-      '62%{left:118%}100%{left:118%;transform:translateY(0)}}',
-    '.ca-vag-himmel{position:absolute;left:0;right:0;top:0;bottom:51px;pointer-events:none;',
-      'background:radial-gradient(ellipse 60% 150% at 72% 100%,rgba(251,191,36,.34),rgba(244,63,94,.16) 45%,transparent 72%),',
-      'linear-gradient(180deg,transparent 45%,rgba(251,113,133,.1) 78%,rgba(251,146,60,.16));}',
-    // Solen går en långsam båge över himlen i stället för att stå still och andas. Sol och
-    // strålar sitter i en gemensam vagn så de aldrig glider isär — hade de haft var sin
-    // animation räckte en bildruta av olikhet för att strålarna skulle hamna bredvid solen.
-    //
-    // Bågen är EN animation med tre håll (vänster-lågt, mitten-högt, höger-lågt) och
-    // {@code alternate}, alltså vänder den och går tillbaka. Två ändpunkter hade gett en rak
-    // linje, och ett varv utan alternate hade hoppat tillbaka synligt vid varje omstart.
-    //
-    // 96 sekunder ett varv: rörelsen ska upptäckas, inte iakttas. Höjden är tagen så att solen
-    // aldrig når stripens överkant — 42 px hög remsa, horisonten 24 px upp, och en 19 px sol
-    // som toppar 9 px över horisonten slutar 1,5 px innanför kanten. Toppar den högre klipps
-    // den av ramen och ser trasig ut i stället för hög.
-    '.ca-vag-solvagn{position:absolute;left:var(--solx);bottom:51px;width:0;height:0;pointer-events:none;',
-      'animation:ca-vag-bana 96s ease-in-out infinite alternate;}',
-    '@keyframes ca-vag-bana{0%{transform:translate(calc(-52px / var(--vagskala)),5px)}',
-      '50%{transform:translate(0,-9px)}',
-      '100%{transform:translate(calc(52px / var(--vagskala)),5px)}}',
-    '.ca-vag-sol{position:absolute;left:0;bottom:0;width:19px;height:19px;margin-left:-9.5px;',
-      'margin-bottom:-9.5px;border-radius:50%;pointer-events:none;',
-      'background:radial-gradient(circle,#fffbeb 0 28%,#fde68a 48%,#fbbf24 68%,rgba(251,146,60,.85) 88%,rgba(251,146,60,0) 100%);',
-    // Två animationer med olika uppgifter: dagern äger glorian och följer bågen (svagast vid
-    // horisonten, starkast i topp), pulsen äger ljusstyrkan och andas i egen takt. Delade de
-    // på box-shadow hade den ena tyst vunnit över den andra.
-      'animation:ca-vag-dager 96s ease-in-out infinite alternate,ca-vag-puls 5s ease-in-out infinite alternate;}',
-    '@keyframes ca-vag-dager{0%,100%{box-shadow:0 0 11px 2px rgba(251,146,60,.45),0 0 24px 5px rgba(244,63,94,.2)}',
-      '50%{box-shadow:0 0 20px 5px rgba(253,224,71,.8),0 0 46px 12px rgba(251,146,60,.45)}}',
-    '@keyframes ca-vag-puls{from{filter:brightness(.94)}to{filter:brightness(1.12)}}',
-    // Strålarna: en solfjäder som vrider sig bakom solen. Två lager — korta täta strålar nära
-    // skivan och fyra långa som når ut i himlen — för att en ensam konisk gradient antingen
-    // blir ett hjul (om den syns) eller ingenting alls (om den inte gör det).
-    '.ca-vag-stralar{position:absolute;left:0;bottom:0;width:78px;height:78px;margin-left:-39px;',
-      'margin-bottom:-39px;pointer-events:none;opacity:.5;',
-      'background:conic-gradient(from 0deg,rgba(253,224,71,.9) 0 2.5deg,transparent 2.5deg 45deg,',
-        'rgba(253,224,71,.75) 45deg 47.5deg,transparent 47.5deg 90deg,',
-        'rgba(253,224,71,.9) 90deg 92.5deg,transparent 92.5deg 135deg,',
-        'rgba(253,224,71,.75) 135deg 137.5deg,transparent 137.5deg 180deg,',
-        'rgba(253,224,71,.9) 180deg 182.5deg,transparent 182.5deg 225deg,',
-        'rgba(253,224,71,.75) 225deg 227.5deg,transparent 227.5deg 270deg,',
-        'rgba(253,224,71,.9) 270deg 272.5deg,transparent 272.5deg 315deg,',
-        'rgba(253,224,71,.75) 315deg 317.5deg,transparent 317.5deg 360deg);',
-      '-webkit-mask:radial-gradient(circle,transparent 10%,#000 16%,rgba(0,0,0,.45) 40%,transparent 62%);',
-      'mask:radial-gradient(circle,transparent 10%,#000 16%,rgba(0,0,0,.45) 40%,transparent 62%);',
-      'animation:ca-vag-snurr 34s linear infinite;}',
-    // Den inre kransen: kortare, tätare och motsatt rotationsriktning, så skenet lever i stället
-    // för att snurra som ett hjul.
-    '.ca-vag-krans{position:absolute;left:0;bottom:0;width:40px;height:40px;margin-left:-20px;',
-      'margin-bottom:-20px;pointer-events:none;opacity:.42;',
-      'background:conic-gradient(from 0deg,rgba(255,251,235,.85) 0 2deg,transparent 2deg 22.5deg,',
-        'rgba(255,251,235,.7) 22.5deg 24.5deg,transparent 24.5deg 45deg);',
-      'background-size:100% 100%;',
-      '-webkit-mask:radial-gradient(circle,transparent 22%,#000 30%,transparent 58%);',
-      'mask:radial-gradient(circle,transparent 22%,#000 30%,transparent 58%);',
-      'animation:ca-vag-snurr-bak 21s linear infinite;}',
-    '@keyframes ca-vag-snurr-bak{to{transform:rotate(-360deg)}}',
-    // Ljusstrimman på asfalten följer solen i sidled — utan den ligger solen bakom vägen i
-    // stället för att lysa på den, och står den still avslöjar den att solen rört sig.
-    '.ca-vag-glans{position:absolute;left:var(--solx);bottom:36px;width:74px;height:15px;margin-left:-37px;',
-      'pointer-events:none;border-radius:2px;',
-      'background:radial-gradient(ellipse 50% 120% at 50% 0%,rgba(253,224,71,.3),transparent 70%);',
-      'animation:ca-vag-glans 96s ease-in-out infinite alternate;}',
-    '@keyframes ca-vag-glans{0%{transform:translateX(calc(-52px / var(--vagskala)));opacity:.5}',
-      '50%{transform:translateX(0);opacity:1}',
-      '100%{transform:translateX(calc(52px / var(--vagskala)));opacity:.5}}',
-    // ── Havet under vagbanan ────────────────────────────────────────────────
-    // Vagen gar pa en bank med vatten nedanfor. De nio pixlarna under asfalten stod tomma och
-    // visade heron bakgrund; nu ligger havet dar, med solens vag i sig.
-    // Vattnet var marinblått mot nästan svart och läste som sörja i en nio pixlars remsa. Nu
-    // tjugo pixlar och en ljusare skala — turkos vid horisonten, korallblått i mitten, djupare
-    // blått längst ned. Att den ljusaste tonen ligger ÖVERST är det som gör ytan till vatten:
-    // himlen speglas där, och botten är alltid mörkast.
-    '.ca-vag-hav{position:absolute;left:0;right:0;bottom:0;height:28px;pointer-events:none;',
-      'background:linear-gradient(180deg,#4bb6d6 0,#2f8fc4 22%,#1f66a8 52%,#173f7d 78%,#12245c 100%);',
-      'box-shadow:inset 0 1px 0 rgba(186,240,255,.5);}',
-    // Vågkammarna: tre rader ljusa streck i olika täthet och takt. Den översta raden är tätast
-    // och ljusast — nära horisonten står vågorna tätt ihop sett i perspektiv, längre ned glesnar
-    // de. Utan den skillnaden ser ytan platt ut oavsett hur mycket den rör sig.
-    '.ca-vag-vagor{position:absolute;left:0;bottom:0;width:calc(100% + 120px);height:28px;',
-      'pointer-events:none;opacity:.85;',
-      'background-image:repeating-linear-gradient(90deg,rgba(224,252,255,.75) 0 5px,transparent 5px 13px),',
-        'repeating-linear-gradient(90deg,rgba(186,240,255,.5) 0 7px,transparent 7px 22px),',
-        'repeating-linear-gradient(90deg,rgba(147,213,240,.42) 0 9px,transparent 9px 31px);',
-      'background-size:60px 1px,72px 1.5px,88px 1.5px;background-repeat:repeat-x;',
-      'background-position:0 4px,26px 12px,54px 21px;',
-      'animation:ca-vag-vagskvalp 7s linear infinite;}',
-    '@keyframes ca-vag-vagskvalp{from{transform:translateX(0)}to{transform:translateX(-60px)}}',
-    // Solvägen på vattnet följer solen i sidled, precis som glansen på asfalten. Utan den lyser
-    // solen på vägen men inte på havet, och då ligger de i två olika världar. Den går hela vägen
-    // ned genom vattnet och smalnar av — en solväg är bred vid betraktaren och spetsig vid solen.
-    '.ca-vag-solvag{position:absolute;left:var(--solx);bottom:0;width:54px;height:28px;margin-left:-27px;',
-      'pointer-events:none;',
-      'background:radial-gradient(ellipse 26% 108% at 50% 0%,rgba(255,247,214,.85),rgba(253,224,71,.5) 34%,',
-        'rgba(103,232,249,.34) 62%,transparent 84%);',
-      'animation:ca-vag-glans 96s ease-in-out infinite alternate;}',
-    // Glittret: enstaka gnistor i solvägen som tänds och slocknar. Tre punkter räcker — det är
-    // oregelbundenheten som läser som glitter, inte antalet.
-    '.ca-vag-glitter{position:absolute;left:var(--solx);bottom:0;width:64px;height:28px;margin-left:-32px;',
-      'pointer-events:none;',
-      'background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 .7px,transparent 1.2px),',
-        'radial-gradient(circle,rgba(224,252,255,.85) 0 .6px,transparent 1.1px),',
-        'radial-gradient(circle,rgba(255,247,214,.9) 0 .5px,transparent 1px);',
-      'background-size:17px 9px,23px 12px,13px 15px;',
-      'background-position:3px 5px,9px 14px,1px 22px;background-repeat:repeat-x;',
-      'animation:ca-vag-glans 96s ease-in-out infinite alternate,ca-vag-glitter 2.6s ease-in-out infinite alternate;}',
-    '@keyframes ca-vag-glitter{from{opacity:.35}to{opacity:1}}',
-    // Solskenet som lagger sig OVER allt: vagbana, hav och bada bilarna. mix-blend-mode:screen
-    // gor att det ADDERAR ljus i stallet for att lagga en gul hinna over motivet - en vanlig
-    // genomskinlig ruta hade grumlat den roda lacken i stallet for att fa den att glodga.
-    // Ritas sist i markupen sa det hamnar ovanpa bilarna, och foljer solen i sidled.
-    '.ca-vag-solsken{position:absolute;left:var(--solx);bottom:0;width:170px;height:58px;margin-left:-85px;',
-      'pointer-events:none;z-index:3;mix-blend-mode:screen;',
-      'background:radial-gradient(ellipse 46% 64% at 50% 74%,rgba(253,224,71,.34),rgba(251,146,60,.18) 42%,transparent 74%);',
-      'animation:ca-vag-glans 96s ease-in-out infinite alternate;}',
-    // ── Stranden mellan vagen och vattnet ──────────────────────────────────
-    // Atta pixlar sand under vagbanken. Kornigheten ar en punktgradient och inte en bild:
-    // helt slat sand laser som en brun list, och det ar prickarna som gor den till strand.
-    '.ca-vag-strand{position:absolute;left:0;right:0;bottom:28px;height:8px;pointer-events:none;',
-      'background-image:radial-gradient(circle,rgba(120,90,58,.5) 0 .5px,transparent .9px),',
-        'linear-gradient(180deg,#b99a72,#9d7c55 55%,#7d6041);',
-      'background-size:5px 4px,100% 100%;}',
-    // Skummet i vattenbrynet: en skurad kant som skjuts UPP pa sanden och drar sig tillbaka.
-    // Tva vagor med olika takt och fas - en ensam skulle andas som en maskin, tva laser som hav.
-    // Kanten ar radialgradienter som upprepas, sa vagbagarna far en bage i stallet for en rak
-    // linje, och hela remsan driver dessutom i sidled sa monstret aldrig star still.
-    '.ca-vag-skum{position:absolute;left:0;bottom:26px;width:calc(100% + 90px);height:6px;',
-      'pointer-events:none;opacity:.72;',
-      'background-image:radial-gradient(ellipse 9px 4px at 50% 100%,rgba(255,255,255,.85) 0 58%,rgba(224,252,255,.4) 58%,transparent 100%),',
-      'radial-gradient(ellipse 6px 3px at 50% 100%,rgba(255,255,255,.6) 0 55%,transparent 100%);',
-      'background-size:27px 6px,41px 5px;background-repeat:repeat-x;background-position:0 100%,13px 100%;',
-      'animation:ca-vag-skvalp 5.5s ease-in-out infinite alternate,ca-vag-skumdrift 23s linear infinite;}',
-    '@keyframes ca-vag-skvalp{from{transform:translateY(2.5px);opacity:.65}to{transform:translateY(-1.5px);opacity:1}}',
-    '@keyframes ca-vag-skumdrift{from{background-position-x:0,13px}to{background-position-x:-27px,-28px}}',
-    '.ca-vag-skum-bak{position:absolute;left:0;bottom:23px;width:calc(100% + 90px);height:5px;',
-      'pointer-events:none;opacity:.55;',
-      'background-image:radial-gradient(ellipse 11px 4px at 50% 100%,rgba(224,252,255,.8) 0 58%,transparent 100%);',
-      'background-size:29px 5px;background-repeat:repeat-x;background-position:0 100%;',
-      'animation:ca-vag-skvalp 7.8s ease-in-out infinite alternate -2.6s,ca-vag-skumdrift 31s linear infinite;}',
-    // Asfalten
-    '.ca-vag-yta{position:absolute;left:0;right:0;bottom:36px;height:15px;border-radius:2px;',
-      'background:linear-gradient(180deg,#2b2247,#171126);',
-      'box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 14px rgba(0,0,0,.45);}',
-    // Mittlinjen. Bredare än ytan och förskjuten en hel period per varv.
-    '.ca-vag-linje{position:absolute;top:50%;left:0;width:calc(100% + 40px);height:2px;',
-      'transform:translateY(-50%);border-radius:2px;',
-      'background:repeating-linear-gradient(90deg,rgba(251,191,36,.9) 0 14px,transparent 14px 32px);',
-      'animation:ca-vag-rull 1.15s linear infinite;}',
-    '@keyframes ca-vag-rull{from{transform:translate(0,-50%)}to{transform:translate(-32px,-50%)}}',
-    // Kantlinjen längst ner ger vägen djup utan att konkurrera med mittlinjen
-    '.ca-vag-kant{position:absolute;left:0;bottom:36px;width:calc(100% + 24px);height:1px;',
-      'background:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 8px,transparent 8px 24px);',
-      'animation:ca-vag-kant 0.85s linear infinite;}',
-    '@keyframes ca-vag-kant{from{transform:translateX(0)}to{transform:translateX(-24px)}}',
-    // Lyktstolparna passerar långsammare än vägbanan — parallaxen gör att vägen får djup
-    '.ca-vag-stolpar{position:absolute;left:0;bottom:51px;width:calc(100% + 90px);height:16px;',
-      'background:repeating-linear-gradient(90deg,rgba(167,139,250,.4) 0 2px,transparent 2px 90px);',
-      'animation:ca-vag-stolp 2.6s linear infinite;}',
-    '@keyframes ca-vag-stolp{from{transform:translateX(0)}to{transform:translateX(-90px)}}',
-    // Bilen: står still i sidled, guppar lite. Skuggan följer med guppet.
-    '.ca-vag-bil{position:absolute;left:44%;bottom:40px;width:46px;height:21px;',
-      'animation:ca-vag-gupp .42s ease-in-out infinite alternate;',
-      'filter:drop-shadow(0 4px 5px rgba(0,0,0,.55)) drop-shadow(3px 0 4px rgba(251,191,36,.45));}',
-    '@keyframes ca-vag-gupp{from{transform:translateY(0)}to{transform:translateY(-1.2px)}}',
-    // ── Sportbilen som kör om ────────────────────────────────────────────────
-    // Den ligger i den NÄRMASTE filen: några pixlar lägre, en aning större och med en tyngre
-    // skugga. Utan den skillnaden ser en omkörning ut som två bilar som krockar i samma spår.
-    //
-    // Positionen animeras i procent av vägremsan (left), inte i pixlar med transform. Remsan
-    // är elastisk — den krymper när rubriken tar plats — och en omkörning mätt i pixlar hade
-    // slutat mitt i bild på en smal skärm och långt utanför på en bred.
-    //
-    // Cykeln är 13 s men själva passagen bara 4,3 s av dem: bilen ska komma, dra förbi och
-    // försvinna, och sedan ska vägen få vara i fred en stund. En sportbil som varvar i loop
-    // utan paus blir en karusell, inte en omkörning.
-    '.ca-vag-sport{position:absolute;bottom:37px;width:53px;height:19px;left:-20%;',
-      'pointer-events:none;z-index:2;',
-      'filter:drop-shadow(0 4px 6px rgba(0,0,0,.6)) drop-shadow(-6px 0 7px rgba(239,68,68,.35));',
-      'animation:ca-vag-omkorning 13s linear infinite;}',
-    '@keyframes ca-vag-omkorning{0%{left:-20%}33%{left:118%}100%{left:118%}}',
-    // Fartstrimman ligger BAKOM bilen och töjs ut i färdriktningens motsats.
-    '.ca-vag-sport-strimma{position:absolute;bottom:41px;height:2px;width:34px;left:-20%;',
-      'margin-left:-30px;border-radius:2px;pointer-events:none;z-index:1;',
-      'background:linear-gradient(90deg,transparent,rgba(248,113,113,.75),rgba(254,202,202,.9));',
-      'animation:ca-vag-omkorning 13s linear infinite;}',
-    '.ca-vag-hjul{transform-box:fill-box;transform-origin:center;animation:ca-vag-snurr .34s linear infinite;}',
-    '@keyframes ca-vag-snurr{to{transform:rotate(360deg)}}',
-    // Fartstrecken bakom bilen: tre streck som skjuts bakåt i olika takt
-    '.ca-vag-fart{position:absolute;bottom:46px;height:1.5px;border-radius:2px;',
-      'background:linear-gradient(90deg,transparent,rgba(186,230,253,.75));',
-      'animation:ca-vag-fartlinje 1s linear infinite;}',
-    '@keyframes ca-vag-fartlinje{0%{opacity:0;transform:translateX(6px) scaleX(.4)}',
-      '25%{opacity:.9}100%{opacity:0;transform:translateX(-26px) scaleX(1)}}',
-    // Strålkastarkäglan framåt
-    '.ca-vag-ljus{position:absolute;left:calc(44% + 42px);bottom:42px;width:34px;height:12px;',
-      'background:linear-gradient(90deg,rgba(253,230,138,.5),transparent);',
-      'clip-path:polygon(0 38%,100% 0,100% 100%,0 62%);pointer-events:none;',
-      'animation:ca-vag-ljuspuls 2.4s ease-in-out infinite;}',
-    '@keyframes ca-vag-ljuspuls{0%,100%{opacity:.55}50%{opacity:.9}}',
-    // ── Vägen på mobil: egen rad under rubriken, nedskalad ──────────────────
-    // Under 560 px konkurrerar vägen med rubriken om bredden, och rubriken vinner — därför låg
-    // scenen dold här förut. Lösningen är inte att klämma in den bredvid rubriken utan att
-    // flytta ned den: hela raden bryts, och vägen får en egen rad i full bredd.
-    //
-    // Nedskalningen görs med transform och inte genom att skriva om varje mått. Scenen består
-    // av ett tjugotal pixelvärden — asfalt, sol, strålar, två bilar, stolpar — och en mobil
-    // kopia av alla hade blivit två sanningar som glider isär vid nästa ändring. Bredden sätts
-    // till 1/0,74 så att den skalade bredden landar på exakt 100 %, och den negativa
-    // marginalen tar bort luften som den outnyttjade höjden annars lämnar.
-    // Mobilen behöver varken nedskalning eller överbredd längre. Båda fanns för att remsan
-    // delade rad med rubriken; i en kolumn får den hela bredden, och då räcker det att
-    // rita scenen i sitt eget mått.
-    '@media(max-width:560px){.ca-vag{--vagskala:1;}',
-      '.ca-rubrikrad{gap:9px;margin-bottom:11px;}}',
-    '@media(prefers-reduced-motion:reduce){.ca-vag-linje,.ca-vag-kant,.ca-vag-stolpar,',
-      '.ca-vag-bil,.ca-vag-hjul,.ca-vag-fart,.ca-vag-ljus,.ca-vag-sol,.ca-vag-stralar,',
-      '.ca-vag-krans,.ca-vag-solvagn,.ca-vag-glans,.ca-rubrik-bil svg,.ca-rubrik-hjul{animation:none!important;}',
-      '.ca-vag-sport,.ca-vag-sport-strimma,.ca-vag-faglar{display:none;}',
-      '.ca-vag-stad,.ca-vag-kullar-bort,.ca-vag-moln,.ca-vag-vagor,',
-      '.ca-vag-solvag,.ca-vag-glitter,.ca-vag-solsken,.ca-vag-skum,',
-      '.ca-vag-skum-bak{animation:none!important;}',
-      '.ca-vag-fart{opacity:.5;}',
-      '.ca-vagram::before,.ca-vagram::after{animation:none!important;}',
+    // Scenen ritas alltid 190 px hög och skalas som en enhet med --vs.
+    '.ca-vagram{position:relative;width:100%;border-radius:18px;box-shadow:0 22px 50px -20px rgba(255,122,92,.6),0 0 0 1px rgba(255,214,170,.28);}',
+    '.ca-vag{--vs:1;position:relative;height:calc(190px*var(--vs));overflow:hidden;border-radius:inherit;isolation:isolate;}',
+    '.ca-vag-scen{position:absolute;left:0;top:0;width:calc(100%/var(--vs));height:190px;transform:scale(var(--vs));transform-origin:0 0;overflow:hidden;',
+      'background:linear-gradient(180deg,#1a1047 0,#4a2480 26px,#a13d84 58px,#f0705f 86px,#ffc47d 104px);}',
+    '.ca-vag-scen>*{position:absolute;pointer-events:none;}',
+    // Lagren är SVG-rutor som upprepas i sidled. De flyttas exakt en ruta per varv, så skarven syns inte,
+    // och ju närmare betraktaren desto fortare: det är skillnaden i fart som ger djupet.
+    '.ca-vag-lager{left:0;width:calc(100% + var(--w));background-repeat:repeat-x;background-size:var(--w) 100%;animation:ca-vag-dra var(--t) linear infinite;will-change:transform;}',
+    '@keyframes ca-vag-dra{to{transform:translateX(calc(var(--w)*-1))}}',
+    '.ca-vag-sol{left:68%;top:62px;width:84px;height:84px;margin-left:-42px;border-radius:50%;background:linear-gradient(180deg,#fffbe6,#ffe08a 38%,#ff9f5c);box-shadow:0 0 30px 10px rgba(255,214,130,.65),0 0 90px 40px rgba(255,140,90,.45);}',
+    '.ca-vag-hav{left:0;right:0;top:104px;height:42px;background:linear-gradient(180deg,#ffb27a 0,#d8648a 16%,#7a3f98 50%,#33215f);}',
+    '.ca-vag-solgata{left:68%;top:104px;width:150px;height:42px;margin-left:-75px;background:repeating-linear-gradient(180deg,rgba(255,240,190,.95) 0 1.5px,rgba(255,240,190,.12) 1.5px 5px);',
+      'clip-path:polygon(36% 0,64% 0,100% 100%,0 100%);-webkit-mask:linear-gradient(90deg,transparent,#000 50%,transparent);mask:linear-gradient(90deg,transparent,#000 50%,transparent);animation:ca-vag-glimma 3.2s ease-in-out infinite alternate;}',
+    '@keyframes ca-vag-glimma{from{opacity:.55;transform:scaleX(.8)}to{opacity:1;transform:scaleX(1.08)}}',
+    '.ca-vag-bana{left:0;right:0;top:144px;height:46px;background:radial-gradient(190px 40px at 68% 0,rgba(255,176,110,.5),transparent),linear-gradient(180deg,#4a3d63,#2b2341 45%,#1a1530);border-top:2px solid rgba(255,226,190,.75);box-sizing:border-box;}',
+    '.ca-vag-linje{left:0;top:166px;width:calc(100% + 96px);height:4px;border-radius:2px;background:repeating-linear-gradient(90deg,#ffe7b8 0 48px,transparent 48px 96px);animation:ca-vag-rull .75s linear infinite;will-change:transform;}',
+    '@keyframes ca-vag-rull{to{transform:translateX(-96px)}}',
+    // Bilen står stilla i bild och fjädrar. Den röda kör om i närmaste filen: större, längre ner och framför.
+    '.ca-vag-bil{left:30%;top:112px;width:166px;height:54px;}.ca-vag-bil svg{display:block;width:100%;height:100%;overflow:visible;}',
+    '.ca-vag-kaross{animation:ca-vag-gupp .9s ease-in-out infinite alternate;}@keyframes ca-vag-gupp{from{transform:translateY(0)}to{transform:translateY(-1.6px)}}',
+    '.ca-vag-hjul{transform-box:fill-box;transform-origin:center;animation:ca-vag-snurr .5s linear infinite;}@keyframes ca-vag-snurr{to{transform:rotate(360deg)}}',
+    '.ca-vag-ljus{transform-box:fill-box;transform-origin:0 50%;animation:ca-vag-lyse 2.6s ease-in-out infinite alternate;}@keyframes ca-vag-lyse{from{opacity:.6}to{opacity:.95}}',
+    '.ca-vag-sport{left:0;top:127px;width:186px;height:60px;animation:ca-vag-omkorning 15s linear infinite;}',
+    '@keyframes ca-vag-omkorning{0%,30%{transform:translateX(-260px)}62%,100%{transform:translateX(1500px)}}',
+    '@media(max-width:560px){.ca-vag{--vs:.74;}.ca-vag-bil{left:12%;}.ca-rubrikrad{gap:9px;margin-bottom:11px;}}',
+    '@media(prefers-reduced-motion:reduce){.ca-vag-scen *,.ca-rubrik-bil svg,.ca-rubrik-hjul{animation:none!important;}.ca-vag-sport{display:none;}',
       '.ca-rundknapp.ca-rund-slut::after{animation:none!important;opacity:.9;}}'
   ].join('');
   (document.body || document.documentElement).appendChild(s);
@@ -6392,6 +6095,62 @@ function caRubrikBil(h2) {
   h2.insertBefore(bil, h2.firstChild);
 }
 
+/** Landskapets lager som [topp, höjd, rutans bredd, sekunder per varv, SVG]. */
+function caVagLager() {
+  function moln(x, y, s, o) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')" opacity="' + o + '"><path d="M0 14c4-7 14-8 19-4 5-9 21-11 28-2 8-5 20-2 22 6z" fill="#ffd0b5"/><path d="M0 14c4-7 14-8 19-4 5-9 21-11 28-2 8-5 20-2 22 6z" fill="#8b3f93" opacity=".45" transform="translate(0 -2.5) scale(1 .88)"/></g>';
+  }
+  var stjarnor = '', i, x;
+  for (i = 0; i < 34; i++) stjarnor += '<circle cx="' + (i * 97 % 640) + '" cy="' + (3 + i * 29 % 38) + '" r="' + (0.5 + i % 3 * 0.3) + '" fill="#fff" opacity="' + (0.35 + i % 4 * 0.15).toFixed(2) + '"/>';
+  // Husen: höjd och bredd ur en fast talföljd, så staden ser likadan ut varje gång.
+  var stad = '', hojder = [18, 30, 24, 44, 21, 35, 52, 27, 16, 38, 25, 46, 31, 20, 40, 23], n = 0;
+  for (x = 24; x < 470; n++) {
+    var h = hojder[n % 16], b = 14 + n * 7 % 13, lampor = '';
+    for (var r = 0; r < Math.floor((h - 6) / 6); r++) for (var k = 0; k < Math.floor((b - 4) / 5); k++)
+      if ((r * 5 + k * 3 + n * 7) % 4 < 2) lampor += 'M' + (x + 3 + k * 5) + ' ' + (62 - h + r * 6) + 'h2.2v2.6h-2.2z';
+    stad += '<path d="M' + x + ' 60V' + (58 - h) + 'h' + b + 'V60z" fill="' + (n % 2 ? '#3d2166' : '#4b2a75') + '"/>' + (h > 43 ? '<path d="M' + (x + b / 2) + ' ' + (58 - h) + 'v-7" stroke="#4b2a75" stroke-width="1.5"/>' : '') + '<path d="' + lampor + '" fill="#ffd98a"/>';
+    x += b + n * 5 % 7;
+  }
+  function gran(gx, s) {
+    return '<g transform="translate(' + gx + ' 74) scale(' + s + ')"><path d="M-2 0v-9h4v9z" fill="#1a0f33"/><path d="M0-62l10 19H5l11 17H8l12 19h-40l12-19h-8l11-17h-5z" fill="#25143f"/><path d="M0-62l10 19H5l11 17H8l12 19H8L3-26z" fill="#ff9a6b" opacity=".28"/></g>';
+  }
+  function lykta(lx) {
+    return '<path d="M' + lx + ' 74V16q0-7 8-7h9" fill="none" stroke="#1c1236" stroke-width="2.6"/><circle cx="' + (lx + 18) + '" cy="11" r="13" fill="#ffdf9a" opacity=".22"/><path d="M' + (lx + 12) + ' 8.5h12l-2 4h-8z" fill="#fff1c4"/>';
+  }
+  return [
+    [0, 44, 640, 400, stjarnor],
+    [12, 50, 720, 130, moln(40, 18, 1.5, .8) + moln(230, 4, 1, .55) + moln(400, 22, 1.8, .75) + moln(610, 8, 1.1, .6)],
+    [58, 48, 900, 110, '<path d="M0 48V30l70-20 60 16 80-24 90 28 70-14 80 18 90-32 100 28 80-12 90 18 90-14v26z" fill="#a34a8c"/><path d="M210 2l90 28-40-4-22 6-12-14-30 8zM540 2l100 28-44-6-20 6-14-12-32 6z" fill="#ffb08a" opacity=".5"/>'],
+    [46, 60, 900, 62, stad + '<path d="M470 60c40-26 90-34 140-20 40-22 100-26 150 0 40-10 90-4 140 20z" fill="#55287a"/>'],
+    [108, 34, 300, 16, '<g fill="none" stroke="#ffe3c2" stroke-linecap="round"><path d="M12 5h26M96 9h18M170 4h30M250 8h20" stroke-width="1" opacity=".6"/><path d="M40 18h38M140 15h26M214 20h44" stroke-width="1.4" opacity=".42"/><path d="M4 29h50M110 28h40M196 31h56" stroke-width="1.8" opacity=".26"/></g>'],
+    [72, 74, 760, 6.5, '<path d="M0 74v-6q60-7 130-3t150-2 160 2 150-3 170 6v6z" fill="#25143f"/>' + gran(70, .8) + gran(98, 1.05) + gran(128, .68) + lykta(210) + gran(330, .92) + gran(356, .62) + gran(500, .75) + gran(526, 1) + lykta(590) + gran(700, .7) +
+      '<path d="M0 62h760" stroke="#e9d5ff" stroke-width="2.2" opacity=".6"/><path d="M19 61v13M57 61v13M95 61v13M133 61v13M171 61v13M209 61v13M247 61v13M285 61v13M323 61v13M361 61v13M399 61v13M437 61v13M475 61v13M513 61v13M551 61v13M589 61v13M627 61v13M665 61v13M703 61v13M741 61v13" stroke="#cdb4f0" stroke-width="1.8" opacity=".5"/>']
+  ];
+}
+
+/** Elbilen från sidan med nosen åt höger. id skiljer bilarnas gradienter åt. */
+function caVagBil(id, ljus, lack, mork) {
+  function hjul(x) {
+    var ekrar = '';
+    for (var v = 0; v < 360; v += 72) ekrar += '<path d="M-2.2-3L-1.4-11.5h2.8L2.2-3z" transform="rotate(' + v + ')"/>';
+    return '<g transform="translate(' + x + ' 60)"><circle r="17" fill="#120d22"/><g class="ca-vag-hjul"><circle r="12.5" fill="#4b5068"/><g fill="#eef2ff">' + ekrar + '</g><circle r="3.4" fill="#cbd5e1"/></g><circle r="12.5" fill="none" stroke="#dbe2f5" stroke-width="1.4"/></g>';
+  }
+  var kaross = 'M9 57C5 50 7 42 14 38c11-5 27-7 42-9C74 16 95 8 123 8c28 0 46 8 63 21 20 2 36 6 43 13 5 5 5 12 2 17l-22 2a21 21 0 0 0-42 0H73a21 21 0 0 0-42 0l-17-1z';
+  return '<svg viewBox="0 0 240 78"><defs>' +
+      '<linearGradient id="' + id + 'l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + ljus + '"/><stop offset=".5" stop-color="' + lack + '"/><stop offset="1" stop-color="' + mork + '"/></linearGradient>' +
+      '<linearGradient id="' + id + 'r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc79a"/><stop offset=".35" stop-color="#5a3a86"/><stop offset="1" stop-color="#160f30"/></linearGradient>' +
+      '<linearGradient id="' + id + 's"><stop offset="0" stop-color="#fff3c4" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient></defs>' +
+    '<ellipse cx="121" cy="76" rx="112" ry="5" fill="#0b0718" opacity=".6"/>' +
+    '<path class="ca-vag-ljus" d="M229 43l92-13v44l-92-24z" fill="url(#' + id + 's)"/>' +
+    '<g class="ca-vag-kaross"><path d="' + kaross + '" fill="url(#' + id + 'l)"/>' +
+      '<path d="M65 30C82 19 98 13 120 13v17zM126 13c22 0 37 6 51 17h-51z" fill="url(#' + id + 'r)"/><path d="M84 29l19-14 8-1.5-18 15.5zM136 29l-4-16 7 .6 6 15.4z" fill="#fff" opacity=".28"/>' +
+      '<path d="M58 28C76 16 96 9.5 123 9.5c26 0 44 7 60 19" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/><path d="M18 40c50-7 140-8 204 1" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>' +
+      '<path d="M123 32v26M68 33c-3 8 1 15 6 21M178 33c-1 8-6 13-11 18" fill="none" stroke="' + mork + '" stroke-width="1.1" opacity=".75"/><path d="M106 38h10M160 38h10" stroke="' + mork + '" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path d="M73 58h94v3H73z" fill="#120d22" opacity=".6"/><path d="M176 30l7-5 5 1-3 5z" fill="' + lack + '"/>' +
+      '<path d="M212 40c8 .5 14 2 18 6l-11 .6c-4-1-6-3-7-6.6z" fill="#fffbe0"/><path d="M9 43c2-3 5-4.5 11-5.5l-2 6.5-10 2z" fill="#ff3d5e"/></g>' +
+    hjul(52) + hjul(188) + '</svg>';
+}
+
 /**
  * Sätter vägen under rubriken.
  *
@@ -6422,110 +6181,17 @@ function caByggVag() {
 
     var vag = document.createElement('div');
     vag.className = 'ca-vag';
-    vag.innerHTML =
-      // Allt ligger i en inre scen med fast 72 px hojd som skalas som en enhet - se
-      // --vagskala i stilarna. Lagren nedan positioneras alltsa mot SCENEN, inte mot
-      // remsan, och deras procentmatt foljer med skalningen av sig sjalva.
-      '<div class="ca-vag-scen">' +
-      // Solen först: allt som ritas efter den skär av den vid horisonten.
-      '<div class="ca-vag-himmel"></div>' +
-      '<div class="ca-vag-moln"></div>' +
-      '<svg class="ca-vag-faglar" viewBox="0 0 34 9" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="rgba(226,232,240,.8)" stroke-width=".9" stroke-linecap="round">' +
-        '<path d="M1 4 Q3 2 5 4 Q7 2 9 4"/><path d="M13 7 Q14.6 5.6 16.2 7 Q17.8 5.6 19.4 7"/>' +
-        '<path d="M24 3 Q25.8 1.4 27.6 3 Q29.4 1.4 31.2 3"/>' +
-      '</svg>' +
-      '<div class="ca-vag-kullar-bort"></div>' +
-      '<div class="ca-vag-stadsljus"></div>' +
-      '<div class="ca-vag-stad"></div>' +
-      '<div class="ca-vag-solvagn">' +
-        '<div class="ca-vag-stralar"></div>' +
-        '<div class="ca-vag-krans"></div>' +
-        '<div class="ca-vag-sol"></div>' +
-      '</div>' +
-      '<div class="ca-vag-stolpar"></div>' +
-      '<div class="ca-vag-hav"></div>' +
-      '<div class="ca-vag-vagor"></div>' +
-      '<div class="ca-vag-solvag"></div>' +
-      '<div class="ca-vag-glitter"></div>' +
-      '<div class="ca-vag-skum-bak"></div>' +
-      '<div class="ca-vag-strand"></div>' +
-      '<div class="ca-vag-skum"></div>' +
-      '<div class="ca-vag-yta"></div>' +
-      '<div class="ca-vag-glans"></div>' +
-      '<div class="ca-vag-linje"></div>' +
-      '<div class="ca-vag-kant"></div>' +
-      '<span class="ca-vag-fart" style="left:calc(44% - 6px);width:16px;animation-delay:0s"></span>' +
-      '<span class="ca-vag-fart" style="left:calc(44% - 2px);width:11px;bottom:51px;animation-delay:.35s"></span>' +
-      '<span class="ca-vag-fart" style="left:calc(44% - 9px);width:14px;bottom:42px;animation-delay:.62s"></span>' +
-      '<div class="ca-vag-ljus"></div>' +
-      // Sportbilen ritas EFTER den lila bilen sa den passerar framfor den.
-      '<span class="ca-vag-sport-strimma"></span>' +
-      '<svg class="ca-vag-sport" viewBox="0 0 53 19" xmlns="http://www.w3.org/2000/svg">' +
-        '<defs><linearGradient id="ca-vag-rod" x1="0" y1="0" x2="0" y2="1">' +
-          '<stop offset="0" stop-color="#fca5a5"/><stop offset="42%" stop-color="#ef4444"/>' +
-          '<stop offset="100%" stop-color="#991b1b"/></linearGradient></defs>' +
-        // Lag och lang kaross med kilformad nos at hoger
-        '<path d="M1.5 14.5 L2.4 11.4 Q2.8 9.9 5 9.6 L16 8.4 L22 5.4 Q23.6 4.6 26 4.6 L33 4.6 Q35.4 4.6 36.8 5.8 L40.5 8.9 L48.5 10.2 Q51.5 10.7 51.5 13 L51.5 14.5 Z" fill="url(#ca-vag-rod)"/>' +
-        '<path d="M19.5 8.6 L23.4 6.1 Q24.2 5.7 25.6 5.7 L28.6 5.7 L28.6 8.6 Z" fill="#1e293b" opacity=".85"/>' +
-        '<path d="M30 5.7 L32.8 5.7 Q34.2 5.7 35 6.5 L36.9 8.6 L30 8.6 Z" fill="#1e293b" opacity=".85"/>' +
-        // Sidostrimma i Ferraris gula, och stralkastare
-        '<rect x="6" y="11.6" width="12" height="1.1" rx=".5" fill="#fde047" opacity=".8"/>' +
-        '<rect x="49.2" y="11" width="2.3" height="2" rx="1" fill="#fef3c7"/>' +
-        '<g class="ca-vag-hjul"><circle cx="13.5" cy="14.2" r="3.7" fill="#0f172a"/>' +
-          '<circle cx="13.5" cy="14.2" r="1.5" fill="#e2e8f0"/></g>' +
-        '<g class="ca-vag-hjul"><circle cx="40" cy="14.2" r="3.7" fill="#0f172a"/>' +
-          '<circle cx="40" cy="14.2" r="1.5" fill="#e2e8f0"/></g>' +
-      '</svg>' +
-      // Pärlvit 3D-lack (2026-09-29), samma bil som chattknappen och chattrubriken: ljus
-      // överkant, skuggad underkant, glanslinjer längs tak och axel, tonade rutor med reflex.
-      // Måtten är de gamla — strålkastarkäglan och fartstrecken är placerade efter dem.
-      '<svg class="ca-vag-bil" viewBox="0 0 46 21" xmlns="http://www.w3.org/2000/svg">' +
-        '<defs>' +
-          '<linearGradient id="ca-vag-lack" x1="0" y1="0" x2="0" y2="1">' +
-            '<stop offset="0" stop-color="#ffffff"/><stop offset="45%" stop-color="#ece6ff"/>' +
-            '<stop offset="100%" stop-color="#9f8fe0"/></linearGradient>' +
-          '<linearGradient id="ca-vag-lackskugga" x1="0" y1="0" x2="0" y2="1">' +
-            '<stop offset="55%" stop-color="#2e1065" stop-opacity="0"/>' +
-            '<stop offset="100%" stop-color="#2e1065" stop-opacity=".4"/></linearGradient>' +
-          '<linearGradient id="ca-vag-ruta" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0" stop-color="#c4b5fd"/><stop offset="55%" stop-color="#5b21b6"/>' +
-            '<stop offset="100%" stop-color="#2e1065"/></linearGradient>' +
-          '<radialGradient id="ca-vag-falg" cx="38%" cy="32%" r="75%">' +
-            '<stop offset="0" stop-color="#ffffff"/><stop offset="60%" stop-color="#cbd5e1"/>' +
-            '<stop offset="100%" stop-color="#64748b"/></radialGradient>' +
-        '</defs>' +
-        // Kaross: nos åt höger, kupé i mitten, bakparti något högre
-        '<path d="M2.5 15.5 L3.6 10.6 Q4 8.9 6 8.6 L13.5 7.6 L18.5 3.9 Q19.8 3 21.8 3 L28.5 3 ' +
-              'Q30.8 3 32 4.4 L35.6 8.4 L40.8 9.4 Q43.5 9.9 43.5 12.6 L43.5 15.5 Z" ' +
-              'fill="url(#ca-vag-lack)" stroke="#7c6bc4" stroke-width=".5"/>' +
-        '<path d="M2.5 15.5 L3.6 10.6 Q4 8.9 6 8.6 L13.5 7.6 L18.5 3.9 Q19.8 3 21.8 3 L28.5 3 ' +
-              'Q30.8 3 32 4.4 L35.6 8.4 L40.8 9.4 Q43.5 9.9 43.5 12.6 L43.5 15.5 Z" ' +
-              'fill="url(#ca-vag-lackskugga)"/>' +
-        // Glansen längs taket och axellinjen
-        '<path d="M16 7 L19.4 4.3 Q20.4 3.7 22 3.7 L28.4 3.7" stroke="#fff" stroke-width=".8" fill="none" stroke-linecap="round"/>' +
-        '<path d="M5.6 10 Q14 8.9 24 8.9 L40.5 10.1" stroke="#fff" stroke-width=".7" fill="none" stroke-linecap="round" opacity=".85"/>' +
-        // Rutor med reflex
-        '<path d="M15.8 7.8 L19.8 4.9 Q20.6 4.4 21.8 4.4 L24.2 4.4 L24.2 8.1 Z" fill="url(#ca-vag-ruta)"/>' +
-        '<path d="M25.6 4.4 L28.4 4.4 Q29.9 4.4 30.7 5.3 L33.2 8.1 L25.6 8.1 Z" fill="url(#ca-vag-ruta)"/>' +
-        '<path d="M19 7.6 L22 4.8 L23 4.8 L20.1 7.6 Z" fill="#fff" opacity=".5"/>' +
-        // El-märket på dörren, baklyse och strålkastare
-        '<path d="M22.4 9.6 L21 12.6 L22.3 12.3 L21.6 14.8 L23.8 11.4 L22.4 11.7 Z" fill="#facc15" stroke="#ca8a04" stroke-width=".25" stroke-linejoin="round"/>' +
-        '<rect x="2.6" y="10.4" width="1.6" height="2" rx=".7" fill="#f43f5e"/>' +
-        '<rect x="41.4" y="10.6" width="2.2" height="2.4" rx="1" fill="#fde68a"/>' +
-        // Hjulhus + hjul med blank fälg och eker så rotationen syns
-        '<path d="M7.6 15.5 A4.9 4.9 0 0 1 17.4 15.5 Z" fill="#2e1065"/>' +
-        '<path d="M28.6 15.5 A4.9 4.9 0 0 1 38.4 15.5 Z" fill="#2e1065"/>' +
-        '<g class="ca-vag-hjul"><circle cx="12.5" cy="15.4" r="4.1" fill="#17122e"/>' +
-          '<circle cx="12.5" cy="15.4" r="2.4" fill="url(#ca-vag-falg)"/>' +
-          '<rect x="12.1" y="13" width=".8" height="4.8" fill="#64748b"/>' +
-          '<circle cx="12.5" cy="15.4" r=".8" fill="#475569"/></g>' +
-        '<g class="ca-vag-hjul"><circle cx="33.5" cy="15.4" r="4.1" fill="#17122e"/>' +
-          '<circle cx="33.5" cy="15.4" r="2.4" fill="url(#ca-vag-falg)"/>' +
-          '<rect x="33.1" y="13" width=".8" height="4.8" fill="#64748b"/>' +
-          '<circle cx="33.5" cy="15.4" r=".8" fill="#475569"/></g>' +
-      '</svg>' +
-      '<div class="ca-vag-solsken"></div>' +
-      '</div>';
+    vag.innerHTML = '<div class="ca-vag-scen"></div>';
+    var lager = caVagLager().map(function(l) {
+      var ruta = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + l[2] + ' ' + l[1] + '" width="' + l[2] + '" height="' + l[1] + '">' + l[4] + '</svg>';
+      return '<div class="ca-vag-lager" style="top:' + l[0] + 'px;height:' + l[1] + 'px;--w:' + l[2] + 'px;--t:' + l[3] + 's;background-image:url(&quot;data:image/svg+xml,' + encodeURIComponent(ruta) + '&quot;)"></div>';
+    });
+    // Ordningen är djupet: solen bakom bergen, havet framför dem, träden framför havet.
+    vag.firstChild.innerHTML = lager[0] + '<div class="ca-vag-sol"></div>' + lager[1] + lager[2] + lager[3] +
+      '<div class="ca-vag-hav"></div><div class="ca-vag-solgata"></div>' + lager[4] + lager[5] +
+      '<div class="ca-vag-bana"></div><div class="ca-vag-linje"></div>' +
+      '<div class="ca-vag-bil">' + caVagBil('ca-vb1', '#ffffff', '#ddd3ff', '#7a64c9') + '</div>' +
+      '<div class="ca-vag-bil ca-vag-sport">' + caVagBil('ca-vb2', '#ffb0a0', '#ef3b45', '#7d0f2a') + '</div>';
     ram.appendChild(vag);
     rad.appendChild(ram);
   } catch (e) {
