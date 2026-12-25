@@ -5376,7 +5376,7 @@ function caOpenSubscribe() {
 
    Inloggade har en större pott sedan 2026-12-26, räknad per konto. Dygnstaken (100 och 300) står MEDVETET inte här — det är en
    kostnadsbroms mot skript, inte ett erbjudande, och en besökare når det aldrig. */
-var CA_SEARCHES_PER_HOUR = 30, CA_SEARCHES_INLOGGAD = 100;
+var CA_SEARCHES_PER_HOUR = 50, CA_SEARCHES_INLOGGAD = 100;
 
 /* "Senast använda inställningar" återställs inte längre (2026-09-25): varje landning börjar
    på startläget, se caForvalStartlage. Båda generationerna av nyckeln städas bort så de inte

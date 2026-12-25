@@ -335,7 +335,7 @@ class CarControllerTest {
            .andExpect(jsonPath("$.success").value(true))
            .andExpect(jsonPath("$.loggedIn").value(false))
            .andExpect(jsonPath("$.subscriber").value(false))
-           .andExpect(jsonPath("$.remainingSearches").value(29))  // 30 i timmen för alla, en förbrukad
+           .andExpect(jsonPath("$.remainingSearches").value(49))  // 50 i timmen utan konto, en förbrukad
            .andExpect(jsonPath("$.cached").doesNotExist());
     }
 
@@ -449,7 +449,7 @@ class CarControllerTest {
         when(userService.findByToken("t")).thenReturn(java.util.Optional.of(konto));
 
         // Någon annan på samma nätverk har förbrukat uppkopplingens sökningar.
-        for (int i = 0; i < 31; i++)
+        for (int i = 0; i < 51; i++)
             mvc.perform(post("/api/recommend").header("CF-Connecting-IP", "10.3.3.9")
                     .contentType(MediaType.APPLICATION_JSON).content("{}"));
         mvc.perform(get("/api/search-status").header("CF-Connecting-IP", "10.3.3.9"))
@@ -466,11 +466,11 @@ class CarControllerTest {
     }
 
     @Test
-    void rekommendationRateLimitGer429EfterTrettioSokningar() throws Exception {
+    void rekommendationRateLimitGer429EfterFemtioSokningar() throws Exception {
         when(groqService.getRecommendation(any()))
                 .thenReturn(new GroqService.Result(List.of(), false, 0, null));
 
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0; i < 50; i++) {
             mvc.perform(post("/api/recommend")
                     .header("CF-Connecting-IP", "10.3.3.3")
                     .contentType(MediaType.APPLICATION_JSON)
@@ -495,7 +495,7 @@ class CarControllerTest {
         when(groqService.getRecommendation(any()))
                 .thenReturn(new GroqService.Result(List.of(), false, 0, null));
 
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0; i < 50; i++) {
             mvc.perform(post("/api/recommend")
                     .header("CF-Connecting-IP", "10.4.4.9")
                     .header("X-Forwarded-For", "203.0.113." + i)
@@ -514,7 +514,7 @@ class CarControllerTest {
     @Test
     @SuppressWarnings("unchecked")
     void dygnstaketBiterAvenNarTimpottenArTom() throws Exception {
-        // Dygnstaket går inte att nå med 31 anrop i rad — timtaket stoppar långt innan. Det
+        // Dygnstaket går inte att nå med 51 anrop i rad — timtaket stoppar långt innan. Det
         // slår bara mot något som malt i flera timmar, alltså ett skript. Historiken seedas
         // därför direkt: 100 sökningar spridda över dygnet men UTANFÖR den senaste timmen,
         // så timpotten är orörd och bara dygnsbromsen kan fälla anropet.
@@ -598,15 +598,15 @@ class CarControllerTest {
     void chattFragorRaknasMotSammaPottSomRekommendationer() throws Exception {
         when(groqService.chat(any(), any())).thenReturn("svar");
         String body = "{\"messages\":[{\"role\":\"user\",\"content\":\"fråga\"}]}";
-        // 30 chattfrågor drar hela timpotten (samma pool som /recommend)
-        for (int i = 0; i < 30; i++) {
+        // 50 chattfrågor drar hela timpotten (samma pool som /recommend)
+        for (int i = 0; i < 50; i++) {
             mvc.perform(post("/api/chat")
                     .header("CF-Connecting-IP", "10.6.6.6")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(body))
                .andExpect(status().isOk());
         }
-        // 31:a blockeras med timgränsens meddelande
+        // 51:a blockeras med timgränsens meddelande
         mvc.perform(post("/api/chat")
                 .header("CF-Connecting-IP", "10.6.6.6")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -620,16 +620,16 @@ class CarControllerTest {
     void searchStatusPeekarUtanAttForbruka() throws Exception {
         mvc.perform(get("/api/search-status").header("CF-Connecting-IP", "10.7.7.7"))
            .andExpect(status().isOk())
-           .andExpect(jsonPath("$.remaining").value(30))
+           .andExpect(jsonPath("$.remaining").value(50))
            // limit + period måste med: baren kan inte gissa "i dag" vs "denna timme"
-           .andExpect(jsonPath("$.limit").value(30))
+           .andExpect(jsonPath("$.limit").value(50))
            .andExpect(jsonPath("$.period").value("hour"))
            .andExpect(jsonPath("$.subscriber").value(false))
            .andExpect(jsonPath("$.loggedIn").value(false));
         // Andra anropet ger SAMMA remaining = peek förbrukar ingen sökning
         mvc.perform(get("/api/search-status").header("CF-Connecting-IP", "10.7.7.7"))
            .andExpect(status().isOk())
-           .andExpect(jsonPath("$.remaining").value(30));
+           .andExpect(jsonPath("$.remaining").value(50));
     }
 
     // --- /api/insights ---

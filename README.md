@@ -356,7 +356,7 @@ En prenumeration på **29 kr/mån** ger tillgång till **båda tjänsterna** —
 
 `ca_token` lagras i `localStorage` under domänen `elitrobban.se` och delas automatiskt mellan sidorna. `ev-charging.js` (serveras av CarAdvice-backenden) agerar access guard på elbilsladdning-sidan — kontrollerar token mot `/api/auth/me` och visar antingen innehållet eller ett betalvägg-kort.
 
-- Ej inloggad: **max 5 sökningar per rullande dygn** — en *kombinerad* pott där rekommendationer, jämförelser **och chattfrågor** räknas mot samma 5 (IP-baserat), plus en per-minut-burstspärr på chatten (20/min)
+- Ej inloggad: **50 sökningar/timme** (dygnstak 100) — en *kombinerad* pott där rekommendationer, jämförelser **och chattfrågor** räknas ihop (IP-baserat), plus en per-minut-burstspärr på chatten (50/min)
 - Inloggad (gratis konto): **100 sökningar/timme** (dygnstak 300) räknat per konto och inte per uppkoppling (`sokNyckel`), kombinerat (samma pott för sök + chatt), burst 50/min
 - **Varför anonymnivån ströps 2026-08-16:** den låg på 10/timme *med påfyllning varje timme* — alltså 240/dygn, medan en bilköpare gör 5–10 sökningar totalt. Den kunde per konstruktion aldrig ta slut, så ingen fick någonsin en anledning att skapa konto. Första trattmätningen (`/api/admin/usage`) visade följden: **ett enda konto i hela databasen, utvecklarens eget.** Den stora skillnaden mellan 5/dygn och 30/timme är hela poängen — det är det enda som gör ett gratiskonto värt att skapa
 - **Rullande dygn, inte kalenderdygn:** nyckeln är en IP, och svenska mobiloperatörer kör CGNAT där tusentals abonnenter delar utgående IPv4. Med ett kalenderdygn hade en handfull användare kunnat låsa ute alla andra bakom samma NAT ända till midnatt; rullande fönster frigör potten gradvis och har ingen klippkant. Av samma skäl gallras `ipRequestLog` alltid mot det **längsta** fönstret (dygnet) medan bara posterna inom anroparens eget fönster räknas — annars hade en inloggads timfönster tömt den anonyma dygnspotten vid utloggning
@@ -375,7 +375,7 @@ En prenumeration på **29 kr/mån** ger tillgång till **båda tjänsterna** —
 ### Övrigt
 - 2-timmars svar-cache på backend — identiska sökningar kostar inga tokens
 - Cache-ålder visas i resultatet: "⚡ Cachat svar (X min sedan)"
-- IP-baserad rate limiting: 10/h (gäst) · 30/h (inloggad) · obegränsat (prenumerant)
+- Rate limiting: 50/h per IP (gäst) · 100/h per konto (inloggad) · obegränsat (prenumerant)
 - **Rate limit-persistens** — rate limit-logg sparas i `rate_limit_log`-tabellen; vid restart/deploy laddas senaste timmens trafik från DB in i minnet via `@PostConstruct` (ingen IP kan nollställa sin kvot via cold start); varje tillåten sökning sparas asynkront utan request-latens; DB-poster äldre än 2 timmar rensas varje timme
 - Vänliga svenska felmeddelanden med exakt återstartstid vid kvotgräns
 - 35-sekunders timeout med cold start-hint
@@ -1459,7 +1459,7 @@ inloggad som ej; ett konto skapas för att prenumerera.
 
 | Tjänst | Utan prenumeration | Prenumerant |
 |--------|--------------------|-------------|
-| Bilrådgivning | 30 sökningar/timme (dygnstak 100), inloggad 100/timme (dygnstak 300) | obegränsat |
+| Bilrådgivning | 50 sökningar/timme (dygnstak 100), inloggad 100/timme (dygnstak 300) | obegränsat |
 | AI-chatten | 50 meddelanden/minut | obegränsat |
 | Bränslekalkylator | 30 beräkningar/timme | obegränsat |
 | Elbilsappens chatt | 30 frågor/timme (`EV_DEMO_MAX`) | obegränsat |
@@ -1471,7 +1471,7 @@ det fanns ingen att ge det till — **13 sökningar på sju dygn från EN distin
 (`rel="noopener"`), så nivån hann ha knappt två dygn med fungerande registrering. Flaskhalsen är
 trafik, inte kvot.
 
-**Dygnstaket är en kostnadsbroms, inte en konverteringsspärr.** 30/timme per IP är 720 sökningar
+**Dygnstaket är en kostnadsbroms, inte en konverteringsspärr.** 50/timme per IP är 1 200 sökningar
 per dygn och varje sökning är ett Groq-anrop mot en gratisplan med TPM-tak. En besökare når aldrig
 100; ett skript gör det på en kvart. Båda fönstren är rullande — med kalenderdygn hade en handfull
 användare bakom samma CGNAT-IP kunnat låsa ute alla andra till midnatt.
@@ -1508,7 +1508,7 @@ Groq: `openai/gpt-oss-120b` (rekommendationer/jämförelser, `reasoning_effort: 
 
 **Rate limit på omförsöket är ett EGET fel** (`RateLimitedException`): får omförsöket 429 kastades förr det *ursprungliga* trunkeringsfelet vidare, så användaren fick "AI-svaret blev ofullständigt … prova högre budget, färre passagerare eller ett annat drivmedel" — fast kriterierna var oskyldiga och det enda som hjälpte var att vänta. Skarpt fall 2026-08-10: samma sökning gick igenom direkt efteråt. Symptomen var identiska i koden, vilket gjorde frågan "är det trunkering eller rate limit?" obesvarbar från loggen. Nu bär felet Groqs egen text via `buildRateLimitError` (som dessutom skiljer dygnstaket TPD/RPD från minuttaket och läser väntetiden ur svaret) plus raden "Dina kriterier är inte problemet", och `medRadOmKriterier` lägger aldrig till kriterierådet på den typen. **Räkneexempel bakom felet:** systemprompten är ~1 650 tokens, användarprompten ~400 och `max_tokens` 3 000 — en sökning drar alltså ~5 050 av minutbudgetens **8 000**, så två inom samma minut räcker för att utlösa det.
 
-**Vad taket egentligen är: 30/timme är INTE den bindande gränsen.** Kvoten i `CarController`
+**Vad taket egentligen är: 50/timme är INTE den bindande gränsen.** Kvoten i `CarController`
 räcker med marginal — det som stoppar en snabb serie frågor är Groqs **8 000 tokens per minut
 och modell**, mätt via de 413-svar som beskrivs ovan:
 

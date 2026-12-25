@@ -108,10 +108,10 @@ public class CarController {
      * så nivån hade knappt två dygn med fungerande registrering.
      *
      * Från 2026-08-22 gällde SAMMA tak för alla utan prenumeration: 30 i timmen. Sedan 2026-12-26
-     * har inloggade 100 i timmen och en egen räkning per konto (se {@link #sokNyckel}).
+     * är det 50 utan konto och 100 för inloggade, som räknas per konto (se {@link #sokNyckel}).
      * Prenumeranter räknas inte alls (se subscriber-grenen i getRecommendation).
      *
-     * DYGNSTAKET ÄR EN KOSTNADSBROMS, INTE EN KONVERTERINGSSPÄRR. 30/timme per IP är 720
+     * DYGNSTAKET ÄR EN KOSTNADSBROMS, INTE EN KONVERTERINGSSPÄRR. 50/timme per IP är 1 200
      * sökningar per dygn, och varje sökning är ett Groq-anrop mot en gratisplan med TPM-tak.
      * En besökare når aldrig 100; ett skript gör det på en kvart.
      *
@@ -121,7 +121,7 @@ public class CarController {
      * delar utgående IPv4; med ett kalenderdygn hade en handfull användare kunnat låsa ute
      * alla andra bakom samma NAT till midnatt.
      */
-    private static final int SEARCHES_PER_HOUR = 30;
+    private static final int SEARCHES_PER_HOUR = 50;
     private static final int SEARCHES_PER_HOUR_INLOGGAD = 100;
     private static final long HOUR_WINDOW_MS = 3_600_000L;
     private static final int SEARCHES_PER_DAY = 100;
@@ -744,7 +744,7 @@ public class CarController {
         boolean subscriber = userService.isActiveSubscriber(auth);
         boolean loggedIn = subscriber || userService.isLoggedIn(auth);
         // Kombinerad pott: chattfrågor räknas mot SAMMA pott som rekommendationer och
-        // jämförelser (5/dygn anonymt, 30/h inloggad) — en fråga i chatten drar en sökning.
+        // jämförelser (50/h anonymt, 100/h inloggad) — en fråga i chatten drar en sökning.
         if (!subscriber && isRateLimited(ip))
             return ResponseEntity.status(429).body(Map.of("error", limitMessage(ip),
                     "rateLimited", true));

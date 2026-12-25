@@ -2561,8 +2561,8 @@ function bcCountUp(id, endVal, decimals) {
 
 // ── Demo-counter (localStorage, 30 per rullande timme för icke-prenumeranter) ──────────────
 /*
- * Var 3 stycken LIVSTID fram till 2026-08-22 — en vägg, inte ett demo. Talet är nu detsamma
- * som sökningarna i CarAdvice (CarController.SEARCHES_PER_HOUR), och av samma skäl: samma
+ * Var 3 stycken LIVSTID fram till 2026-08-22 — en vägg, inte ett demo. Talet sattes då till detsamma
+ * som sökningarna i CarAdvice (som sedan höjts, se CarController.SEARCHES_PER_HOUR), och av samma skäl: samma
  * pott för alla utan prenumeration, och kontot skapas för att prenumerera.
  *
  * Fönstret är rullande och inte livstid, för räknaren ligger i localStorage och kostar
