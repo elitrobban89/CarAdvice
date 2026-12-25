@@ -4405,6 +4405,9 @@ function bcInjectTvaStyles() {
     '.bc-ar-drag:focus-visible{outline:2px solid #f59e0b;outline-offset:2px;border-radius:12px}' +
     '.bc-ar-svar{margin:2px 0 8px;font-size:1rem;line-height:1.5;color:#1e293b}.bc-ar-svar strong{padding:2px 8px;border-radius:8px;background:#fde047;color:#231500;white-space:nowrap;box-shadow:0 0 16px rgba(250,204,21,.6)}.bc-ar-svar:empty{display:none}' +
     '.bc-ar-priser{margin:0 0 14px}.bc-ar-priser button{min-height:44px}.bc-ar-priser button[aria-pressed="true"],.bc-ar-priser button[aria-pressed="true"]:hover{border-color:#f59e0b;background:#fde047;color:#231500;box-shadow:0 0 14px rgba(250,204,21,.55)}' +
+    '.bc-bidrag{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px}.bc-bidrag[hidden]{display:none}' +
+    '.bc-bidrag p{margin:0;padding:14px 16px;border:1px solid rgba(196,181,253,.25);border-radius:14px;background:rgba(255,255,255,.06);font-size:.9rem;line-height:1.6;color:#d6d0f3}.bc-bidrag strong{color:#fff}' +
+    '.bc-bidrag a{display:inline-block;padding:8px 0 2px;color:#fde047;font-weight:700;text-decoration:underline}.bc-bidrag a:focus-visible{outline:2px solid #fde047;outline-offset:2px}' +
     '.bc-ar-byte{display:block;margin-bottom:2px;color:#92400e}' +
     // Växlaren En resa / Per år
     '.bc-lage{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 16px;padding:4px;border-radius:14px;background:#e9e8f7}' +
@@ -4793,7 +4796,7 @@ function bcRenderAr() {
       '<div id="bc-arPrisRad" hidden><div class="bc-ar-val"><label for="bc-arPris" id="bc-arPrisNamn">Bensinpris</label><span class="bc-ar-tal"><input id="bc-arPris" type="text" inputmode="decimal" maxlength="6" autocomplete="off"><em>kr per liter</em></span></div>' +
       '<input id="bc-arPrisDrag" class="bc-ar-drag" type="range" min="10" max="40" step="0.5">' +
       '<div class="bc-forslag bc-ar-priser"><button type="button" id="bc-arPrisIdag"></button><button type="button" data-kr="25">25 kr</button><button type="button" data-kr="30">30 kr</button><button type="button" data-kr="40">40 kr</button></div></div>' +
-      '<p class="bc-ar-svar" id="bc-arSvar" aria-live="polite"></p><p class="bc-cmp-note" id="bc-arRader"></p>';
+      '<p class="bc-ar-svar" id="bc-arSvar" aria-live="polite"></p><p class="bc-cmp-note" id="bc-arRader"></p><div class="bc-bidrag" id="bc-bidrag" hidden></div>';
     ankare.insertAdjacentElement('afterend', box);
     document.getElementById('bc-arMil').addEventListener('input', function() { bcSattArMil(parseInt(this.value.replace(/\D/g, ''), 10), this); });
     document.getElementById('bc-arMil').addEventListener('blur', function() { bcRitaArFalt(null); });
@@ -4816,6 +4819,7 @@ function bcRenderAr() {
 
 /** Årsrutans svar. Raderna per bil och laddsätt står bara i jämförelsen ovanför. */
 function bcRitaAr() {
+  bcRitaBidrag();
   var token = ++bcArToken;
   bcJamforBilar(bcLasArMil(), bcArPris).then(function(j) {
     var svar = document.getElementById('bc-arSvar'), rader = document.getElementById('bc-arRader');
@@ -5211,14 +5215,33 @@ function bcChattSammaResa(traffar, sim) {
 var BC_ETS2_KR = 1.11;
 var BC_ETS2_KALLA = 'https://www.naturvardsverket.se/om-oss/aktuellt/nyheter-och-pressmeddelanden/2026/maj/utslappen-fran-svenska-branslebolagen-i-nya-utslappshandelssystemet-20-miljoner-ton/';
 var BC_ELBILSAPPEN = '<a href="https://elitrobban.se/elbilsladdning/#byta-till-elbil">Fler tips om elbilsbidrag med mera i elbilsappen</a>';
+// Elbilspremien, kontrollerad hos Naturvårdsverket 2026-12-25. Samma belopp som ELBILSPREMIE i ev-app.js.
+var BC_PREMIE_KALLA = 'https://www.naturvardsverket.se/bidrag/elbilspremien';
 var bcTipsVisat = false;
+
+/** Vem som kan få elbilspremien, hur mycket och var man söker. */
+function bcPremieText() {
+  return '<strong>Elbilspremien: upp till ' + bcFmt(1300 * 36 + 18000, 0) + ' kr.</strong> För hushåll på landsbygden med inkomst under 80 % av medelinkomsten: 1 300 kr i månaden i 36 månader. ' +
+    'Är inkomsten under 50 % får man 18 000 kr extra. Elbilen får vara ny eller begagnad och kosta 64 800 till 450 000 kr. Sök innan du köper, så vet du om du får den.<br>' +
+    '<a href="' + BC_PREMIE_KALLA + '" target="_blank" rel="noopener">Testa om du kan söka hos Naturvårdsverket</a>';
+}
+
+/** ETS2 och elbilspremien sist i årsrutan, för den som kör på bensin eller diesel. */
+function bcRitaBidrag() {
+  var box = document.getElementById('bc-bidrag'), nu = bcNuvarandeBil();
+  if (!box) return;
+  box.hidden = !nu || nu.bransle === 'electric';
+  box.innerHTML = box.hidden ? '' : '<p><strong>' + (nu.bransle === 'diesel' ? 'Dieseln' : 'Bensinen') + ' kan bli dyrare 2028.</strong> Då börjar EU:s utsläppshandel ETS2, som kan höja priset med drygt 1 kr per liter. För dig blir det ungefär ' +
+    bcFmt(bcLasArMil() * nu.cons * BC_ETS2_KR, 0) + ' kr mer om året. Marknaden avgör, så det kan bli både mer och mindre.<br><a href="' + BC_ETS2_KALLA + '" target="_blank" rel="noopener">Om ETS2 hos Naturvårdsverket</a></p>' +
+    '<p>' + bcPremieText() + '</p>';
+}
 
 /** Tipset under en uträkning: vad ETS2 kan göra med just den här resan, och vägen till elbilsappen. */
 function bcElbilstips() {
   var nu = bcNuvarandeBil(), kr = nu && nu.bransle !== 'electric' && bcLastMil > 0 ? bcLastMil * nu.cons * BC_ETS2_KR : 0;
   return '<strong>Bensin och diesel kan bli dyrare.</strong> När EU:s utsläppshandel ETS2 börjar 2028 kan priset stiga med drygt 1 kr per liter.' +
     (kr >= 1 ? (bcArslage ? ' Året' : ' Den här resan') + ' skulle då kosta ungefär ' + bcFmt(kr, 0) + ' kr mer.' : '') + ' Marknaden avgör, så det kan bli både mer och mindre.<br>' +
-    BC_ELBILSAPPEN + '<br><a href="' + BC_ETS2_KALLA + '" target="_blank" rel="noopener">Om ETS2 hos Naturvårdsverket</a>';
+    '<a href="' + BC_ETS2_KALLA + '" target="_blank" rel="noopener">Om ETS2 hos Naturvårdsverket</a><br>' + bcPremieText() + '<br>' + BC_ELBILSAPPEN;
 }
 
 /** Svaret på ett meddelande: { text, bilar?, valj?, ai? }. */
@@ -5244,7 +5267,7 @@ function bcChattSvar(text) {
     return Promise.resolve({ text: 'Skatteverkets skattefria milersättning för egen bil är ' + BC_MILERSATTNING + ' kr per mil, samma för elbil som för bensin och diesel.' +
       (bcLastMil > 0 ? ' För din resa på ' + bcFmt(bcLastMil, 1) + ' mil blir det ' + bcFmt(ers, 0) + ' kr, mot ' + bcFmt(bcLastCost, 0) + ' kr i drivmedel.' : '') });
   }
-  if (/bidrag|elbilspremie|elbilsstöd/.test(t)) return Promise.resolve({ html: 'Elbilsbidrag och vad ett byte kostar för dig räknar elbilsappen på.<br>' + BC_ELBILSAPPEN, tips: true });
+  if (/bidrag|elbilspremie|elbilsstöd/.test(t)) return Promise.resolve({ html: bcPremieText() + '<br>' + BC_ELBILSAPPEN, tips: true });
   if (/\bets ?-?2\b|utsläppshandel|elbilstips|elbilsappen/.test(t)) return Promise.resolve({ html: bcElbilstips(), tips: true });
   var bilar = bcHittaITexten(text);
   var jamfor = /jämför|hade haft|i ?stället|\bmot\b|\bmed\b|bil (2|två|nummer)|skulle|\bbyt|\bspara/.test(t);
