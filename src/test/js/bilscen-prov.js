@@ -166,5 +166,27 @@ prov("en resväska är 100 liter, och den sista visas till sin del", () => {
   assert.ok(svg.includes('width="19.0"'));
 });
 
+const { caBurnLage, caVagBil, CA_KAT_BIL, CA_KAROSS } = new Function("var CA_BURN_VARV = 9;" + klippUt("caBurnLage") + klippUt("caVagBil") +
+  ["CA_KAROSS", "CA_KAT_BIL"].map(n => kalla.slice(kalla.indexOf("var " + n + " = {"), kalla.indexOf("\n};", kalla.indexOf("var " + n + " = {")) + 3)).join("\n") +
+  "\nreturn { caBurnLage, caVagBil, CA_KAT_BIL, CA_KAROSS };")();
+
+prov("burnouten står still medan däcket spinner, drar iväg och börjar om utan hopp", () => {
+  const b = caBurnLage(2), f = caBurnLage(6.5);
+  assert.ok(b.fart === 0 && b.spinn === 1 && b.varv > .8);
+  assert.ok(f.fart > 3 && f.spinn === 0);
+  for (let t = 0; t < 27; t += .02) {
+    const a = caBurnLage(t), n = caBurnLage(t + .02);
+    assert.ok(a.varv >= 0 && a.varv <= 1 && a.fart >= 0, "utanför skalan vid " + t);
+    assert.ok(Math.abs(n.fart - a.fart) < .1 && Math.abs(n.lutning - a.lutning) < .4, "hopp vid " + t);
+  }
+});
+
+prov("varje kategori har en egen bil med egen kaross eller lack", () => {
+  assert.deepStrictEqual(Object.keys(CA_KAT_BIL).sort(), ["elbil", "familjebil", "laddhybrid", "smaabil", "suv"]);
+  const svg = Object.values(CA_KAT_BIL).map(b => { assert.ok(CA_KAROSS[b[3]], b[3]); return caVagBil("x", ...b); });
+  assert.strictEqual(new Set(svg).size, 5);
+  svg.forEach(s => assert.ok(!/NaN|undefined/.test(s) && (s.match(/class="ca-vag-hjul"/g) || []).length === 2));
+});
+
 console.log(fel ? "\n" + fel + " fel" : "\nAllt grönt");
 process.exit(fel ? 1 : 0);
