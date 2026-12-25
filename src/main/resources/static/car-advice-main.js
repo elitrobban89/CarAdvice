@@ -1237,8 +1237,9 @@ function caUpdateSliderFill() {
   var pct = (val - min) / (max - min) * 100;
   // Fyllnaden slutar i pluppens MITT. Pluppen rör sig bara över (bredd − pluppbredd), så en
   // ren procentsats hamnar upp till en halv plupp fel: före mitten i vänstra halvan, efter i
-  // högra. 64 px = bilen i caLyftFormular.
-  var halv = 32 - pct / 100 * 64;
+  // högra. 64 px = bilen i caLyftFormular, 84 px = 3D-bilen i drombil-3d.js.
+  var plupp = window.caDrom3d && window.caDrom3d.klar ? 84 : 64;
+  var halv = plupp / 2 - pct / 100 * plupp;
   document.getElementById('ca-slider-fill').style.width = 'calc(' + pct + '% + ' + halv.toFixed(2) + 'px)';
   var text = caIsLeasing
     ? val.toLocaleString('sv-SE') + '\xa0kr/m\xe5n'
@@ -6386,6 +6387,8 @@ function caBytVagBil() {
     regel.dataset.bil = kat;
     regel.style.setProperty('--ca-tumme', 'url("data:image/svg+xml,' + encodeURIComponent(caKatBil('t', kat).replace('viewBox="0 0 240 78"', 'width="240" height="88" viewBox="0 -10 240 88"')) + '")');
   }
+  // 3D-scenen har egna bilar och byter även bilden på reglaget.
+  if (window.caDrom3d && window.caDrom3d.klar) { window.caDrom3d.byt(kat); return; }
   var plats = document.querySelector('#ca-hero .ca-rubrikrad .ca-vag-bil:not(.ca-vag-sport)');
   if (!plats) return;
   var forst = !plats.dataset.bil;
@@ -6403,6 +6406,28 @@ function caBytVagBil() {
   };
 }
 
+/** Hämtar 3D-scenerna när formuläret redan står klart. Uteblir de fungerar allt med SVG-scenerna. */
+function caLaddaDrom3d() {
+  if (window.caDrom3d || !document.head || !window.WebGL2RenderingContext) return;
+  var s = document.createElement('script');
+  s.src = CA_API_BASE + '/drombil-3d.js';
+  s.async = true;
+  document.head.appendChild(s);
+}
+window.caBurnLage = caBurnLage;
+window.caUpdateSliderFill = caUpdateSliderFill;
+/** Tillbaka till SVG-bilarna när 3D-ytan försvunnit. */
+window.caDromSvg = function() {
+  ['ca-category', 'ca-charger'].forEach(function(id) {
+    var rad = document.getElementById(id) && document.getElementById(id).nextSibling;
+    Array.prototype.forEach.call(rad && rad.children || [], function(b) { b.firstChild.innerHTML = CA_IKONER[id][b.dataset.varde] || ''; });
+  });
+  var regel = document.getElementById('ca-budget-slider');
+  if (regel) regel.dataset.bil = '';
+  caBytVagBil();
+  caUpdateSliderFill();
+};
+
 /** Scenen under sökningen, med burnouten i. */
 function caSokScen(visa) {
   var loader = document.getElementById('ca-loader');
@@ -6416,6 +6441,12 @@ function caSokScen(visa) {
   ram.id = 'ca-sok-scen';
   ram.className = 'ca-vagram';
   ram.setAttribute('aria-hidden', 'true');
+  if (window.caDrom3d && window.caDrom3d.klar) {
+    ram.innerHTML = '<div class="ca-vag">' + caVarvraknare() + '</div>';
+    loader.insertBefore(ram, loader.firstChild);
+    caBurnStopp = window.caDrom3d.sok(ram);
+    return;
+  }
   ram.innerHTML = '<div class="ca-vag ca-vag-fort">' + caVagScen('ca-sok', andra) + '</div>';
   ram.querySelector('.ca-vag-scen').appendChild(document.createElement('canvas')).className = 'ca-vag-rok';
   ram.firstChild.insertAdjacentHTML('beforeend', caVarvraknare());
@@ -6636,6 +6667,8 @@ function caLyftFormular() {
     '#ca-hero #ca-btn{min-height:60px;border-radius:16px;font-size:1.12rem;font-weight:800;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 7px 0 #4a1d8f,0 22px 36px -12px rgba(168,85,247,.8)!important;transition:transform .12s,box-shadow .12s;}',
     '#ca-hero #ca-btn:hover{transform:translateY(-2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 9px 0 #4a1d8f,0 26px 40px -12px rgba(168,85,247,.95)!important;}#ca-hero #ca-btn:active{transform:translateY(5px);box-shadow:inset 0 2px 0 rgba(255,255,255,.2),0 2px 0 #4a1d8f!important;}#ca-hero #ca-smaval{margin-top:14px;}',
     '#ca-hero #ca-fler:not([hidden]){' + panel + 'padding:18px;margin-bottom:24px;}#ca-hero #ca-fler .ca-field{margin:0;min-width:0;}#ca-hero #ca-fler .ca-field>label{color:#fff;font-size:.86rem;letter-spacing:.02em;text-transform:none;}#ca-hero #ca-fler .ca-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}#ca-hero #ca-km-hint{color:#b9b1dc!important;}',
+    // Sidans tema ger listorna 20 px luft uppe och nere. I en 44 px hög ruta försvann texten helt.
+    '#ca-wrap #ca-hero #ca-fler select{height:52px;padding-top:0!important;padding-bottom:0!important;font-weight:600;}',
     // Duellen
     '#ca-hero #ca-freecompare{' + panel + 'padding:18px;margin-bottom:24px;}#ca-hero .ca-fc-sub{margin:0 0 14px;color:#cfc6f7;font-size:.86rem;}',
     '#ca-hero .ca-fc-pickers{display:grid;grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr);align-items:center;gap:16px 0;}',
@@ -6812,6 +6845,7 @@ function caInit() {
   caFlerVal();
   caLyftFormular();
   caBytVagBil();
+  caLaddaDrom3d();
   caLutaEfterPekaren();
   // Efter caFlerVal (drivmedelsraden finns då och kan skrivas), men FÖRE caReadUrlParams: den som har ett eget val ska alltid vinna över startläget.
   caForvalStartlage();

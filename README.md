@@ -125,6 +125,7 @@ normaliseras i backenden också.
 - **Körsträckan alltid framme** (2026-12-25, `caKmPanel`, `caKmAndrad`) — eget fält med snabbval i formuläret. Ändras den räknas "Jämför bilar fritt" om direkt
 - **Blocketpris vid bilvalet** (2026-12-25, `GET /api/blocket-pris?car=`) — visas så fort bilen är vald i "Jämför bilar fritt", i stället för nypriset. Bara bilar ur egna tabeller slås upp
 - **Uppgifterna som plattor** (2026-12-25, `CA_UPPGIFT_GRUPPER`) — pris, räckvidd, laddning och bilen var för sig, med för- och nackdelar per bil, i stället för en lång tabell
+- **Formuläret i riktig 3D** (2026-12-26, `drombil-3d.js`) — kustvägen, bilarna på kategorikorten, bilen på budgetreglaget och burnouten under sökningen ritas med WebGL 2 utan bibliotek eller bildfiler. Bilen i scenen går att dra runt. En yta delas av alla platser, bara det som syns ritas, och långsamma datorer får lägre upplösning. Utan WebGL står SVG-scenerna kvar
 - **Märken samlade i bilväljaren** (2026-12-25, `caMarkeAv`) — MG4 och MG5 ligger under MG, och olika stavningar av samma märke slås ihop
 - Tre kort med **per-kort accentfärger**: Bil 1 lila, Bil 2 blå, Bil 3 grön
 - **Aurora-glödeffekt** — animerat radiellt gradient-orb bakom varje kort (CSS `@keyframes` med staggerade delays)
@@ -619,6 +620,7 @@ CarAdvice/
             ├── car-advice-main.js  ← Bilrådgivnings-UI (serveras av Render, laddas av WordPress)
             ├── car-advice-chat.js  ← Chattbot-UI (serveras av Render, laddas av WordPress)
             ├── ev-charging.js      ← Access guard för elbilsladdning-sidan (kontrollerar prenumeration)
+            ├── drombil-3d.js       ← 3D-scenerna i "Hitta din drömbil"
             ├── app-install.js      ← Gör de tre WordPress-sidorna installerbara som appar på mobilen
             ├── app/                ← Manifest och ikoner per app (caradvice, evladd, branslekostnad)
             ├── cancel.html         ← Visas om Stripe-betalning avbryts
