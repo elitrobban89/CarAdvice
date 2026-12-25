@@ -1759,7 +1759,7 @@ var BC_EL_FALLBACK_TOTAL = 2.00; // används när backend inte svarar alls
 var BC_LADDPRIS = {
   ac11:  { kr: 5.00, namn: 'Elbil (publik laddare)', exempel: 'ChargeNode vid Kungsmässan i Kungsbacka' },
   dc400: { kr: 6.69, namn: 'Elbil (snabbladdning Circle K 400 kW)' },
-  // Medlemspris: månadsavgiften visas men räknas inte in i resan.
+  // Medlemspris: månadsavgiften räknas in i årsläget, men visas bara vid sidan av på en resa.
   move:  { kr: 4.49, manad: 79, namn: 'Elbil (snabbladdning Recharge Move)' }
 };
 
@@ -4011,13 +4011,15 @@ function bcRitaFlode(mil, kostnad) {
   if (formel) formel.textContent = bcFmt(mil, bcArslage ? 0 : 2) + ' mil × ' + bcFmt(nu.cons, 2) + ' ' + enhet[0] + ' × ' + bcFmt(nu.pris, 2) + ' ' + enhet[1];
 }
 
-/** Elbilens fyra sätt att ladda, i den ordning de visas. */
+/** Elbilens fyra sätt att ladda, i den ordning de visas. fast är medlemsavgiften, som räknas in per år men inte på en resa. */
 function bcLaddsatt(hem) {
+  var move = BC_LADDPRIS.move, avgift = bcArslage ? move.manad * 12 : 0;
   return [
     { key: 'ac11', namn: 'Publik laddare', kr: BC_LADDPRIS.ac11.kr, mer: ', t.ex. ' + BC_LADDPRIS.ac11.exempel },
     { key: 'electric', namn: 'Hemmaladdning', kr: hem, mer: '' },
     { key: 'dc400', namn: 'Snabbladdning Circle K 400 kW', kr: BC_LADDPRIS.dc400.kr, mer: '' },
-    { key: 'move', namn: 'Snabbladdning Recharge Move', kr: BC_LADDPRIS.move.kr, mer: ', plus medlemskap ' + BC_LADDPRIS.move.manad + ' kr/mån' }
+    { key: 'move', namn: 'Snabbladdning Recharge Move', kr: move.kr, fast: avgift,
+      mer: avgift ? ', medlemskapet på ' + bcFmt(avgift, 0) + ' kr om året är inräknat' : ', plus medlemskap ' + move.manad + ' kr/mån' }
   ];
 }
 
@@ -4076,7 +4078,7 @@ function bcRenderComparison(mil) {
       delar.push({ grupp: '<div class="bc-driv-grupp"><strong>' + (i === 0 ? 'Samma bil med annan laddning' : bcEsc(l.bil.namn)) + '</strong><span>' +
         (i > 0 && !bcBil2 && j.exempel ? 'exempelbil, ' : '') + bcFmt(l.bil.cons, 2) + ' ' + e[0] + '</span></div>' });
       satt.forEach(function(a) {
-        delar.push({ el: true, key: a.key, name: a.namn, sub: bcFmt(a.kr, 2) + ' kr/kWh' + a.mer, cost: j.mil * l.bil.cons * a.kr });
+        delar.push({ el: true, key: a.key, name: a.namn, sub: bcFmt(a.kr, 2) + ' kr/kWh' + a.mer, cost: j.mil * l.bil.cons * a.kr + (a.fast || 0) });
       });
     });
     var rader = delar.filter(function(a) { return !a.grupp; }), dyrast = Math.max.apply(null, rader.map(function(a) { return a.cost; }));
