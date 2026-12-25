@@ -908,10 +908,10 @@ function bcApplyIceData(list) {
 // Wikimedia, sidan ska inte få ett tredjepartsberoende i sidladdningen.
 //
 // KARTAN ÄR KURERAD, inte härledd ur namnet: 'Mercedes-Benz' pekar på filen 'mercedes',
-// och ett namnbaserat uppslag missar den. Fyra märken saknar emblem MED FLIT (XPENG och
-// Zeekr har ordmärken som blir mos i 24 px, Peugeots lejon är inte fritt, Hyundais
-// H-oval fanns bara som en grön triangel i Commons) - de får monogram i stället.
-// Av Bilresas 51 märken får 33 riktigt emblem och 18 monogram.
+// och ett namnbaserat uppslag missar den. Peugeot, Hyundai, Porsche med flera kom 2026-12-25 ur
+// Simple Icons (CC0). Nio av märkena i listan har monogram: Alfa Romeo, Jaguar och Land Rover togs
+// bort ur samlingen när tillståndet inte gick att bekräfta, och för Abarth, Genesis, Lancia,
+// Lotus, Xpeng och Zeekr finns bara ordmärken som inte går att läsa i den här storleken.
 var BC_MARKESEMBLEM = {
   "Mercedes-Benz": "mercedes", "Volkswagen": "volkswagen", "BMW": "bmw", "Škoda": "skoda",
   "Ford": "ford", "MG": "mg", "Audi": "audi", "Smart": "smart", "Tesla": "tesla",
@@ -924,6 +924,11 @@ var BC_MARKESEMBLEM = {
    "GWM": "gwm",  
     "Nissan": "nissan", "Mazda": "mazda", "Suzuki": "suzuki",
      
+  "Peugeot": "peugeot", "Hyundai": "hyundai", "Porsche": "porsche", "SEAT": "seat",
+  "DS": "ds", "DS Automobiles": "ds", "Cadillac": "cadillac", "Maserati": "maserati",
+  "Lucid": "lucid", "Saab": "saab", "Bentley": "bentley", "Ferrari": "ferrari",
+  "Chevrolet": "chevrolet", "Chrysler": "chrysler", "Infiniti": "infiniti",
+  "Lamborghini": "lamborghini", "Aston Martin": "astonmartin",
   "Mercedes": "mercedes"
 };
 var BC_MARKESFARG = {

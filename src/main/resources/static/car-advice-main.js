@@ -3256,7 +3256,7 @@ function caFetchBudgetAlternatives() {
 // Samma filer som Elbilsassistenten använder, och de serveras redan härifrån
 // (/ev-emblem/*.svg) — appen behöver alltså varken ny fil eller nytt beroende.
 //
-// Alla är public domain på Wikimedia Commons. Commons märker dem samtidigt "trademarked":
+// Public domain på Wikimedia Commons, och sedan 2026-12-25 även Simple Icons (CC0). Commons märker dem samtidigt "trademarked":
 // det är varumärket och inte licensen, och att visa märket intill just den bilen är den
 // beskrivande användning varje bilsajt gör.
 //
@@ -3266,7 +3266,9 @@ function caFetchBudgetAlternatives() {
 var CA_EMBLEM = ['alpine', 'audi', 'bmw', 'byd', 'citroen', 'cupra', 'dacia', 'fiat', 'ford',
   'geely', 'gwm', 'honda', 'jac', 'jeep', 'kgm', 'kia', 'lexus', 'mazda', 'mercedes', 'mg',
   'mini', 'mitsubishi', 'nio', 'nissan', 'opel', 'polestar', 'renault', 'rollsroyce', 'skoda',
-  'smart', 'subaru', 'suzuki', 'tesla', 'toyota', 'vinfast', 'volkswagen', 'volvo'];
+  'smart', 'subaru', 'suzuki', 'tesla', 'toyota', 'vinfast', 'volkswagen', 'volvo',
+  'astonmartin', 'bentley', 'cadillac', 'chevrolet', 'chrysler', 'ds', 'ferrari', 'hyundai',
+  'infiniti', 'lamborghini', 'lucid', 'maserati', 'peugeot', 'porsche', 'saab', 'seat'];
 
 /**
  * Emblemet för en biltitel, eller tom sträng när märket saknar fil.
@@ -3281,7 +3283,8 @@ function caEmblemHtml(title) {
   var t = String(title || '').trim();
   if (!t) return '';
   var ord = t.split(/\s+/);
-  var kandidater = [ord.slice(0, 2).join(' '), ord[0]];
+  // Sist utan siffror: "MG4 Trophy" och "Mazda3" skriver ihop märket med modellen.
+  var kandidater = [ord.slice(0, 2).join(' '), ord[0], ord[0].replace(/\d+$/, '')];
   for (var i = 0; i < kandidater.length; i++) {
     var slug = String(kandidater[i] || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
       .toLowerCase().replace(/[^a-z0-9]/g, '');
