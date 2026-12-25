@@ -1491,6 +1491,12 @@ function bcInjectEffectStyles() {
     '.bc-charge-link{font-size:0.75rem;font-weight:600;color:#7c3aed;text-decoration:none;align-self:center;' +
       'padding:6px 2px;transition:opacity 0.2s}' +
     '.bc-charge-link:hover{opacity:0.75;text-decoration:underline;color:#7c3aed}' +
+    '.bc-plats{flex-basis:100%;min-width:0;box-sizing:border-box;margin-top:4px;padding:12px;border:1.5px solid #c7d2fe;border-radius:14px;background:rgba(99,102,241,0.06)}' +
+    '.bc-plats-falt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.bc-plats-falt label{display:flex;flex-direction:column;justify-content:space-between;margin:0;font-size:0.75rem;font-weight:600;color:#4f46e5}' +
+    '.bc-plats-falt span{display:flex;align-items:center;gap:5px;margin-top:5px;padding:0 9px;border:1.5px solid #c7d2fe;border-radius:10px;background:#fff}.bc-plats-falt span:focus-within{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,0.18)}' +
+    '.bc-plats-falt input{flex:1;min-width:0;width:100%;margin:0;padding:9px 0;border:0;outline:0;background:none;box-shadow:none;color:#1e1b4b;font:inherit;font-size:0.95rem;font-weight:700}.bc-plats-falt em{font-style:normal;font-size:0.7rem;font-weight:500;color:#64748b}' +
+    '.bc-plats p{margin:10px 0 0;font-size:0.84rem;line-height:1.5;color:#334155}' +
+    '@media (max-width:480px){.bc-plats{padding:10px}.bc-plats-falt{gap:7px}.bc-plats-falt label{font-size:0.7rem}.bc-plats-falt span{padding:0 7px}}' +
     '.bc-natverk{flex-basis:100%;min-width:0;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:2px;font-size:0.8rem;font-weight:600;color:#4f46e5}' +
     '.bc-natverk select{flex:1 1 220px;min-width:0;max-width:100%;box-sizing:border-box;padding:8px 34px 8px 10px;text-overflow:ellipsis;border:1.5px solid #c7d2fe;border-radius:10px;background:#fff;color:#1e1b4b;font:inherit;font-size:0.85rem;font-weight:500}' +
     '.bc-natverk select:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,0.18)}' +
@@ -1640,6 +1646,9 @@ function bcSetSourceBadge(kind) {
   } else if (kind === 'publik') {
     badge.className = 'bc-src-badge fallback';
     badge.innerHTML = '<span class="bc-src-dot"></span>PUBLIK LADDARE';
+  } else if (kind === 'plats') {
+    badge.className = 'bc-src-badge fallback';
+    badge.innerHTML = '<span class="bc-src-dot"></span>DÄR DU ÄNDÅ ÄR';
   } else if (kind === 'natverk') {
     badge.className = 'bc-src-badge live';
     badge.innerHTML = '<span class="bc-src-dot"></span>NÄTVERKETS EGET PRIS';
@@ -1680,6 +1689,7 @@ function bcFetchFuelPrice(city, lat, lon) {
   } catch(e) {}
 
   function applyPrice(data) {
+    if (bcIsElectric) return;                            // man hann byta till elbil: ett literpris är inget pris per kWh
     var price = bcIsDiesel ? data.diesel : data.bensin95;
     var priceEl = document.getElementById('bc-price');
     if (priceEl) { priceEl.value = price.toFixed(2); bcFlashPrice(priceEl); }
@@ -1724,7 +1734,7 @@ function bcFetchFuelPrice(city, lat, lon) {
 function bcAutoFetchFuelPrice(city, lat, lon) {
   if (bcIsElectric) {
     // Valet mellan hemma och snabbladdare gäller även när positionen eller knappen hämtar om.
-    if (bcLaddval === 'fast') bcFetchFastPrice(); else if (bcLaddval === 'home') bcFetchElPrice(); else bcValjPublik();
+    if (BC_PLATSER[bcLaddval]) bcValjPlats(bcLaddval); else if (bcLaddval === 'fast') bcFetchFastPrice(); else if (bcLaddval === 'home') bcFetchElPrice(); else bcValjPublik();
     return;
   }
   bcFetchFuelPrice(city || bcCurrentCity || null, lat || bcCurrentLat || null, lon || bcCurrentLon || null);
@@ -1885,6 +1895,8 @@ function bcRenderChargeChips(activeKind) {
     box.innerHTML =
       '<button type="button" class="bc-charge-chip" id="bc-chipPublik">🔌 Publik laddare ' + BC_LADDPRIS.ac11.kr.toFixed(2).replace('.', ',') + ' kr/kWh</button>' +
       '<button type="button" class="bc-charge-chip" id="bc-chipHome">🏠 Ladda hemma</button>' +
+      '<button type="button" class="bc-charge-chip" id="bc-chipGym">💪 Gymmet</button>' +
+      '<button type="button" class="bc-charge-chip" id="bc-chipJobb">💼 Jobbet</button>' +
       '<button type="button" class="bc-charge-chip" id="bc-chipFast">⚡ Snabbladdare ' +
         BC_EL_FAST_AVG.toFixed(2).replace('.', ',') + ' kr/kWh</button>' +
       '<a class="bc-charge-link" href="https://elitrobban.se/elbilsladdning/">Laddpriser per operatör →</a>';
@@ -1893,6 +1905,8 @@ function bcRenderChargeChips(activeKind) {
     anchor.parentNode.insertBefore(box, anchor.nextSibling);
     document.getElementById('bc-chipPublik').addEventListener('click', function() { bcSelectChargeMode('publik'); });
     document.getElementById('bc-chipHome').addEventListener('click', function() { bcSelectChargeMode('home'); });
+    document.getElementById('bc-chipGym').addEventListener('click', function() { bcSelectChargeMode('gym'); });
+    document.getElementById('bc-chipJobb').addEventListener('click', function() { bcSelectChargeMode('jobb'); });
     document.getElementById('bc-chipFast').addEventListener('click', function() { bcSelectChargeMode('fast'); });
   }
   box.style.display = bcIsElectric ? 'flex' : 'none';
@@ -1902,6 +1916,9 @@ function bcRenderChargeChips(activeKind) {
   if (publik) publik.classList.toggle('active', activeKind === 'publik');
   if (home) home.classList.toggle('active', activeKind === 'home');
   if (fast) fast.classList.toggle('active', activeKind === 'fast');
+  document.getElementById('bc-chipGym').classList.toggle('active', activeKind === 'gym');
+  document.getElementById('bc-chipJobb').classList.toggle('active', activeKind === 'jobb');
+  bcRitaPlats();
   var natverk = document.getElementById('bc-natverkRad');
   if (natverk) natverk.style.display = activeKind === 'fast' ? '' : 'none';
   else bcRitaNatverk();
@@ -1932,8 +1949,110 @@ function bcValjPublik() {
   bcRefreshCalc();
 }
 
+// ── Ladda där man ändå är: gymmet och jobbet (2026-12-25) ─────────
+// Samma tanke som rutan "Kan du ladda där du ändå är?" i Elbilsladdning. Priset står i det vanliga
+// prisfältet och sparas för platsen när man ändrar det. kw är det bilen laddar med: de flesta
+// elbilar tar högst 11 kW, även på en laddare som klarar 22.
+// Gymmets pris: ChargeNode vid Kungsbacka badhus, avläst på plats 2026-12-25.
+var BC_PLATSER = {
+  gym:  { namn: 'på gymmet', kr: 5.23, kw: 11, tim: 2, ggr: 8, exempel: 'ChargeNode vid Kungsbacka badhus tar 5,23 kr/kWh.' },
+  jobb: { namn: 'på jobbet', kr: BC_LADDPRIS.ac11.kr, kw: 11, tim: 8, ggr: 20, exempel: 'Många arbetsplatser har ett lägre pris. Fråga vad som gäller hos dig.' }
+};
+var BC_PLATS_KEY = 'bc_platser_v1', bcPlatserSparat = null;
+var BC_PLATS_TAK = { kr: 50, kw: 50, tim: 24, ggr: 31 };
+
+function bcPlats(id) {
+  if (!bcPlatserSparat) {
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem(BC_PLATS_KEY) || 'null'); } catch (e) {}
+    bcPlatserSparat = {};
+    Object.keys(BC_PLATSER).forEach(function(k) {
+      var p = bcPlatserSparat[k] = {};
+      Object.keys(BC_PLATS_TAK).forEach(function(f) {
+        var v = o && o[k] ? o[k][f] : null;
+        p[f] = v > 0 && v <= BC_PLATS_TAK[f] ? v : BC_PLATSER[k][f];
+      });
+    });
+  }
+  return bcPlatserSparat[id];
+}
+
+/** Sparar ett värde för platsen. Tomt eller orimligt lämnar det förra orört. */
+function bcSattPlats(id, falt, text) {
+  var v = parseFloat(String(text).replace(/\s/g, '').replace(',', '.'));
+  if (!BC_PLATSER[id] || !(v > 0 && v <= BC_PLATS_TAK[falt])) return;
+  bcPlats(id)[falt] = v;
+  try { localStorage.setItem(BC_PLATS_KEY, JSON.stringify(bcPlatserSparat)); } catch (e) {}
+  bcRitaPlatsText();
+}
+
+function bcValjPlats(id) {
+  if (!bcIsElectric || bcSharedApplying) return;
+  bcLaddval = id;
+  ++bcPrisNr;                                          // ett sent svar för de andra valen kastas
+  var btn = document.getElementById('bc-priceBtn'), lbl = document.getElementById('bc-priceBtnLabel');
+  if (btn) { btn.disabled = false; btn.classList.remove('fetching'); }
+  if (lbl) lbl.textContent = 'Hämta elpris';
+  var priceEl = document.getElementById('bc-price'), hint = document.getElementById('bc-priceHint');
+  if (priceEl) { priceEl.value = bcPlats(id).kr.toFixed(2); bcFlashPrice(priceEl); }
+  if (hint) { hint.textContent = 'Priset där du laddar ' + BC_PLATSER[id].namn + '. Skriv ditt eget om det är ett annat.\n' + BC_PLATSER[id].exempel; hint.className = 'bc-hint'; }
+  bcSetSourceBadge('plats');
+  bcRenderChargeChips(id);
+  bcRefreshCalc();
+}
+
+/**
+ * Vad ett besök ger. Förbrukningen i kalkylatorn har laddförlusten med, så kWh ur laddaren delat med
+ * den är milen man får. Ett besök fyller högst 80 % av batteriet, när bilens räckvidd är känd.
+ *
+ * @param p { kr, kw, tim, ggr } @param rackviddKm WLTP, eller null @param mil resan, eller året i årsläget
+ */
+function bcPlatsRakna(p, cons, rackviddKm, mil, ar) {
+  if (!(cons > 0)) return null;
+  var gang = p.kw * p.tim / cons;
+  if (rackviddKm > 0) gang = Math.min(gang, rackviddKm / 10 * 0.8);
+  return { mil: gang, kwh: gang * cons, kr: gang * cons * p.kr, manadMil: gang * p.ggr,
+    besok: !ar && mil > 0 ? Math.ceil(mil / gang - 1e-9) : null,
+    andel: ar && mil > 0 ? Math.min(100, gang * p.ggr * 12 / mil * 100) : null };
+}
+
+function bcRitaPlats() {
+  var box = document.getElementById('bc-chargeChips'), ruta = document.getElementById('bc-plats'), p = BC_PLATSER[bcLaddval];
+  if (!box) return;
+  if (!ruta) {
+    if (!p) return;
+    ruta = document.createElement('div');
+    ruta.id = 'bc-plats';
+    ruta.className = 'bc-plats';
+    ruta.innerHTML = '<div class="bc-plats-falt">' + [['kw', 'Laddar med', 'kW'], ['tim', 'Så länge', 'tim'], ['ggr', 'Så ofta', 'ggr/mån']].map(function(f) {
+      return '<label>' + f[1] + '<span><input id="bc-plats-' + f[0] + '" type="text" inputmode="decimal" autocomplete="off"><em>' + f[2] + '</em></span></label>';
+    }).join('') + '</div><p id="bc-platsText" aria-live="polite"></p>';
+    box.appendChild(ruta);
+    ['kw', 'tim', 'ggr'].forEach(function(f) {
+      document.getElementById('bc-plats-' + f).addEventListener('input', function() { bcSattPlats(bcLaddval, f, this.value); });
+    });
+  }
+  ruta.style.display = p ? '' : 'none';
+  if (!p) return;
+  ['kw', 'tim', 'ggr'].forEach(function(f) { document.getElementById('bc-plats-' + f).value = String(bcPlats(bcLaddval)[f]).replace('.', ','); });
+  bcRitaPlatsText();
+}
+
+function bcRitaPlatsText() {
+  var ut = document.getElementById('bc-platsText'), p = BC_PLATSER[bcLaddval];
+  if (!ut || !p) return;
+  var v = bcPlats(bcLaddval), rackvidd = bcValdRackvidd();
+  var r = bcPlatsRakna(v, parseFloat(document.getElementById('bc-cons').value), rackvidd ? rackvidd.km : BC_STOPS_RANGE_KM, bcInStracka().mil, bcArslage);
+  if (!r) { ut.textContent = 'Välj bil eller skriv förbrukningen, så räknas milen ut.'; return; }
+  ut.innerHTML = 'Varje gång får du ungefär <strong>' + bcFmt(r.mil, 0) + ' mil</strong> (' + bcFmt(r.kwh, 0) + ' kWh) för <strong>' + bcFmt(r.kr, 0) + ' kr</strong>. ' +
+    (r.andel !== null ? (r.andel >= 100 ? 'Det räcker till <strong>all din körning</strong> på ett år.' : 'Det räcker till <strong>' + bcFmt(r.andel, 0) + ' %</strong> av din körning på ett år.')
+      : (r.besok ? (r.besok === 1 ? 'Ett besök räcker till resan. ' : 'Resan kräver ' + r.besok + ' besök. ') : '') + 'På en månad blir det ' + bcFmt(r.manadMil, 0) + ' mil.') +
+    ' Parkeringen räknas inte, för den betalar du även med en bensinbil.' + (v.kw > 11 ? ' De flesta elbilar tar högst 11 kW här, så kolla vad din klarar.' : '');
+}
+
 function bcSelectChargeMode(kind) {
   if (!bcIsElectric) return;
+  if (BC_PLATSER[kind]) { bcValjPlats(kind); return; }
   if (kind === 'publik') {
     bcValjPublik();
   } else if (kind === 'fast') {
@@ -3294,6 +3413,7 @@ function bcVisaStracka(mil) {
 
 function bcDoCalculate(cons, pris) {
   bcCmpNy = true;
+  bcRitaPlatsText();
   var stracka = bcInStracka(), milOneWay = stracka.enkel;
   if (isNaN(milOneWay) || milOneWay <= 0) {
     bcShowError('Ange en körsträcka i mil, eller fyll i destination och aktivera GPS för automatisk beräkning.');
@@ -3358,6 +3478,7 @@ function bcDoCalculate(cons, pris) {
 // Används när resultaten redan visas – triggar inte ny rutthämtning
 // och räknar inte upp demo-countern.
 function bcRefreshCalc() {
+  bcRitaPlatsText();
   var resultsEl = document.getElementById('bc-results');
   if (!resultsEl || !resultsEl.classList.contains('show')) return;
   var cons = parseFloat(document.getElementById('bc-cons').value);
@@ -3947,7 +4068,7 @@ function bcRenderComparison(mil, kostnad) {
   Promise.all([bcGetFuelPricesAsync(), bcGetElHomePriceAsync()]).then(function(res) {
     if (token !== bcCmpToken) return; // en nyare beräkning äger rutan nu
     var fuel = res[0], elPris = res[1];
-    var current = bcIsElectric ? (bcLaddval === 'publik' ? 'ac11' : 'electric') : bcIsDiesel ? 'diesel' : 'petrol';
+    var current = bcIsElectric ? (bcLaddval === 'publik' ? 'ac11' : BC_PLATSER[bcLaddval] ? bcLaddval : 'electric') : bcIsDiesel ? 'diesel' : 'petrol';
     var bensin = bcCmpBil('petrol'), diesel = bcCmpBil('diesel'), elbil = bcCmpBil('electric');
     // Bilens egen förbrukning räknas; snittet för drivmedlet står i parentes som jämförelse.
     function forbr(ref, bransle) {
@@ -4405,6 +4526,7 @@ function bcInjectTvaStyles() {
     '.bc-wrap.bc-scen .bc-ar-del .bc-ar-tal input{color:#fde047;text-shadow:0 0 14px rgba(250,204,21,.5)}.bc-wrap.bc-scen .bc-ar-del .bc-ar-tal em{color:#d6d0f3}' +
     '.bc-wrap.bc-scen .bc-ar-del .bc-ar-drag::-webkit-slider-runnable-track{background:linear-gradient(90deg,#f59e0b,#fde047 var(--p,25%),rgba(255,255,255,.16) var(--p,25%))}.bc-wrap.bc-scen .bc-ar-del .bc-ar-drag::-moz-range-track{background:linear-gradient(90deg,#f59e0b,#fde047 var(--p,25%),rgba(255,255,255,.16) var(--p,25%))}' +
     // Knappar och chips
+    '.bc-wrap.bc-scen .bc-plats{border-color:rgba(253,224,71,.35);background:rgba(255,255,255,.06)}.bc-wrap.bc-scen .bc-plats p{color:#e9e5ff}.bc-wrap.bc-scen .bc-plats strong{color:#fde047}.bc-wrap.bc-scen .bc-plats-falt label{color:#fff}' +
     '.bc-wrap.bc-scen :is(.bc-gps-btn,.bc-charge-chip,.bc-share-btn,.bc-hela-rutten,.bc-ar-del .bc-forslag button){border:1.5px solid rgba(253,224,71,.5);background:rgba(255,255,255,.08);color:#fef9c3;box-shadow:none;transition:box-shadow .2s,background .2s,border-color .2s}' +
     '.bc-wrap.bc-scen :is(.bc-gps-btn,.bc-charge-chip,.bc-share-btn,.bc-hela-rutten,.bc-ar-del .bc-forslag button):hover{border-color:#fde047;background:rgba(250,204,21,.18);box-shadow:0 0 20px rgba(250,204,21,.4)}' +
     '.bc-wrap.bc-scen :is(.bc-gps-btn,.bc-charge-chip,.bc-share-btn,.bc-hela-rutten,.bc-brand-toggle,.bc-lage button,.bc-forslag button):focus-visible{outline:2px solid #fff;outline-offset:2px}.bc-wrap.bc-scen .bc-gps-btn:disabled{opacity:.65}' +
@@ -5582,9 +5704,14 @@ function bcWireEvents() {
     if (e.target.id === 'bc-brand')    bcOnBrandChange();
     if (e.target.id === 'bc-model')    bcOnModelChange();
     if (e.target.id === 'bc-returresa') bcRefreshCalc();
+    bcRitaPlatsText();
   });
   document.addEventListener('input', function(e) {
-    if (e.target.id === 'bc-price') bcPrisNr++; // skriver man ett eget pris ska ett sent svar inte ersätta det
+    if (e.target.id === 'bc-price') {
+      bcPrisNr++;                                        // skriver man ett eget pris ska ett sent svar inte ersätta det
+      if (bcIsElectric) bcSattPlats(bcLaddval, 'kr', e.target.value);
+    }
+    if (/^bc-(cons|km|panelMil|panelDrag)$/.test(e.target.id)) bcRitaPlatsText();
   });
 }
 
