@@ -1737,7 +1737,11 @@ public class EvSpecService {
         String daysLabel = "";
         if (kmPerYear > 0 && summer > 0) {
             double daily = kmPerYear / 365.0;
-            days = (int) Math.max(1, Math.round(summer / daily));
+            // Från 80 ner till 20 %, som i elbilsappen: ingen kör hela batteriet tomt i vardagen, och
+            // med hela räckvidden sa MG5 vid 500 mil/år "var 25:e dag" här men var 15:e där. En
+            // laddhybrid är undantaget: det lilla batteriet laddas fullt och körs slut.
+            double andel = arRenElbilsrad(spec) ? 0.6 : 1.0;
+            days = (int) Math.max(1, Math.round(summer * andel / daily));
             daysLabel = days == 1 ? "ladda varje dag"
                       : days == 2 ? "ladda varannan dag"
                       : "ladda var " + days + ":e dag";

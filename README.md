@@ -110,7 +110,8 @@ normaliseras i backenden också.
 ### Bilkortsdesign
 - **Bilarna i en 3D-scen** (2026-12-20, `caScenHtml`/`caKopplaScen` i `car-advice-main.js`) — förslagen står sida vid sida med bild, pris och nyckeltal (månadskostnad, räckvidd, förbrukning, bagage, effekt), och ★ markerar bästa värdet. Den valda bilen står rakt fram och grannarna är vinklade. Byt bil med klick, svep eller piltangenter; bara den valda bilens detaljkort visas under, i två spalter från 800 px. Med ett enda förslag visas ingen scen. Respekterar `prefers-reduced-motion`. Prov: `src/test/js/bilscen-prov.js`
 - **Uppgifterna i sektioner** (2026-12-20, `caSpecSektioner`/`caSpecHtml`) — kortets chips är ersatta av små rutor med rubrik: räckvidd, hur ofta ladda, hur snabbt den laddar, batteri, motorkraft, prisvärdhet och bagageutrymme. Bensin- och dieselbilar får förbrukning samt motor och växellåda i samma form. Varje sektion har en egen linjeikon (`CA_SPEC_IKON`)
-- **Jämförelsen i 3D** (2026-12-20, `caStapelData`/`caStapelHtml`) — pris, totalkostnad, räckvidd, förbrukning, bagage och effekt som 3D-staplar i bilarnas färger, bara för mått som minst två bilar har. Höjden räknas från noll, guldlock och ★ märker bästa värdet, och pekar man på en bil tonas de andra ner. Tabellen med alla uppgifter ligger bakom **Visa alla uppgifter sida vid sida** (öppen från start i *Jämför bilar fritt*)
+- **Jämförelsen med bilder** (2026-12-25, `caStapelData`/`caFigur`) — varje mått har en egen bild i bilarnas färger: mynt för priset, pengapåsar för totalkostnaden, bilar på en väg för räckvidden, resväskor för bagaget (en väska = 100 liter), en mätare för effekten, droppar för förbrukningen och blixtar för laddningen. Bara mått som minst två bilar har, högst sex, och storleken räknas från noll. Guldstjärnan kommer ur `caCmpVinnare`, samma dom som i tabellen
+- **Mil i stället för km** (2026-12-25, `caMil`, `caKmTillMil`) — alla sträckor visas i mil, även i AI:ns texter och chatten. Databasen och API:t räknar fortfarande i km
 - Tre kort med **per-kort accentfärger**: Bil 1 lila, Bil 2 blå, Bil 3 grön
 - **Aurora-glödeffekt** — animerat radiellt gradient-orb bakom varje kort (CSS `@keyframes` med staggerade delays)
 - **Vandrande färgkant** — samma grepp som chattpanelen: en conic-gradient ritad som ring med `mask-composite` och roterad via den registrerade vinkelvariabeln `--ca-rim-ang`. Heron får hela färgskalan på 9 s; korten håller sig i sin egen accentfärg (så numreringen fortfarande går att läsa på färgen), går långsammare (14 s), svagare (opacity .55) och med förskjutna starter så de tre inte pulserar i lockstep. Tänds vid hover. Ringen ligger i `::after` eftersom `::before` redan är upptaget av aurora-orben, och innehållet lyfts med `z-index` — en absolut pseudo utan det tvättar ur korttexten. Utan `@property`-stöd står vinkeln still och kanten blir en statisk färgring i stället för att sluta fungera
@@ -137,7 +138,7 @@ normaliseras i backenden också.
 - **557 rader i `ev_spec`** — 520 rena elbilar + 37 laddhybrider (avläst via `GET /api/admin/ev-specs` 2026-08-24, som svarar med hela tabellen som en array utan antal-fält: räkna raderna och gruppera på `carType`). Talet är en **variant**-räkning, inte en modellräkning: MG4 ensam ligger som nio rader, en per batteri och utförande över två generationer. Fylls på av nattsynken 02:00; laddhybridraderna är medvetna alias som drivmedelsvakten behöver och ska aldrig städas bort
 - **⚡ Elbil**-badge eller **🔌 Laddhybrid**-badge per bil
 - WLTP-räckvidd, uppskattad sommar- och vinterräckvidd
-- Laddfrekvens baserat på körsträcka ("ladda var 4:e dag")
+- Laddfrekvens baserat på körsträcka ("ladda var 4:e dag"), räknat från 80 ner till 20 % av batteriet precis som i elbilsappen. Laddhybrider räknas på hela batteriet
 - Max DC-laddning (kW), AC-laddning (kW) och hästkrafter
 - Batteristorlek (kWh) och startpris; **batterikemi (LFP/NMC) visas direkt i 🔋-chippen** — t.ex. "51 kWh · LFP" eller "75 kWh · NMC"
 - **Prisvärdhetsbedömning** (Utmärkt / Bra / Ok prisvärdhet) — sammansatt poäng av räckvidd/kr (60 %), batteri/kr (40 %) + DC-laddningsbonus; visas nu även för bensin/diesel baserat på hk + förbrukning per kr
@@ -186,7 +187,7 @@ Innan AI-anropet hämtas verifierade specifikationer ur databasen och statiska k
 - **Snabbladdning (DC)** — AI förklarar att DC = snabbladdning (t.ex. längs motorväg), att ≥150 kW är bra och att AC = hemmaladdning (max ~22 kW); DC-maxvärde från databasen injiceras per bil
 - **Bagageutrymme** — standard- och maxvolym (L med fällda säten) injiceras från `cargo_spec`-tabellen
 - Färgkodade kolumnrubriker matchar kortens accentfärger
-- **TCO-stapeldiagram** under tabellen — horisontella staplar för varje bil med fem färgkodade segment: 🟣 värdeminskning · 🟠 drivmedel · 🔵 service · 🟢 fordonsskatt · 🩷 halvförsäkring; hover-tooltip visar kostnad i tkr per post
+- **TCO-ringar** (`caTcoRingar`) — en ring per bil med fem färgade delar: 🟣 värdeminskning · 🟠 drivmedel · 🔵 service · 🟢 fordonsskatt · 🩷 halvförsäkring, och summan i mitten
 
 ### Chatbot
 - Flytande knapp nere till höger med bil-ikon i glassmorphism-design; lila/indigo-tema
@@ -1582,7 +1583,7 @@ kriterier är inte problemet", just för att felet annars läses som att söknin
 | `isRateLimited` map-lookup | `compute()` följt av extra `map.get()` — använder nu returvärdet från `compute()` direkt |
 | Lösenordsvalidering (skärpt) | Min 6 → min 8 tecken; max 128 tecken; email valideras med regex `^[^@\s]+@[^@\s]+\.[^@\s]+$` istf bara `contains("@")` |
 | Groq 429-fallback | `getRecommendation()` retryar automatiskt med fallback-modellen (numera `openai/gpt-oss-20b`) om primärmodellen svarar 429 — kastar bara fel om båda modellerna nekar |
-| TCO-stapeldiagram | `caTcoBarChart()` ritar horisontella staplad-bar-chart under jämförelsetabellen med fem färgkodade segment per bil |
+| TCO-ringar | `caTcoRingar()` ritar en ring per bil under jämförelsetabellen med fem färgkodade delar och totalsumman i mitten |
 | Bilbilder på korten | Wikipedia REST API (CORS-öppen) lazy-loadar thumbnail per bilkort efter render; försöker engelska Wikipedia → svenska Wikipedia; döljs tyst om ingen bild hittas |
 | Sparade sökningar | Inloggade användare kan spara sökningar till DB via "Spara sökning"-knapp; hämtas från server vid inloggning och visas som chips ovanför historiken; DELETE tar bort enskild post |
 | Rate limit-persistens | In-memory rate limit-karta seedas från DB vid uppstart (`@PostConstruct`) — sökkvoter nollställs inte längre vid deploy eller cold start; async DB-skrivning per tillåten sökning; `@Scheduled` cleanup varje timme |

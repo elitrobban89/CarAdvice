@@ -24,10 +24,10 @@ function klippUt(namn) {
   throw new Error("hittade inte slutet på " + namn);
 }
 
-const { caScenFakta, caStapelData, caSpecSektioner } = new Function(
-  "var caIsLeasing = false, caCurrentKm = 15000;\nfunction caScenTco(r) { return r.tco ? { perMonth: r.tco } : null; }\n" +
-  ["caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner"].map(klippUt).join("\n") +
-  "\nreturn { caScenFakta, caStapelData, caSpecSektioner };")();
+const { caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur } = new Function(
+  "var caFigurNr = 0, caIsLeasing = false, caCurrentKm = 15000;\nfunction caScenTco(r) { return r.tco ? { perMonth: r.tco } : null; }\n" +
+  ["caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner"].map(klippUt).join("\n") +
+  "\nreturn { caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur };")();
 
 let fel = 0;
 function prov(namn, fn) {
@@ -63,7 +63,7 @@ prov("laddhybridens literförbrukning tävlar inte mot bensinbilarna", () => {
   const f = caScenFakta([diesel, bensin, phev]);
   assert.strictEqual(rad(f[2], "Förbrukning"), undefined);
   assert.strictEqual(rad(f[0], "Förbrukning").bast, true);
-  assert.strictEqual(rad(f[2], "Räckvidd el").varde, "70 km");
+  assert.strictEqual(rad(f[2], "Räckvidd el").varde, "7 mil");
 });
 
 prov("motorns hk används när bilens egna saknas", () => {
@@ -109,7 +109,7 @@ prov("elbilens uppgifter delas upp efter frågan man har", () => {
   const d = delar({ horsepower: 225, price: "400 000 kr", cargoSpec: { cargoLiters: 490, cargoMaxLiters: 0 },
     evSpec: { carType: "EV", wltpKm: 528, summerKm: 448, winterKm: 369, daysLabel: "ladda var 13:e dag", maxDcKw: 233, maxAcKw: 11, batteryKwh: 77.4, chemistry: "NMC", priceKr: 570000, valueLabel: "Bra prisvärdhet" } });
   assert.deepStrictEqual(Object.keys(d), ["Räckvidd", "Hur ofta ladda?", "Hur snabbt laddar den?", "Batteri", "Motorkraft", "Prisvärdhet", "Bagageutrymme"]);
-  assert.deepStrictEqual(Object.values(d["Räckvidd"]), ["528 km", "~448 km", "~369 km"]);
+  assert.deepStrictEqual(Object.values(d["Räckvidd"]), ["53 mil", "~45 mil", "~37 mil"]);
   assert.deepStrictEqual(Object.values(d["Hur ofta ladda?"]), ["var 13:e dag"]);
   assert.deepStrictEqual(d["Batteri"], { Storlek: "77,4 kWh", Typ: "NMC" });
   assert.deepStrictEqual(d["Prisvärdhet"], { "Omdöme": "Bra", "Listpris från": "570 000 kr" });
@@ -133,6 +133,37 @@ prov("varje sektion har en ikon", () => {
   const rubriker = [...kod.matchAll(/sektion\((?:[^\[\n]*\? )?'([^']+)'(?: : '([^']+)')?, \[/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean);
   assert.ok(rubriker.length >= 9, rubriker.join());
   for (const r of rubriker) assert.ok(kod.includes("'" + r + "': ['#") || kod.includes("CA_SPEC_IKON['" + r + "']"), r);
+});
+
+prov("km i löpande text blir mil, hastigheter rörs inte", () => {
+  for (const [fran, till] of [
+    ["Räckvidd 528 km WLTP", "Räckvidd 53 mil WLTP"], ["69 kWh (436–480 km) · Long Range", "69 kWh (44–48 mil) · Long Range"],
+    ["gått 11 800 km", "gått 1 180 mil"], ["48 km på el", "4,8 mil på el"], ["drar 17,5 kWh/100 km", "drar 1,75 kWh/mil"],
+    ["5,4 l/100 km", "0,54 l/mil"], ["400 km (40 mil)", "40 mil"],
+    ["0-100 km/h på 7,2 s", "0-100 km/h på 7,2 s"], ["175 km/h", "175 km/h"], ["0–100 km på 7 s", "0–100 km på 7 s"], ["2 kmh", "2 kmh"]])
+    assert.strictEqual(caKmTillMil(fran).replace(/\u00a0/g, " "), till);
+});
+
+prov("rekommendationens texter blir mil, även andra gången", () => {
+  const r = caRecIMil(caRecIMil({ title: "MG5", pros: ["400 km räckvidd"], engineOptions: "61.1 kWh (400 km)" }));
+  assert.deepStrictEqual(r, { title: "MG5", pros: ["40 mil räckvidd"], engineOptions: "61.1 kWh (40 mil)" });
+});
+
+prov("varje mått får en bild utan trasiga tal, även när en uppgift saknas", () => {
+  const e = { title: "El", tco: 3000, price: "200 000 kr", horsepower: 200, cargoSpec: { cargoLiters: 450 }, evSpec: { carType: "BEV", wltpKm: 400, winterKm: 280, maxDcKw: 100 } };
+  const matt = [...caStapelData([e, { ...e, tco: 4000 }, diesel]), ...caStapelData([diesel, bensin, el])];
+  assert.ok(matt.length >= 9);
+  for (const m of matt) {
+    const svg = caFigur(m);
+    assert.ok(!/NaN|undefined|null|Infinity/.test(svg), m.etikett);
+    m.staplar.forEach((s, i) => { if (s.hojd !== null) assert.ok(svg.includes('data-kol="' + i + '"'), m.etikett + " bil " + i); });
+  }
+});
+
+prov("en resväska är 100 liter, och den sista visas till sin del", () => {
+  const svg = caFigur({ etikett: "Bagage", staplar: [{ hojd: 1, text: "450", bast: true }] });
+  assert.strictEqual((svg.match(/ca-fig-vaska/g) || []).length, 5);
+  assert.ok(svg.includes('width="19.0"'));
 });
 
 console.log(fel ? "\n" + fel + " fel" : "\nAllt grönt");

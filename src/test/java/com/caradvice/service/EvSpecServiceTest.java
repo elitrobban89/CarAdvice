@@ -1295,9 +1295,9 @@ class EvSpecServiceTest {
         assertThat(dto.wltpKm()).isEqualTo(500);
         assertThat(dto.summerKm()).isEqualTo(425);  // 85 % av WLTP
         assertThat(dto.winterKm()).isEqualTo(350);  // 70 % av WLTP
-        // 15000 km/år = 41,1 km/dag → 425 km sommarräckvidd / 41,1 ≈ var 10:e dag
-        assertThat(dto.daysPerCharge()).isEqualTo(10);
-        assertThat(dto.daysLabel()).isEqualTo("ladda var 10:e dag");
+        // 15000 km/år = 41,1 km/dag → 425 km sommarräckvidd, varav 60 % (80 ner till 20) / 41,1 ≈ var 6:e dag
+        assertThat(dto.daysPerCharge()).isEqualTo(6);
+        assertThat(dto.daysLabel()).isEqualTo("ladda var 6:e dag");
     }
 
     @Test

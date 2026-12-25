@@ -1148,6 +1148,7 @@
   }
 
   function caChatAppendBot(text, animate) {
+    if (window.caKmTillMil) text = window.caKmTillMil(text);
     var msgs = document.getElementById("ca-chat-messages");
     var outer = document.createElement("div");
     var bubble = document.createElement("div");
