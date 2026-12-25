@@ -3777,4 +3777,19 @@ class GroqServiceTest {
         assertThat(GroqService.sammaBil("MG MG4 (2022)", "MG4")).isTrue();
         assertThat(GroqService.sammaBil("Volkswagen ID.3 (2021)", "Volkswagen ID.4")).isFalse();
     }
+
+    @Test
+    void mg5BytsInNarAiHopparOverDenMenBaraOmDenGarAttKopa() {
+        var utan = List.of(bara("Volkswagen ID.3 (2021)"), bara("MG4 (2023)"), bara("Hyundai Kona Electric (2021)"));
+        var prefs = familjeEl(200_000, 5, null);
+        assertThat(service().medFamiljeelbil(utan, prefs)).isEqualTo(utan);   // inga annonser
+        when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new BlocketPriceService.PriceRange(185_000, 239_900, 22, ""));
+        assertThat(service().medFamiljeelbil(utan, prefs)).extracting(b -> b.title().replaceAll(" \\(.*", ""))
+                .containsExactly("Volkswagen ID.3", "MG4", "MG5");
+        // Ber man om bensin ska ingen elbil in.
+        var bensin = new CarPreferences(200_000, "familjebil", false, 12_430, "pendling", 4, false, "bensin",
+                "spelar ingen roll", "köp", 5, null);
+        assertThat(service().medFamiljeelbil(utan, bensin)).isEqualTo(utan);
+    }
 }

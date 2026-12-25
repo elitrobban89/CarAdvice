@@ -1317,7 +1317,7 @@ public class GroqService {
                 }
                 log.warn("Ingen bil klarade kraven ({}) — returnerar tomt svar i stället för fel",
                         String.join(", ", activeConstraints(prefs)));
-                List<CarRecommendation> reserver = fyllTillTre(List.of(), prefs);
+                List<CarRecommendation> reserver = medFamiljeelbil(fyllTillTre(List.of(), prefs), prefs);
                 if (!reserver.isEmpty()) store(key, reserver, null);
                 return new Result(reserver, false, 0, null);
             }
@@ -1378,7 +1378,7 @@ public class GroqService {
         }
 
         // Låg varje förslag över budgeten byts de mot bilar som ryms, om det finns några.
-        List<CarRecommendation> fyllda = fyllTillTre(shortfall == null ? result : List.of(), prefs);
+        List<CarRecommendation> fyllda = medFamiljeelbil(fyllTillTre(shortfall == null ? result : List.of(), prefs), prefs);
         if (!fyllda.isEmpty()) {
             result = fyllda;
             shortfall = null;
@@ -1451,6 +1451,10 @@ public class GroqService {
      * färre: en bil som bryter mot användarens krav visas aldrig.
      */
     List<CarRecommendation> fyllTillTre(List<CarRecommendation> bilar, CarPreferences prefs) {
+        return fyllTillTre(bilar, prefs, reservmodeller(prefs));
+    }
+
+    private List<CarRecommendation> fyllTillTre(List<CarRecommendation> bilar, CarPreferences prefs, List<String> modeller) {
         if (bilar.size() >= 3 || !harGolvvakt(prefs)) return bilar;
         List<CarRecommendation> ut = new ArrayList<>(bilar);
         var vakt = validatorFor(prefs);
@@ -1458,7 +1462,7 @@ public class GroqService {
         int iAr = java.time.Year.now().getValue();
         int aldst = iAr - (prefs.maxAgeYears() != null ? prefs.maxAgeYears() : 6);
         int uppslag = 0;
-        for (String modell : reservmodeller(prefs)) {
+        for (String modell : modeller) {
             if (ut.size() >= 3 || uppslag >= MAX_RESERVUPPSLAG) break;
             if (ut.stream().anyMatch(b -> sammaBil(b.title(), modell))) continue;
             // Prisraden täcker ett år åt varje håll, så året efter det äldsta tillåtna provas först.
@@ -1481,17 +1485,34 @@ public class GroqService {
         return ut;
     }
 
+    /**
+     * Familjebil där el är aktuellt: MG5 har mest bagage för pengarna och ska vara med när den ryms.
+     * Prompten ber om det, men AI:n hoppade ändå över den ibland. Saknas den byts den sista bilen ut.
+     * Finns den inte på Blocket inom budgeten är listan oförändrad.
+     */
+    List<CarRecommendation> medFamiljeelbil(List<CarRecommendation> bilar, CarPreferences prefs) {
+        String forst = FAMILJE_ELBILAR.get(0);
+        if (bilar.size() < 3 || !familjeElbilarLine(prefs).contains(forst)
+                || bilar.stream().anyMatch(b -> sammaBil(b.title(), forst))) return bilar;
+        // Med öppet drivmedel räcker det att någon av bilarna går på el.
+        if (!fuelIntent(prefs.fuelType(), prefs.carCategory()).pureEv()
+                && bilar.stream().anyMatch(b -> floorForTitle(b.title()) != null)) return bilar;
+        List<CarRecommendation> ny = fyllTillTre(bilar.subList(0, 2), prefs, List.of(forst));
+        return ny.size() == 3 ? ny : bilar;
+    }
+
     private CarRecommendation reservkort(String modell, int ar, String pris, CarPreferences prefs) {
         String titel = modell + " (" + ar + ")";
         List<String> text = RESERV_TEXT.get(modell);
         FuelIntent avsikt = fuelIntent(prefs.fuelType(), prefs.carCategory());
         List<String> plus = new ArrayList<>();
         if (text != null) plus.add(text.get(0));
-        if (avsikt.pureEv() && prefs.hasCharger()) plus.add("Går att ladda hemma över natten");
+        boolean elbil = EV_PRICE_FLOOR_KR.containsKey(modell);
+        if (elbil && prefs.hasCharger()) plus.add("Går att ladda hemma över natten");
         if (requiresFamilySizedCar(prefs)) plus.add("Tillräckligt stor för en familj");
         plus.add("Finns till salu inom din budget");
         com.caradvice.model.FuelSpecDto bransle = null;
-        if (!avsikt.pureEv()) {
+        if (!avsikt.pureEv() && !elbil) {
             try {
                 var v = iceConsumptionService.consumptionForTitle(titel, null, prefs.fuelType(), ar);
                 if (v != null) bransle = new com.caradvice.model.FuelSpecDto(v.literPerMil() * 10, null, null, null, v.fuel());
