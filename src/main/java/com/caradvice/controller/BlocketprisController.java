@@ -4,6 +4,7 @@ import com.caradvice.repository.CargoSpecRepository;
 import com.caradvice.repository.EvSpecRepository;
 import com.caradvice.service.BilvalService;
 import com.caradvice.service.BlocketPriceService;
+import com.caradvice.service.EvSpecService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +19,8 @@ import java.util.Map;
  * Publik: vad en bil kostar begagnad på Blocket just nu. "Jämför bilar fritt" visar det så fort
  * bilen är vald, i stället för listpriset som ny.
  *
+ * <p>Har bilen bytt batteri genom åren gäller priset bara årsmodellerna med det valda batteriet.
+ *
  * <p>Bara bilar ur våra egna tabeller slås upp. Annars vore adressen en öppen sökning mot Blocket.
  * Tjänsten cachar varje bil i 30 minuter.
  *
@@ -29,12 +32,14 @@ public class BlocketprisController {
     private final BlocketPriceService blocketPriceService;
     private final CargoSpecRepository cargoSpecRepo;
     private final EvSpecRepository evSpecRepo;
+    private final EvSpecService evSpecService;
 
     public BlocketprisController(BlocketPriceService blocketPriceService, CargoSpecRepository cargoSpecRepo,
-                                 EvSpecRepository evSpecRepo) {
+                                 EvSpecRepository evSpecRepo, EvSpecService evSpecService) {
         this.blocketPriceService = blocketPriceService;
         this.cargoSpecRepo = cargoSpecRepo;
         this.evSpecRepo = evSpecRepo;
+        this.evSpecService = evSpecService;
     }
 
     @GetMapping("/api/blocket-pris")
@@ -42,11 +47,13 @@ public class BlocketprisController {
         String namn = car.trim();
         if (!kand(evSpecRepo.findAllCarNames(), namn) && !kand(cargoSpecRepo.findAllCarNames(), namn))
             return ResponseEntity.badRequest().body(Map.of("error", "Okänd bil"));
-        var pris = blocketPriceService.fetchPriceRange(namn);
+        var ar = evSpecService.arsmodeller(namn);
+        var pris = blocketPriceService.prisForArsmodeller(namn, ar);
         if (pris == null) return ResponseEntity.ok(Map.of());
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofMinutes(30)).cachePublic())
-                .body(Map.of("minKr", pris.minKr(), "maxKr", pris.maxKr(), "annonser", pris.count()));
+                .body(Map.of("minKr", pris.minKr(), "maxKr", pris.maxKr(), "annonser", pris.count(),
+                        "ar", ar == null ? "" : ar.text()));
     }
 
     /** Väljaren kan ha lagt till batteristorleken eller versionen. */

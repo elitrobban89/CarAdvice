@@ -905,9 +905,20 @@ public class GroqService {
                                                           Map<String, BlocketPriceService.PriceRange> rangesOut,
                                                           Map<String, Integer> nyprisOut, boolean newCar,
                                                           BlocketPriceService.AdFilter adFilter) {
+        return enrichRecommendations(parsed, kmPerYear, fuelPref, leasing, rangesOut, nyprisOut, newCar, adFilter, false);
+    }
+
+    /** {@code valdVersion}: användaren har själv valt versionen, så priset gäller bara dess årsmodeller. */
+    private List<CarRecommendation> enrichRecommendations(List<CarRecommendation> parsed, int kmPerYear,
+                                                          String fuelPref, boolean leasing,
+                                                          Map<String, BlocketPriceService.PriceRange> rangesOut,
+                                                          Map<String, Integer> nyprisOut, boolean newCar,
+                                                          BlocketPriceService.AdFilter adFilter, boolean valdVersion) {
         List<CompletableFuture<BlocketPriceService.PriceRange>> blocketFutures = parsed.stream()
                 .map(r -> CompletableFuture.supplyAsync(() -> {
                     try {
+                        var ar = valdVersion ? evSpecService.arsmodeller(r.title()) : null;
+                        if (ar != null) return blocketPriceService.prisForArsmodeller(r.title(), ar);
                         return leasing ? blocketPriceService.fetchLeasingRange(r.title())
                                        : blocketPriceService.fetchPriceRange(r.title(), adFilter);
                     } catch (Exception e) { return null; }
@@ -2115,7 +2126,8 @@ public class GroqService {
         List<CarRecommendation> parsed = parseWithRetry(response, reserveBody, "compareSpecific");
         parsed = valdaTitlar(utanPahittadArsmodell(parsed, car1, car2), car1, car2);
 
-        List<CarRecommendation> result = enrichRecommendations(parsed, 15000);
+        List<CarRecommendation> result = enrichRecommendations(parsed, 15000, null, false, null, null, false,
+                BlocketPriceService.AdFilter.NONE, true);
         store(compareCacheKey, result, null);   // jämförelsen har ingen budget att bryta mot
         return result;
     }

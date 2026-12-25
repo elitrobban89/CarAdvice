@@ -1350,6 +1350,25 @@ public class EvSpecService {
         return ut;
     }
 
+    /**
+     * Åren just den här raden såldes, för Blocketpriset. {@code null} när namnet inte är en rad ur
+     * tabellen eller modellen bara funnits i ett utförande: då gäller hela modellens annonser.
+     */
+    public BlocketPriceService.Arsmodeller arsmodeller(String namn) {
+        if (namn == null) return null;
+        String rad = normalize(BilvalService.tabellnamn(namn));
+        Generation g = GENERATION.get(rad);
+        if (g == null) return null;
+        List<Integer> ar = GENERATIONSAR.getOrDefault(g.model(), List.of());
+        int i = ar.indexOf(g.fromYear());
+        int till = i < 0 || i == ar.size() - 1 ? BlocketPriceService.TILLS_VIDARE : ar.get(i + 1) - 1;
+        boolean laddhybrid = rad.contains("phev") || rad.contains("hybrid");
+        return new BlocketPriceService.Arsmodeller(g.fromYear(), till,
+                g.model().contains("(") ? null : g.model(), spannFor(g),
+                new BlocketPriceService.AdFilter(laddhybrid ? java.util.Set.of("Plug-in Bensin", "Plug-in Diesel")
+                        : java.util.Set.of("El"), null));
+    }
+
     /** "2020–2023" för en generation som fått en efterföljare, annars "från 2024". */
     private static String spannFor(Generation g) {
         List<Integer> ar = GENERATIONSAR.getOrDefault(g.model(), List.of());

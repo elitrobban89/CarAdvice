@@ -3,12 +3,14 @@ package com.caradvice.controller;
 import com.caradvice.repository.CargoSpecRepository;
 import com.caradvice.repository.EvSpecRepository;
 import com.caradvice.service.BlocketPriceService;
+import com.caradvice.service.EvSpecService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -25,15 +27,27 @@ class BlocketprisControllerTest {
     private final BlocketPriceService blocket = mock(BlocketPriceService.class);
     private final CargoSpecRepository bagage = mock(CargoSpecRepository.class);
     private final EvSpecRepository el = mock(EvSpecRepository.class);
-    private final BlocketprisController controller = new BlocketprisController(blocket, bagage, el);
+    private final EvSpecService spec = mock(EvSpecService.class);
+    private final BlocketprisController controller = new BlocketprisController(blocket, bagage, el, spec);
 
     @Test
     void kandBilFarSittPris() {
         when(el.findAllCarNames()).thenReturn(List.of("MG5 Long Range"));
-        when(blocket.fetchPriceRange("mg5 long range"))
+        when(blocket.prisForArsmodeller("mg5 long range", null))
                 .thenReturn(new BlocketPriceService.PriceRange(185_000, 239_900, 22, ""));
         assertThat(controller.pris(" mg5 long range ").getBody())
-                .isEqualTo(Map.of("minKr", 185_000, "maxKr", 239_900, "annonser", 22));
+                .isEqualTo(Map.of("minKr", 185_000, "maxKr", 239_900, "annonser", 22, "ar", ""));
+    }
+
+    @Test
+    void prisetGallerArenMedValtBatteri() {
+        var ar = new BlocketPriceService.Arsmodeller(2019, 2021, "mg zs ev", "2019–2021", BlocketPriceService.AdFilter.NONE);
+        when(el.findAllCarNames()).thenReturn(List.of("MG ZS EV 44.5 kWh"));
+        when(spec.arsmodeller("MG ZS EV 44.5 kWh")).thenReturn(ar);
+        when(blocket.prisForArsmodeller("MG ZS EV 44.5 kWh", ar))
+                .thenReturn(new BlocketPriceService.PriceRange(129_900, 169_900, 50, ""));
+        assertThat(controller.pris("MG ZS EV 44.5 kWh").getBody())
+                .isEqualTo(Map.of("minKr", 129_900, "maxKr", 169_900, "annonser", 50, "ar", "2019–2021"));
     }
 
     @Test
@@ -45,7 +59,7 @@ class BlocketprisControllerTest {
     @Test
     void okandBilSlasAldrigUpp() {
         assertThat(controller.pris("vad som helst").getStatusCode().value()).isEqualTo(400);
-        verify(blocket, never()).fetchPriceRange(anyString());
+        verify(blocket, never()).prisForArsmodeller(anyString(), any());
     }
 
     @Test

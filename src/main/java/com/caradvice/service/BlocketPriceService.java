@@ -158,6 +158,25 @@ public class BlocketPriceService {
         }
     }
 
+    /** Årsmodeller från och med, till och med. {@code till} är {@link #TILLS_VIDARE} för den som säljs än. */
+    record Ar(int fran, int till) {
+        static Ar kring(Integer year) { return year == null ? null : new Ar(year - 1, year + 1); }
+
+        boolean har(int year) { return year >= fran && year <= till; }
+    }
+
+    static final int TILLS_VIDARE = 9999;
+
+    /**
+     * Årsmodellerna en viss version av bilen såldes, till exempel 2019-2021 för MG ZS EV med det
+     * mindre batteriet.
+     *
+     * @param modell namnet att söka på om versionens eget namn inte ger några annonser
+     * @param text   så som det visas: "2019–2021" eller "från 2022"
+     * @param filter drivmedlet, så att en Hyundai Kona på bensin inte sätter elbilens pris
+     */
+    public record Arsmodeller(int fran, int till, String modell, String text, AdFilter filter) {}
+
     private record CacheEntry(PriceRange result, long timestamp) {}
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
@@ -204,6 +223,35 @@ public class BlocketPriceService {
     }
 
     /**
+     * Priset för just den versionen av bilen. Finns inga annonser blir svaret {@code null}, aldrig
+     * hela modellens pris: det skulle visa den gamla bilens pris på den nya.
+     */
+    public PriceRange prisForArsmodeller(String carTitle, Arsmodeller ar) {
+        if (ar == null) return fetchPriceRange(carTitle);
+        String query = extractSearchQuery(carTitle);
+        if (query == null || query.isBlank()) return null;
+        String cacheKey = query + "|" + ar.fran() + "-" + ar.till() + ar.filter().cacheKey();
+        CacheEntry cached = cache.get(cacheKey);
+        if (cached != null && System.currentTimeMillis() - cached.timestamp() < CACHE_TTL_MS)
+            return cached.result();
+        try {
+            Ar spann = new Ar(ar.fran(), ar.till());
+            PriceRange result = rangeFor(query, spann, false, ar.filter());
+            if ((result == null || result.count() < MIN_ADS_FOR_RANGE) && ar.modell() != null) {
+                PriceRange bredare = rangeFor(ar.modell(), spann, false, ar.filter());
+                if (bredare != null) result = bredare;
+            }
+            if (result == null) return null;
+            result = new PriceRange(result.minKr(), result.maxKr(), result.count(),
+                    result.formatted().replaceFirst("\\)$", ", årsmodell " + ar.text() + ")"));
+            cache.put(cacheKey, new CacheEntry(result, System.currentTimeMillis()));
+            return result;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
      * Samma sökning, men privatleasing — där är beloppet kr/mån och ett helt annat prisläge.
      * Leasingannonser ligger annars mitt i köpträfflistan med månadsavgiften i samma
      * {@code price.amount} och samma {@code price_unit} "kr": 4 495 kr bredvid 479 000 kr.
@@ -226,7 +274,7 @@ public class BlocketPriceService {
             return cached.result();
 
         try {
-            PriceRange result = rangeFor(query, year, leasing, filter);
+            PriceRange result = rangeFor(query, Ar.kring(year), leasing, filter);
 
             /*
              * Trappa nummer två, byggd av exakt samma skäl som milgränsens: filtret får aldrig
@@ -239,7 +287,7 @@ public class BlocketPriceService {
              * effektivt som noll. Hellre ett trubbigt golv än inget golv alls.
              */
             if (!filter.isEmpty() && (result == null || result.count() < MIN_ADS_FOR_RANGE))
-                result = rangeFor(query, year, leasing, AdFilter.NONE);
+                result = rangeFor(query, Ar.kring(year), leasing, AdFilter.NONE);
 
             if (result == null) return null;
             cache.put(cacheKey, new CacheEntry(result, System.currentTimeMillis()));
@@ -251,7 +299,7 @@ public class BlocketPriceService {
     }
 
     /** Ett försök med ett givet filter — hela milgränstrappan, men utan cache och reservsteg. */
-    private PriceRange rangeFor(String query, Integer year, boolean leasing, AdFilter filter)
+    private PriceRange rangeFor(String query, Ar year, boolean leasing, AdFilter filter)
             throws Exception {
         {
             // Leasingannonser gäller nya bilar och saknar körsträcka — milgränsen är en
@@ -321,12 +369,12 @@ public class BlocketPriceService {
         }
     }
 
-    private JsonNode fetchDocs(String query, Integer year, boolean leasing, String sort, Integer mileageTo)
+    private JsonNode fetchDocs(String query, Ar year, boolean leasing, String sort, Integer mileageTo)
             throws Exception {
         String url = SEARCH_URL + "?q=" + URLEncoder.encode(query, StandardCharsets.UTF_8)
                 + "&page=0&lim=" + FETCH_LIMIT + "&sort=" + sort
                 + (leasing ? SALES_FORM_LEASING : SALES_FORM_KOP);
-        if (year != null) url += "&year_from=" + (year - 1) + "&year_to=" + (year + 1);
+        if (year != null) url += "&year_from=" + year.fran() + (year.till() == TILLS_VIDARE ? "" : "&year_to=" + year.till());
         // Parametern heter mileage_to. Mätt 2026-08-08 ignorerar API:t både milage_to och
         // mileage_max tyst och svarar med hela marknaden — samma fälla som year_min/year_max,
         // därför filtreras docs[].mileage om i pricesFrom.
@@ -351,23 +399,27 @@ public class BlocketPriceService {
     }
 
     PriceRange priceRangeFrom(JsonNode docs, Integer year, String modelDigits) {
-        return rangeOf(pricesFrom(docs, year, false, modelDigits), false, false);
+        return rangeOf(pricesFrom(docs, Ar.kring(year), false, modelDigits), false, false);
     }
 
     /** Som ovan, med milgränsen på — samma seam för att testa filtret utan HTTP. */
     PriceRange priceRangeFrom(JsonNode docs, Integer year, String modelDigits, Integer mileageTo) {
-        return rangeOf(pricesFrom(docs, year, false, modelDigits, mileageTo), false, false);
+        return rangeOf(pricesFrom(docs, Ar.kring(year), false, modelDigits, mileageTo), false, false);
     }
 
     /** Som ovan, med drivmedels- och växellådsfiltret på. */
     PriceRange priceRangeFrom(JsonNode docs, Integer year, String modelDigits, Integer mileageTo,
                               AdFilter filter) {
-        return rangeOf(pricesFrom(docs, year, false, modelDigits, mileageTo, filter), false, false);
+        return rangeOf(pricesFrom(docs, Ar.kring(year), false, modelDigits, mileageTo, filter), false, false);
+    }
+
+    PriceRange priceRangeFrom(JsonNode docs, Ar ar, AdFilter filter) {
+        return rangeOf(pricesFrom(docs, ar, false, null, null, filter), false, false);
     }
 
     /** Som ovan, för privatleasingens kr/mån. */
     PriceRange leasingRangeFrom(JsonNode docs, Integer year) {
-        return rangeOf(pricesFrom(docs, year, true), true, false);
+        return rangeOf(pricesFrom(docs, Ar.kring(year), true), true, false);
     }
 
     /**
@@ -375,20 +427,20 @@ public class BlocketPriceService {
      * mätt 2026-08-07 låg leasingannonser på 4 495 kr märkta som "begagnad till salu", så
      * beloppets storlek är den enda tillförlitliga skiljelinjen mellan kr och kr/mån.
      */
-    private List<Integer> pricesFrom(JsonNode docs, Integer year, boolean leasing) {
+    private List<Integer> pricesFrom(JsonNode docs, Ar year, boolean leasing) {
         return pricesFrom(docs, year, leasing, null, null);
     }
 
-    private List<Integer> pricesFrom(JsonNode docs, Integer year, boolean leasing, String modelDigits) {
+    private List<Integer> pricesFrom(JsonNode docs, Ar year, boolean leasing, String modelDigits) {
         return pricesFrom(docs, year, leasing, modelDigits, null);
     }
 
-    private List<Integer> pricesFrom(JsonNode docs, Integer year, boolean leasing, String modelDigits,
+    private List<Integer> pricesFrom(JsonNode docs, Ar year, boolean leasing, String modelDigits,
                                      Integer mileageTo) {
         return pricesFrom(docs, year, leasing, modelDigits, mileageTo, AdFilter.NONE);
     }
 
-    private List<Integer> pricesFrom(JsonNode docs, Integer year, boolean leasing, String modelDigits,
+    private List<Integer> pricesFrom(JsonNode docs, Ar year, boolean leasing, String modelDigits,
                                      Integer mileageTo, AdFilter filter) {
         List<Integer> prices = new ArrayList<>();
         for (JsonNode doc : docs) {
@@ -397,8 +449,7 @@ public class BlocketPriceService {
                         : amount <= LOWEST_PLAUSIBLE_CAR_PRICE_KR) continue;
             if (leasing && harMomsuppdelatPris(doc)) continue;
             if (year != null) {
-                int adYear = doc.path("year").asInt(0);
-                if (adYear < year - 1 || adYear > year + 1) continue;
+                if (!year.har(doc.path("year").asInt(0))) continue;
             }
             // Saknad körsträcka släpps igenom: fältet är tomt på just de leasingannonser som
             // ändå faller på prisgolvet, och att kasta okända hade strukit riktiga annonser

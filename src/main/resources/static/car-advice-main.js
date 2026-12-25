@@ -2863,13 +2863,18 @@ function caEsc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-function caBlocketUrl(title) {
+/** ar: årsmodellerna priset gäller, "2019–2021" eller "från 2022". */
+function caBlocketUrl(title, ar) {
   var yearMatch = title.match(/\((\d{4})\+?\)\s*$/);
   var q = title.replace(/\s*\(\d{4}\+?\)\s*$/, '').trim();
   var url = 'https://www.blocket.se/mobility/search/car?q=' + encodeURIComponent(q);
   if (yearMatch) {
     var y = parseInt(yearMatch[1]);
-    url += '&year_min=' + (y - 1) + '&year_max=' + (y + 1);
+    url += '&year_from=' + (y - 1) + '&year_to=' + (y + 1);
+  } else if (ar) {
+    var grans = ar.match(/\d{4}/g);
+    url = 'https://www.blocket.se/mobility/search/car?q=' + encodeURIComponent(q.replace(/\s+(\d+([.,]\d+)?\s*kWh|(Long|Standard|Extended) Range).*$/i, ''))
+      + '&year_from=' + grans[0] + (grans[1] ? '&year_to=' + grans[1] : '');
   }
   return url;
 }
@@ -4194,7 +4199,7 @@ function caRenderCompare(recs, targetEl) {
       tal: function(r){ return caParsePrice(r.blocketPrice || r.price); },
       fn: function(r){
         if (!r.blocketPrice) return '<span class="ca-cmp-pris">' + caEsc(r.price) + '</span>';
-        return '<a class="ca-cmp-lank" href="' + caBlocketUrl(r.title) + '" target="_blank" rel="noopener">'
+        return '<a class="ca-cmp-lank" href="' + caBlocketUrl(r.title, (r.blocketPrice.match(/årsmodell ([^)]*)/) || [])[1]) + '" target="_blank" rel="noopener">'
           + r.blocketPrice.replace(/\s*\(.*$/, '').split(/\s*[–-]\s*/).map(function(p, i, alla) {
               return '<span class="ca-u-hel">' + caEsc(p) + (i < alla.length - 1 ? '–' : '<i>&#xA0;&#x2192;</i>') + '</span>'; }).join('<wbr>') + '</a>'
           + '<span class="ca-cmp-sub">' + caEsc((r.blocketPrice.match(/\(([^)]*)\)/) || ['', 'begagnad'])[1]) + '</span>';
@@ -5828,7 +5833,12 @@ function caFcValjare(input) {
 
   function stang() { panel.hidden = true; rot.classList.remove('ca-vp-open'); }
 
+  // Ett tryck ger både focus och click. Utan spärren hämtas listan två gånger, och det andra
+  // svaret nollställer det man hunnit söka på.
+  var oppnar = false;
   function oppna() {
+    if (oppnar) return;
+    oppnar = true;
     fetch(CA_API_BASE + '/api/bilval').then(function (r) { return r.json(); }).then(function (cars) {
       caBilarCache = {};
       cars.forEach(function (b) { caBilarCache[b.namn] = b; });
@@ -5838,7 +5848,7 @@ function caFcValjare(input) {
       rot.classList.add('ca-vp-open');
       sok.value = ''; aktivt = null; ritaMarken(''); visa(1);
       setTimeout(function () { sok.focus({ preventScroll: true }); }, 30);
-    }).catch(function () {});
+    }).catch(function () {}).then(function () { oppnar = false; });
   }
 
   input.addEventListener('click', function () { if (panel.hidden) oppna(); else stang(); });
@@ -5893,7 +5903,7 @@ function caFcVisaPris(input) {
   function visa(p) {
     if ((input.value || '').trim() !== namn) return;
     caFcPris[plats] = p && p.minKr > 0 ? p : null;
-    caDuellPris(plats + 1, caFcPris[plats] ? p.minKr.toLocaleString('sv-SE') + '–' + p.maxKr.toLocaleString('sv-SE') + ' kr' : '');
+    caDuellPris(plats + 1, caFcPris[plats] ? p.minKr.toLocaleString('sv-SE') + '–' + p.maxKr.toLocaleString('sv-SE') + ' kr' : '', caFcPris[plats] && p.ar ? 'årsmodell ' + p.ar : '');
     caFcRitaTejp();
   }
   if (!namn || caFcPrisCache[namn] !== undefined) { visa(caFcPrisCache[namn]); return; }
@@ -6014,7 +6024,7 @@ function caIkonVila(rutor) {
 }
 
 /** Prislappen på duellrutans foto. Tom text tar bort den. */
-function caDuellPris(nr, text) {
+function caDuellPris(nr, text, ar) {
   var ruta = document.querySelector('.ca-duell-' + nr);
   if (!ruta) return;
   var lapp = ruta.querySelector('.ca-duell-pris');
@@ -6023,6 +6033,11 @@ function caDuellPris(nr, text) {
   lapp = document.createElement('span');
   lapp.className = 'ca-duell-pris';
   lapp.textContent = String(text).replace(/\s*\(.*\)\s*$/, '');
+  if (ar) {
+    var rad = document.createElement('small');
+    rad.textContent = ar;
+    lapp.appendChild(rad);
+  }
   ruta.querySelector('.ca-duell-plats').appendChild(lapp);
 }
 
@@ -6953,7 +6968,7 @@ function caLyftFormular() {
     '.ca-lf-hog,.ca-lf-vaska{animation:ca-lf-hopp 4s cubic-bezier(.4,0,.3,1) infinite;animation-delay:calc(var(--c)*.16s);}@keyframes ca-lf-hopp{0%,16%,100%{transform:none}7%{transform:translateY(-6px)}}.ca-lf-glimt{fill:#fff;animation:ca-lev-blink 1.8s ease-in-out infinite;}',
     '.ca-lf-vag{fill:var(--b);animation:ca-lf-vag 2.2s linear infinite;}@keyframes ca-lf-vag{to{transform:translateX(38px)}}.ca-lf-kugg{animation:ca-lev-snurr2 9s linear infinite;}.ca-lf-kugg2{animation-duration:6s;animation-direction:reverse;}@keyframes ca-lev-snurr2{to{transform:rotate(360deg)}}',
     '.ca-spec .ca-ev-badge{display:inline-flex!important;align-items:center;gap:6px;}.ca-ev-badge .ca-val-ikon{width:17px;height:17px;}.ca-tejp-namn .ca-spec-ikon{width:17px;height:17px;margin-right:7px;vertical-align:-4px;}',
-    '#ca-hero .ca-fc-pickers{align-items:stretch!important;}#ca-hero .ca-fc-vs{align-self:center;}.ca-duell-pris{white-space:nowrap;}',
+    '#ca-hero .ca-fc-pickers{align-items:stretch!important;}#ca-hero .ca-fc-vs{align-self:center;}.ca-duell-pris{white-space:nowrap;}.ca-duell-pris small{display:block;font-size:.76em;font-weight:600;text-align:right;opacity:.8;}',
     '@media(max-width:700px){#ca-hero .ca-form-rad{grid-template-columns:1fr;}}',
     '@media(max-width:560px){#ca-hero .ca-panel{padding:14px 12px;border-radius:16px;}#ca-wrap .ca-kat-panel .ca-chips{grid-template-columns:repeat(6,1fr);gap:12px 9px;}#ca-wrap .ca-kat-panel .ca-chip{grid-column:span 2;font-size:.78rem;}#ca-wrap .ca-kat-panel .ca-chip:nth-child(n+4){grid-column:span 3;}#ca-hero .ca-rundknapp{padding:0 13px;}#ca-hero .ca-hero-knappar{gap:10px;}}',
     '@media(prefers-reduced-motion:reduce){#ca-wrap .ca-kat-panel .ca-chip,#ca-wrap .ca-kat-panel .ca-chip *,#ca-hero #ca-btn,#ca-hero .ca-rundknapp{animation:none!important;transition:none!important;}}'

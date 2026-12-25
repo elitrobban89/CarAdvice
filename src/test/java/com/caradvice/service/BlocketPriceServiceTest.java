@@ -441,6 +441,15 @@ class BlocketPriceServiceTest {
     }
 
     @Test
+    void baraAnnonserFranVersionensArRaknas() {
+        var traffar = docs(new int[]{2021, 129_900}, new int[]{2020, 139_900}, new int[]{2022, 209_900}, new int[]{2024, 264_900});
+        var alla = BlocketPriceService.AdFilter.NONE;
+        assertThat(service.priceRangeFrom(traffar, new BlocketPriceService.Ar(2019, 2021), alla).maxKr()).isEqualTo(139_900);
+        assertThat(service.priceRangeFrom(traffar, new BlocketPriceService.Ar(2022, BlocketPriceService.TILLS_VIDARE), alla).minKr())
+                .isEqualTo(209_900);
+    }
+
+    @Test
     void denBilligaAndenKastasInteForAttDyraBilarArFler() {
         // En modell som sålts länge: gamla exemplar för under hundra tusen, nya för sexhundra.
         var spann = new BlocketPriceService().rangeOf(

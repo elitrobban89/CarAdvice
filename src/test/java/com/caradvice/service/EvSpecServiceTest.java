@@ -1823,4 +1823,15 @@ class EvSpecServiceTest {
     void nullTitelGerNullForVerifieradHk() {
         assertThat(service().getSystemPowerHk(null)).isNull();
     }
+
+    @Test
+    void blocketprisetFarVersionensArsmodeller() {
+        EvSpecService service = new EvSpecService(null, null);
+        var gammal = service.arsmodeller("MG ZS EV 44.5 kWh");
+        assertThat(gammal.text()).isEqualTo("2019–2021");
+        assertThat(gammal.till()).isEqualTo(2021);
+        assertThat(service.arsmodeller("MG ZS EV Long Range").text()).isEqualTo("från 2022");
+        assertThat(service.arsmodeller("Hyundai Kona Electric 64 kWh").filter().fuels()).containsExactly("El");
+        assertThat(service.arsmodeller("Volvo V60")).isNull();
+    }
 }
