@@ -3268,7 +3268,8 @@ var CA_EMBLEM = ['alpine', 'audi', 'bmw', 'byd', 'citroen', 'cupra', 'dacia', 'f
   'mini', 'mitsubishi', 'nio', 'nissan', 'opel', 'polestar', 'renault', 'rollsroyce', 'skoda',
   'smart', 'subaru', 'suzuki', 'tesla', 'toyota', 'vinfast', 'volkswagen', 'volvo',
   'astonmartin', 'bentley', 'cadillac', 'chevrolet', 'chrysler', 'ds', 'ferrari', 'hyundai',
-  'infiniti', 'lamborghini', 'lucid', 'maserati', 'peugeot', 'porsche', 'saab', 'seat'];
+  'infiniti', 'lamborghini', 'lucid', 'maserati', 'peugeot', 'porsche', 'saab', 'seat',
+  'dodge', 'leapmotor', 'maxus'];
 
 /**
  * Emblemet för en biltitel, eller tom sträng när märket saknar fil.
