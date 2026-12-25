@@ -21,7 +21,7 @@ const kod = las("car-advice-main.js"), i = kod.indexOf("var CA_EMBLEM = "), j = 
 const { lista, html } = new Function("CA_API_BASE", kod.slice(i, j + 3) + " return { lista: CA_EMBLEM, html: caEmblemHtml };")("");
 lista.forEach(s => assert(finns(s), "CA_EMBLEM: " + s));
 for (const [titel, slug] of [["Peugeot 208 (2022)", "peugeot"], ["Seat Leon", "seat"], ["Aston Martin DB9", "astonmartin"],
-  ["DS 4", "ds"], ["Dodge Charger", "dodge"], ["Leapmotor C10", "leapmotor"], ["MAXUS MIFA 9", "maxus"], ["MG4 Trophy", "mg"], ["Mazda3", "mazda"], ["Škoda Kamiq", "skoda"]])
+  ["DS 4", "ds"], ["Dodge Charger", "dodge"], ["Leapmotor C10", "leapmotor"], ["MAXUS MIFA 9", "maxus"], ["XPENG G6", "xpeng"], ["Zeekr X", "zeekr"], ["MG4 Trophy", "mg"], ["Mazda3", "mazda"], ["Škoda Kamiq", "skoda"]])
   assert(html(titel).includes("/ev-emblem/" + slug + ".svg"), titel);
-assert.strictEqual(html("Zeekr X"), "");
+assert.strictEqual(html("Lotus Eletre"), "");
 console.log("Alla prov gröna");
