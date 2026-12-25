@@ -152,8 +152,12 @@ class GroqServiceTest {
                 prefs(200_000, "familjebil", true, 5_000, false, "spelar ingen roll", null, "köp", null));
         assertThat(p).contains("ELBILAR SOM RYMS (uppmätta begagnatpriser): MG5 (fr. 180 000)")
                 .doesNotContain("Kia EV6", "Nissan Leaf");
+        // Utan laddbox: en elbil för publik laddning, och raden får inte samtidigt avråda från elbilar.
+        assertThat(service().buildPrompt(
+                prefs(200_000, "familjebil", false, 5_000, false, "spelar ingen roll", null, "köp", null)))
+                .contains("MG5 (fr. 180 000)", "Exakt ETT", "publika laddare")
+                .doesNotContain("undvik renodlad elbil");
         for (String utan : new String[] {
-                service().buildPrompt(prefs(200_000, "familjebil", false, 5_000, false, "spelar ingen roll", null, "köp", null)),
                 service().buildPrompt(prefs(200_000, "familjebil", true, 5_000, false, "bensin", null, "köp", null)),
                 service().buildPrompt(prefs(200_000, "familjebil", true, 5_000, true, "spelar ingen roll", null, "köp", null)),
                 service().buildPrompt(prefs(80_000, "familjebil", true, 5_000, false, "spelar ingen roll", null, "köp", null)) })

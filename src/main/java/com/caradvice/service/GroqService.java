@@ -3424,18 +3424,18 @@ public class GroqService {
     private static final int FAMILJE_ELBILAR_MAX = 4;
 
     /**
-     * Elbilarna i en familjebilssökning där drivmedlet är öppet och laddbox finns.
+     * Elbilarna i en familjebilssökning där drivmedlet är öppet.
      *
      * <p>{@link #affordableModelsLine} gäller bara rena elbilssökningar. Den som valde Familjebil,
      * 200 000 kr och lät drivmedlet vara öppet fick därför en prompt utan ett enda elbilspris, och
-     * MG5 (elkombi från 180 000 kr) föreslogs aldrig. Utan laddbox är raden tom: då ber
-     * {@link #laddningUtanBox} om bilar som inte laddas.
+     * MG5 (elkombi från 180 000 kr) föreslogs aldrig. Utan laddbox får ett förslag vara en elbil,
+     * och {@link #laddningUtanBox} ber om bilar som inte laddas till de andra två.
      */
     static String familjeElbilarLine(CarPreferences prefs) {
         String drivmedel = prefs.fuelType();
         boolean oppet = drivmedel == null || drivmedel.isBlank() || "spelar ingen roll".equals(drivmedel);
         FuelIntent avsikt = fuelIntent(drivmedel, prefs.carCategory());
-        if (!oppet || !prefs.hasCharger() || !harGolvvakt(prefs) || !requiresFamilySizedCar(prefs)
+        if (!oppet || !harGolvvakt(prefs) || !requiresFamilySizedCar(prefs)
                 || requiresSuvShapedCar(prefs) || avsikt.pureEv() || avsikt.phev()) return "";
         int minst = (int) Math.round(prefs.budget() * BUDGET_OVRE_DEL_ANDEL);
         int tak = prefs.budget() + BUDGET_CEILING_MARGIN_KR;
@@ -3447,7 +3447,10 @@ public class GroqService {
                 .toList();
         if (ryms.isEmpty()) return "";
         return " ELBILAR SOM RYMS (uppmätta begagnatpriser): " + String.join(", ", ryms)
-                + ". Laddbox finns och drivmedlet är öppet, så ett av de tre förslagen ska vara en av dessa."
+                + (prefs.hasCharger()
+                    ? ". Laddbox finns och drivmedlet är öppet, så ett av de tre förslagen ska vara en av dessa."
+                    : ". Exakt ETT av de tre förslagen ska vara en av dessa. Laddbox saknas, så skriv i dess"
+                      + " \"fitSummary\" att den laddas på publika laddare.")
                 + " Välj den första om inget i profilen talar emot den.";
     }
 
@@ -4982,6 +4985,9 @@ public class GroqService {
                  + "räckvidd eller långsam laddning — bilen måste gå att leva med på publik laddning.";
         if ("laddhybrid".equals(prefs.carCategory()))
             return "nej – undvik renodlad elbil";
+        if (!familjeElbilarLine(prefs).isBlank())
+            return "nej – ett förslag får vara elbil (se ELBILAR SOM RYMS), de andra två ska vara bensin,"
+                 + " diesel eller elhybrid (HEV). Undvik laddhybrid (PHEV).";
         return "nej – undvik renodlad elbil (BEV) och laddhybrid (PHEV). Om hybrid passar profilen: "
              + "föreslå ENDAST elhybrid (HEV) som laddar sig själv under körning, t.ex. Toyota/Lexus/Honda/Kia HEV.";
     }

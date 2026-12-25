@@ -1621,6 +1621,7 @@ function caDrivmedelsrad() {
   else if (v === 'bensin')   text = caValIkon('bensin') + 'Bensin';
   else if (v === 'diesel')   text = caValIkon('diesel') + 'Diesel';
   else if (v === 'hybrid')   text = caValIkon('hybrid') + 'Hybrid (ej laddbar)';
+  else if (chg && chg.value === 'false' && k === 'familjebil') text = caValIkon('alla') + 'Bensin eller hybrid, och en elbil om budgeten räcker';
   else if (chg && chg.value === 'false') text = caValIkon('bensin') + 'Bensin eller elhybrid — inget laddbart';
   else                       text = caValIkon('alla') + 'Spelar ingen roll';
 
