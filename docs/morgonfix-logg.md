@@ -1,5 +1,205 @@
 # Morgonfix-logg
 
+## 2026-12-26
+
+**DOM: LARM** - två samtidiga fynd. (1) **Nattkedjan blev inte klar**:
+`lastScrapeFinishedAt` stod kvar på gårdagens datum (2026-12-25 00:25:39)
+både vid första avläsningen och efter 5 minuters väntan. `scrape-status`
+visar `jobs["ev-specs"]` fortfarande `RUNNING` sedan `startedAt
+2026-12-26 00:00:00` utan `finishedAt`, timmar efter att den normalt tar
+under en minut - varken `cargo-specs` eller `web-insights` har körts i
+natt (deras poster är oförändrat gårdagens 00:12-00:25). Orsaken går att
+fastställa denna gång: commit `51e181e` ("Volkswagens leasingpris hittas
+även när AI:n skriver 'ID. 4'") pushades **direkt till main** kl
+01:11:26 (av Robert, inte nattrutinen), Render deployade den, och
+instansen startade om kl 01:13:01 (`/api/version` `startedAt`
+2026-12-26T00:13:01Z UTC) - rakt in i den pågående ev-specs-körningen.
+Omstarten dödade jobbet utan att det hann skriva `finishedAt`, så det
+ligger kvar låst i RUNNING. Detta är inte ett kodfel i CarAdvice och
+kräver ingen fix här - bara en notis om att en direkt push under
+kedjans fönster (00:00-00:40 sommar-/vintertid) kan avbryta den.
+(2) **evSpecs/cargo/models-fallet fortsätter, nu fjärde natten**: evSpecs
+672, cargo-coverage `total` 1892, `/api/stats` `models` 2380 - exakt
+samma nivå som 12-23/12-24/12-25, fortfarande under baslinjens
+677/1896/2384 (12-22). Eftersom natkedjan inte körde i natt är det
+väntat att talen inte rört sig alls (varken föll eller återhämtade sig)
+- det är samma redan kända, olösta fall, inte ett nytt. Enligt
+baslinjereglerna (ramar rad 15) skrivs ingen ny baslinje - `docs/baslinje.json`
+oförändrad på 677/1896/2384/2118 en femte natt.
+
+**Grundkollen:** status OK (databasen inte DEGRADED). `lastScrapeFinishedAt`
+2026-12-25 00:25:39 - GÅRDAGENS datum, kvar efter 5 minuters omläsning
+= LARM (se ovan). Deployad commit 51e181e matchar `origin/main` HEAD
+(51e181e) - koden är aktuell, det är just den committen som orsakade
+avbrottet. uptimeSeconds vid kontroll 1356-2235 (~23-37 min) - färsk
+omstart, förklarad ovan (Renders autodeploy av 51e181e kl 01:13).
+
+**Nattens körning:** `web-insights` körde inte i natt (se DOM). Senast
+kompletta körning (gårdagens, 12-25): newInsights 8 (Teknikens Värld
+0/1, Vi Bilägare 0/2, M Sverige 0/0, M3 0/3, Auto Motor & Sport 0/0,
+CarUp 8/12, Folksam 0) - redan granskad i gårdagens loggbokspost.
+`ev-specs`/`cargo-specs` för i natt: inga tal att rapportera, jobben
+kom aldrig så långt (se DOM).
+
+**Groq-modellerna:** HTTP 200, status OK, referensens tre modeller
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** medVolym 1064 (oförändrat, väntat - cargo-specs körde
+inte i natt). utanVolym 828 (oförändrat). bagageMissar 873 (oförändrat
+mot gårdagens slutläge). iceGenerations 291, missar 19 (310, stämmer).
+evPowers 568 (oförändrat, följer evSpecs som också stod still - väntat).
+Kö 80 rader/44 bilar (oförändrat). Kontrollräkning: cargo 1892 + evSpecs
+672 + ice_consumption 960 = 3524 = variants i /api/stats - stämmer,
+inget nytt räknarglapp.
+
+**Generationsåren:** total 291→291, missar 19→19 (310, väntat -
+stillestånd normalt, cargo-specs-ledet körde inte i natt). Notisen
+sedan 12-24 (missarna domineras av `ej-hittad` i stället för
+`vakten-avstod`) kvarstår oförändrad - nästa fönster öppnar om ~24 dagar.
+
+**vPIC-vakten:** kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, AVVIKER 0 - exakt referensen, nu tio+ mätningar i rad
+utan avvikelse.
+
+**Drivmedelsräknaren:** total 532, el 445, ice 87, manuella 16 - exakt
+oförändrat mot baslinjen. Alla elva elbils-raderna fortfarande `el`,
+alla fem handsatta ice-rader fortfarande `ice`. Inga flippar.
+
+**Kategorivakten:** totalt 0, iBufferten 0 (sedan omstart kl 01:13,
+~30-40 min sedan) - inget utslag sedan omstarten, inte att vakten är
+trasig.
+
+**Nattens nya rader:** inga - `web-insights` körde inte i natt, högsta
+insikts-id står kvar på 2643 (samma som gårdagens högsta).
+
+**Övriga rader i fönstret (2594-2643, 50 st):** identiskt med gårdagens
+granskade fönster - inga nya fynd utöver det som redan är avgjort i
+tidigare nätters loggboksposter (veteranvakten på CarUp:s
+prisjämförelser av klassiker, Volkswagen Golf R32 korrekt kategoriserad,
+Volvo V70 2005-testomdöme OK).
+
+**Tre regler (skatter, renoveringsobjekt, avvecklade modeller):** inga
+nya rader i natt att bedöma - fönstret oförändrat sedan i går, redan
+avgjort där.
+
+**Värdeminskning:** 0 nya rader i natt om värdeminskning/restvärde/
+tillförlitlighet/livslängd/skrotålder - normalt (inga nya rader alls).
+
+**Kommandevakten:** 80 rader/44 bilar, ad-check 0 hoppade. perStatus:
+LARM 0, UPPSLAG_MISSLYCKADES 0, GRANSKA 12, ANNAN_DRIVLINA 0,
+INGA_ANNONSER 32 - samtliga 44 bilar redan `raderBeslutade`, ingen ny
+bil krävde beslut. Inga köbeslut skrevs i natt (atgarder.json redan
+tom, oförändrad).
+
+**Marknadsregeln:** inget ovanligt märke i fönstrets rader (oförändrat
+sedan i går) - inget nytt fynd.
+
+**Splashvakten:** `node scripts/splash-vakt.js` kört, skriptets egen
+dom: LARM. CarAdvice, Elbilsladdning, Bränslekostnad: VARNING "kunde
+inte läsa pom.xml/package.json" (HTTP 404 från raw.githubusercontent.com,
+verifierat med egen curl - samma 404 även för README.md och
+docs/nattrutin.md i samma repo, som absolut finns) och "kunde inte läsa
+GitHub: ... terminal prompts disabled" vid git ls-remote/clone. **Trolig
+orsak, ej en apphälsa-fråga:** dessa repon är privata, och
+raw.githubusercontent.com svarar 404 (inte 403) på en oautentiserad
+begäran mot ett privat repo - sessionens $GITHUB_TOKEN autentiserar fint
+mot api.github.com (HTTP 200 på /user) men ger ändå 404 på
+raw.githubusercontent.com med samma token, och git-klonen saknar
+sparade credentials här. Detta ser ut som en begränsning i den här
+sessionens egen uppsättning, inte i CarAdvice/Elbilsladdning/
+Bränslekostnad - skiljer sig från tidigare nätters "6 appar OK" utan
+dessa varningar. **Bör kontrolleras av Robert**, inte en kodfix.
+Databaser, Dokumentläsaren, Fångdjupet, Java-labbar: "fetch failed"
+(samma kända Allowed domains-gap som tidigare nätter, räknas enligt
+avsnitt 14 inte som apphaveri).
+
+**Bilvideorna:** 8/8 i filen, oförändrat sedan 12-25 (nyaste "Testar AI
+(röstassistenter)", Elbilsmagasinet 12-23). Gick igenom samtliga kanalers
+flöden i natt (Elbilsmagasinet, Studio Esse, Allt om Elbil, CarExplorers,
+Blocket, Autogefühl, Alriks Bilar, BilTV med Perstad) - inget nytt klipp
+sedan 12-23 kvalificerar sig som "viktigast för en elbilsägare": de
+nyaste (BilTV 12-24/12-25, Alriks 12-24) handlar om Saab-historia,
+Volvo-vs-Saab och en allmän småbilsjämförelse, inte laddning/batteri/
+elbilsmarknad. Autogefühls nyaste (Dacia Striker, 12-23) redan avgjord
+12-25 som LPG/fullhybrid, ingen elbilsvideo. Filen lämnad orörd.
+
+**Elbilsnyheterna:** 33 nyheter (oräknat exakt, appens egen lista),
+nyaste 2026-12-25 (CarUp, M3) - inom "idag eller igår". Alla tre källor
+svarar, senast inom 5 dagar (CarUp 12-25, Auto Motor & Sport 12-22, M3
+12-25). Gick igenom nattens nya rubriker (7 st från 12-25): samtliga
+klart om elbilar/laddning/elbilsmarknad utom två (CarUp "Svenska
+muskelbilen som lurar alla" och "Svenska jätteaffären med Tesla
+verklighet") där ämnesfältet är "Övrigt" och rubriken ensam inte avgör.
+**Kunde inte verifiera:** carup.se är oåtkomlig från den här sessionen
+(DNS-fel, Allowed domains) - kan alltså inte läsa artiklarna och döljer
+därför ingen av dem på en gissning. Filen lämnad orörd.
+
+**Bästa elbilarna:** www.m3.se oåtkomlig i natt, nu fjärde natten i rad
+(curl: DNS-fel/Allowed domains; WebFetch: samma). Filen lämnad orörd
+(uppdaterad 2026-12-19).
+
+**Laddtips:** inga nya insikter i natt (web-insights körde inte) -
+samma kandidatlista som i går (`ev-fact-candidates` 2605/2610/2603/2589
+redan i laddtips.json sedan tidigare; 2630/2623/2621 håller inte måttet
+av samma skäl som i går: fel ämne/avvecklad modell/för vag). Inget nytt
+tips. `/api/laddtips` nyaste 2026-12-24 - inom 7 dagar, ingen
+färskhetsvarning.
+
+**Leasingpriserna (nytt avsnitt, sedan i natt):** filen är redan ifylld
+- men av Robert själv i direktpushen kl 01:11, inte av nattrutinen: 20
+rader (8 Tesla, 12 Kia), samtliga `kontrollerad: 2026-12-26`, källor
+leasabil.com/Tesla och kia.com. Inget för nattrutinen att lägga till i
+natt - priserna är redan aktuella. `/api/leasingpriser` svarar med
+filens innehåll.
+
+**Elprisremsan (13b, varje natt):** `/api/elkostnad` 200,
+energiskattOre 36,0, elnatRorligOre 28,0. `/api/electricity-price?zone=SE3`
+(Bilresa): `_source` "elprisetjustnu", `updated` 2026-12-26T01:45,
+inom 2 timmar - OK, inte fallback. **`kontrollerad` i elkostnad.json är
+2026-12-13, 13 dagar gammalt - över 10-dagarsgränsen, måndagskollen har
+missats två måndagar i rad (12-15, 12-22).** Försökte läsa om källorna i
+natt enligt regeln: www.skatteverket.se, vattenfalleldistribution.se och
+www.ellevio.se är alla tre oåtkomliga från den här sessionen (DNS-fel/
+Allowed domains). Talen lämnade orörda - se "Väntar på dig".
+
+### Morgonfixen
+- **Nattkedjan avbruten av en direktpush (51e181e) mitt i ev-specs** -
+  se DOM ovan. Ingen kodfix möjlig eller relevant; detta är drift/
+  arbetsordning, inte ett buggfel i CarAdvice. **Rekommendation till
+  Robert:** direktpushar till main 00:00-00:45 (sommartid 01:00-01:45)
+  riskerar att avbryta nattkedjan - undvik det fönstret, eller vänta med
+  deploy till efter kedjan är klar.
+- **Baslinjen: SKRIVS INTE** (ramar rad 15, LARM, femte natten i rad) -
+  `docs/baslinje.json` oförändrad, 677/1896/2384/2118 ligger kvar.
+- **Kö-beslut (atgarder.json):** inga nya i natt - oförändrad tom lista.
+- **Nytt laddtips:** inget - ingen ny kandidat (web-insights körde inte).
+- **Bilvideorna:** inget nytt, filen orörd (se ovan).
+- **Elbilsnyheter:** inget nytt att dölja, filen orörd (carup.se
+  oåtkomlig för de två oklara raderna - se ovan).
+- **Bästa elbilarna:** orörd (M3 onåbart, fjärde natten).
+- **Leasingpriserna:** redan ifylld av Robert i natt, inget att göra.
+- **Elkostnaden:** kunde inte uppdateras - alla tre källor oåtkomliga,
+  se "Väntar på dig".
+- **Kodfix:** ingen. evSpecs/cargo/models-fallet saknar fortfarande en
+  entydig, bevisbar orsak (kräver Render-loggens INFO-nivå) - ingen
+  gissning gjord.
+- Git/Maven-arbetet (9a-9g) hoppades över: ingen datafil och ingen kodrad
+  ändrades i natt utöver den här loggboksposten, så det finns inget att
+  bygga eller testa.
+- **Väntar på dig:** nattkedjans avbrott och orsaken (ovan, ingen åtgärd
+  krävs men värt att känna till); evSpecs/cargo/models-fallet, nu fjärde
+  natten, kräver Render-loggens INFO-nivå; elkostnadens tre källor
+  (www.skatteverket.se, vattenfalleldistribution.se, www.ellevio.se)
+  nås inte från molnet - lägg till i Allowed domains eller kontrollera
+  för hand, kontrollerad-datumet är nu 13 dagar gammalt; carup.se nås
+  inte heller (två oklara elbilsnyheter kunde inte verifieras); www.m3.se
+  fortsatt onåbart (fjärde natten, bästa-elbilar-kontrollen); splash-vaktens
+  nya VARNINGAR om pom.xml/package.json/git-klon (sannolikt denna sessions
+  egen GITHUB_TOKEN/autentisering, inte apparnas fel - värt att dubbelkolla
+  mot en natt med fungerande token); Voyage AI- och naturvardsverket.se-
+  splashraderna (andra repon, oförändrat); generationsårens `ej-hittad`-
+  skifte (ren notis, oförändrat sedan 12-24).
+
 ## 2026-12-25
 
 **DOM: LARM** - tredje natten i rad med samma avvikelse som 12-23/12-24,
