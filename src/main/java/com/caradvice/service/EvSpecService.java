@@ -157,6 +157,7 @@ public class EvSpecService {
         // "MG4" matchar "MG4 Long Range", "Volvo EX30" matchar "Volvo EX30 Single Motor" —
         // men "Toyota C-HR" matchar INTE "Toyota C-HR+", för "c-hr" och "c-hr+" är olika ord.
         List<EvSpec> pass1 = all.stream()
+                .filter(ev -> !annanIoniq(cleaned, year, ev.getCarName()))
                 .filter(ev -> !hybridtitelMotElbilsrad(hybridtitel, ev))
                 .filter(ev -> !drivlinekrock(ev.getCarName(), raw))
                 .filter(ev -> {
@@ -175,6 +176,7 @@ public class EvSpecService {
         // Ordmängd och inte delsträng, så "ev" INTE matchar "phev"
         if (match == null) {
             match = pickForYear(all.stream()
+                    .filter(ev -> !annanIoniq(cleaned, year, ev.getCarName()))
                     .filter(ev -> !hybridtitelMotElbilsrad(hybridtitel, ev))
                     .filter(ev -> !drivlinekrock(ev.getCarName(), raw))
                     .filter(ev -> {
@@ -187,6 +189,20 @@ public class EvSpecService {
         }
 
         return match;
+    }
+
+    private static final Pattern IONIQ_MED_SIFFRA = Pattern.compile("\\bioniq \\d\\b");
+
+    /**
+     * Första Ioniq (2016–2022) hette bara "Ioniq", och namnet är början på Ioniq 5, 6 och 9. En titel
+     * utan siffra är därför aldrig någon av dem: "Hyundai Ioniq Electric" fick Ioniq 9:s 106 kWh
+     * (2026-12-26). Åt andra hållet har raden 38,3 kWh, som kom 2019: en äldre bil har 28 kWh och
+     * lämnas hellre utan siffror.
+     */
+    private static boolean annanIoniq(String rensad, int year, String radnamn) {
+        if (!rensad.contains("ioniq") || IONIQ_MED_SIFFRA.matcher(rensad).find()) return false;
+        String rad = matchningsNamn(radnamn);
+        return IONIQ_MED_SIFFRA.matcher(rad).find() || (year > 0 && year < 2019 && rad.equals("hyundai ioniq"));
     }
 
     /**
@@ -897,7 +913,7 @@ public class EvSpecService {
         List<EvSpec> alla = repo.findAll();
 
         // Pass 1: alla titelns ord finns som hela ord i radens namn — modellens alla varianter.
-        List<Variant> variants = varianterSom(alla, titleWords, raw, ev -> {
+        List<Variant> variants = varianterSom(alla, titleWords, raw, modelYear(title), ev -> {
             java.util.Set<String> nameSet = ordUr(matchningsNamn(ev.getCarName()));
             for (String w : titleWords) if (!nameSet.contains(w)) return false;
             return true;
@@ -917,7 +933,7 @@ public class EvSpecService {
         // och "BYD Seal 6" nå sedanen "BYD Seal".
         if (variants.isEmpty()) {
             boolean hybridtitel = titelnSagerHybrid(title);
-            variants = varianterSom(alla, titleWords, raw, ev -> {
+            variants = varianterSom(alla, titleWords, raw, modelYear(title), ev -> {
                 if (hybridtitelMotElbilsrad(hybridtitel, ev)) return false;
                 String[] nameWords = matchningsNamn(ev.getCarName()).split("\\s+");
                 for (String w : nameWords) if (!titleSet.contains(w)) return false;
@@ -942,13 +958,14 @@ public class EvSpecService {
      * båda: en PHEV-rad får aldrig hamna på ett elbilskort, oavsett vilken väg den kom in.
      */
     private List<Variant> varianterSom(List<EvSpec> alla, String[] titleWords,
-                                       java.util.Set<String> raw,
+                                       java.util.Set<String> raw, int arsmodell,
                                        java.util.function.Predicate<EvSpec> passar) {
         java.util.Set<String> seen = new java.util.LinkedHashSet<>();
         List<Variant> ut = new java.util.ArrayList<>();
         for (EvSpec ev : alla) {
             if (drivlinekrock(ev.getCarName(), raw)) continue;   // se drivlinekrock: PHEV-raden på elbilskortet
             if (!passar.test(ev)) continue;
+            if (annanIoniq(String.join(" ", titleWords), arsmodell, ev.getCarName())) continue;
             if (ev.getBatteryKwh() == null || ev.getBatteryKwh() <= 0) continue;
             int range = ev.getRangeKm() != null ? ev.getRangeKm() : 0;
             if (!seen.add(ev.getBatteryKwh() + "|" + range)) continue;

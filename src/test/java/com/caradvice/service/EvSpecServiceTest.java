@@ -42,6 +42,23 @@ class EvSpecServiceTest {
     }
 
     @Test
+    void forstaIoniqFarAldrigSiffrornaFranIoniq5Eller9() {
+        when(repo.findAll()).thenReturn(List.of(
+                new EvSpec("Hyundai IONIQ 5 70 kWh", 11.0, 225.0, 70.0, 451, 0),
+                new EvSpec("Hyundai IONIQ 9 Long Range RWD", 11.0, 250.0, 106.0, 620, 782_000),
+                new EvSpec("Hyundai Ioniq Electric", 7.2, 44.0, 38.3, 311, 0)));
+
+        for (String titel : List.of("Hyundai Ioniq Electric", "Hyundai Ioniq Electric (2020)", "Hyundai Ioniq (2022)")) {
+            assertThat(service().formatForTitle(titel, 12430).wltpKm()).as(titel).isEqualTo(311);
+            assertThat(service().verifiedEngineOptions(titel)).as(titel).contains("38").doesNotContain("106").doesNotContain("70");
+        }
+        // 28 kWh-bilen har vi inga siffror för, och då visas inga.
+        assertThat(service().formatForTitle("Hyundai Ioniq Electric (2017)", 12430)).isNull();
+        assertThat(service().formatForTitle("Hyundai Ioniq 9 (2025)", 12430).wltpKm()).isEqualTo(620);
+        assertThat(service().formatForTitle("Hyundai Ioniq 5 (2021)", 12430).wltpKm()).isEqualTo(451);
+    }
+
+    @Test
     void nullTitelGerNull() {
         assertThat(service().formatForTitle(null, 15000)).isNull();
     }

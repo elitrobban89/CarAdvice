@@ -398,7 +398,8 @@ public class DataLoader implements CommandLineRunner {
             // Tillagda 2026-08-13 efter att exponeringslistan gjorts om mot RÄTT matchningsregel
             // — se DataLoader-kommentaren vid raderna nedan.
             java.util.Map.entry("Volkswagen ID.3 Pro 58 kWh",        new double[]{58.0, 409}),
-            java.util.Map.entry("BMW i3 120 Ah 37.9 kWh",            new double[]{37.9, 308}));
+            java.util.Map.entry("BMW i3 120 Ah 37.9 kWh",            new double[]{37.9, 308}),
+            java.util.Map.entry("Hyundai Ioniq Electric",            new double[]{38.3, 311}));
 
     /**
      * Rader som nattsynken en gång skrev fel data i, och som ingen källa rättar av sig själv.
@@ -1018,6 +1019,12 @@ public class DataLoader implements CommandLineRunner {
             extras.add(new EvSpec("Volkswagen ID.3 Pro 58 kWh",      11.0, 120.0, 58.0, 409, 0));
         if (!existing.contains("BMW i3 120 Ah 37.9 kWh"))
             extras.add(new EvSpec("BMW i3 120 Ah 37.9 kWh",          11.0,  50.0, 37.9, 308, 0));
+
+        // Första Ioniq, 2019–2022 (2026-12-26). Saknades, så "Hyundai Ioniq Electric" fick Ioniq 9:s
+        // 106 kWh och 620 km. Siffrorna från ev-database.org/car/1165. Den äldre med 28 kWh
+        // (2016–2019) har ingen WLTP-räckvidd och utelämnas, se EvSpecService.annanIoniq.
+        if (!existing.contains("Hyundai Ioniq Electric"))
+            extras.add(new EvSpec("Hyundai Ioniq Electric",          7.2,  44.0, 38.3, 311, 0));
 
         // XC40 Recharge (renamed to EX40 but AI still uses old name)
         if (!existing.contains("Volvo XC40 Recharge"))

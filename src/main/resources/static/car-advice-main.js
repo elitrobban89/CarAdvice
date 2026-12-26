@@ -1718,6 +1718,7 @@ var CA_VAL_IKON = {
   verktyg: ['#f9a8d4', '<g class="ca-lev-gung" style="transform-origin:6px 18px"><path d="M15 3.5a5 5 0 0 0-4.6 6.8l-6.6 6.6a2.3 2.3 0 0 0 3.3 3.3l6.6-6.6a5 5 0 0 0 6.3-6.3l-3 3-3-.7-.7-3z" fill="#f9a8d4" fill-opacity=".25"/></g>'],
   mal: ['#7dffc6', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle class="ca-lev-glod" cx="12" cy="12" r="1.8"/>'],
   lista: ['#7dffc6', '<rect x="4.5" y="4" width="15" height="17" rx="2.5"/><path d="M9 3h6v3H9z"/><path class="ca-lev-blink" d="M8 11l1.2 1.2L11.5 10"/><path class="ca-lev-blink ca-lev-blink2" d="M8 16l1.2 1.2L11.5 15"/><path d="M14 11.5h2.5M14 16.5h2.5"/>'],
+  underskattade: ['#fcd34d', '<path class="ca-lev-glod" d="M7 4h10l4 5.5L12 21 3 9.5z" fill="#fcd34d" fill-opacity=".22"/><path d="M3 9.5h18M9 9.5L12 21l3-11.500L12 4z"/>'],
   sok: ['#c4b5fd', '<g class="ca-lev-hopp"><circle cx="10.5" cy="10.5" r="6.5" fill="#c4b5fd" fill-opacity=".2"/><path d="M15.5 15.5L21 21"/></g>']
 };
 function caValIkon(namn) {
@@ -6138,6 +6139,73 @@ function caFcInit() {
   });
 }
 
+// Elbilar som ofta glöms bort (2026-12-26, listan är Roberts). tal = det bilen utmärker sig på.
+// Fotona är fasta: fyra sökningar på en gång fick Wikipedia att neka, och "Kia e-Niro" gav nya Niro.
+var CA_UNDERSKATTADE = [
+  { namn: 'Renault Megane E-Tech', foto: '4/42/Renault_M%C3%A9gane_E-Tech_IMG_4064.jpg', fotograf: 'Alexander-93, CC BY-SA 4.0',
+    tal: '50 mil', enhet: 'WLTP, 67 kWh', text: 'Bortglömd i kompaktklassen. Smidiga 4,20 meter lång, med Google inbyggt i skärmen.' },
+  { namn: 'Kia e-Niro', foto: 'b/bf/2020_Kia_Niro_EV.jpg', fotograf: 'Vauxford, CC BY-SA 4.0',
+    tal: 'Under 200 000 kr', enhet: 'begagnad', text: 'Tryggt familjeköp: 45,5 mil WLTP med 64 kWh och 451 liters bagage.' },
+  { namn: 'Hyundai Ioniq Electric', foto: '1/1a/Hyundai_IONIQ_electric_Premium_%E2%80%93_Frontansicht%2C_7._Mai_2017%2C_D%C3%BCsseldorf.jpg', fotograf: 'M 93, CC BY-SA 3.0 de',
+    tal: '14,4 kWh/100 km', enhet: 'ägarnas snitt, Spritmonitor', text: 'En av de snålaste elbilarna i verklig trafik. Lätt att missa när alla tittar på SUV:ar. Finns begagnad.' },
+  { namn: 'Kia EV6', foto: 'd/d9/2021_Kia_EV6_GT-Line_S.jpg', fotograf: 'Vauxford, CC BY-SA 4.0',
+    tal: '58 mil', enhet: 'WLTP, 84 kWh bakhjulsdrift', text: 'Ägarna berömmer den på långresan och för förarstöden, men den hamnar ofta i skuggan av andra.' }
+];
+
+/** Rutan "Underskattade elbilar" under den fria jämförelsen. Fotona hämtas först när den öppnas. */
+function caByggUnderskattade() {
+  var commons = 'https://upload.wikimedia.org/wikipedia/commons/thumb/';
+  var efter = document.getElementById('ca-freecompare');
+  if (!efter || document.getElementById('ca-underskattade')) return;
+  var stil = document.createElement('style');
+  stil.textContent =
+    '.ca-us-rad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 24px;}.ca-us-rad[hidden]{display:none;}' +
+    '.ca-us-kort{display:flex;flex-direction:column;overflow:hidden;border-radius:16px;color:#ede9fe;background:linear-gradient(165deg,#33276b,#1a1240);border:1px solid rgba(196,181,253,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 5px 0 #110c2b;transition:transform .2s;}' +
+    '.ca-us-kort:hover{transform:translateY(-3px);}.ca-us-bild small{position:absolute;right:0;bottom:0;padding:2px 7px;border-radius:8px 0 0 0;font-size:.64rem;color:#fff;background:rgba(10,6,30,.7);}.ca-us-bild{position:relative;height:150px;background:radial-gradient(90% 90% at 50% 100%,rgba(139,92,246,.45),transparent);}.ca-us-foto{height:100%;}.ca-us-foto img{display:block;width:100%;height:100%;object-fit:cover;}' +
+    '.ca-us-text{display:flex;flex:1;flex-direction:column;padding:12px 14px 14px;}.ca-us-text h4{margin:0 0 6px;font-size:1rem;font-weight:800;color:#fff;}.ca-us-tal{font-size:1.12rem;font-weight:800;line-height:1.2;color:#fcd34d;}.ca-us-enhet{font-size:.78rem;color:#cfc6f7;}' +
+    '#ca-wrap .ca-us-text h4{margin:0 0 6px;}#ca-wrap .ca-us-text p{flex:1;margin:8px 0 14px;font-size:.86rem;line-height:1.5;color:#ddd6fe;}' +
+    '#ca-wrap .ca-us-knapp{min-height:44px;padding:9px 12px;border-radius:11px;cursor:pointer;font:inherit;font-size:.88rem;font-weight:700;color:#fff;background:rgba(139,92,246,.35);border:1px solid rgba(196,181,253,.45);}#ca-wrap .ca-us-knapp:hover{background:rgba(139,92,246,.6);}#ca-wrap .ca-us-knapp:focus-visible{outline:3px solid #fcd34d;outline-offset:2px;}' +
+    '@media(max-width:560px){.ca-us-rad{grid-template-columns:minmax(0,1fr);}}@media(prefers-reduced-motion:reduce){.ca-us-kort{transition:none;}.ca-us-kort:hover{transform:none;}}';
+  document.head.appendChild(stil);
+  var ruta = document.createElement('div');
+  ruta.id = 'ca-underskattade'; ruta.className = 'ca-us-rad';
+  ruta.innerHTML = CA_UNDERSKATTADE.map(function(b, i) {
+    return '<article class="ca-us-kort"><div class="ca-us-bild"><div id="ca-us-foto' + i + '" class="ca-us-foto" style="display:none"><img id="ca-us-img' + i + '" alt=""></div><small>Foto: ' + caEsc(b.fotograf) + '</small></div>' +
+      '<div class="ca-us-text"><h4>' + caEsc(b.namn) + '</h4><span class="ca-us-tal">' + caEsc(b.tal) + '</span><span class="ca-us-enhet">' + caEsc(b.enhet) + '</span><p>' + caEsc(b.text) + '</p>' +
+      '<button type="button" class="ca-us-knapp" data-bil="' + caEsc(b.namn) + '" aria-label="Lägg ' + caEsc(b.namn) + ' i jämförelsen">Lägg i jämförelsen</button></div></article>';
+  }).join('');
+  efter.parentNode.insertBefore(ruta, efter.nextSibling);
+  var knapp = caHopfallbar(ruta, 'Underskattade elbilar', 'fyra att ha koll på', 'underskattade'), hamtat = false;
+  function foton() {
+    if (hamtat || ruta.hidden) return;
+    hamtat = true;
+    CA_UNDERSKATTADE.forEach(function(b, i) {
+      caFotoMinne[b.namn] = commons + b.foto + '/500px-' + b.foto.split('/').pop();
+      caFetchOneImage(b.namn, 'ca-us-foto' + i, 'ca-us-img' + i);
+    });
+  }
+  if (knapp) knapp.addEventListener('click', foton);
+  foton();
+  ruta.addEventListener('click', function(e) {
+    var val = e.target.closest('.ca-us-knapp');
+    if (val) caTillJamforelsen(val.dataset.bil);
+  });
+}
+
+/** Lägger bilen på första lediga plats i den fria jämförelsen, annars på den andra, och visar den. */
+function caTillJamforelsen(namn) {
+  var a = document.getElementById('ca-fc-car1'), b = document.getElementById('ca-fc-car2'), ruta = document.getElementById('ca-freecompare');
+  if (!a || !b || !ruta) return;
+  if (a.value !== namn && b.value !== namn) {
+    var falt = a.value ? b : a;
+    falt.value = namn;
+    caFcVisaSpec(falt);
+    caDuellFoto(falt);
+  }
+  if (ruta.hidden && ruta.previousElementSibling) ruta.previousElementSibling.click();
+  ruta.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+}
+
 function caFcCompare() {
   if (caFcLoading) return;
   var car1 = (document.getElementById('ca-fc-car1').value || '').trim();
@@ -7068,6 +7136,7 @@ function caInit() {
   caRullaTillAppen();
   caHopfallbar(document.getElementById('ca-freecompare'),
     'Jämför bilar fritt', 'två bilar mot varandra', 'jamfor');
+  caByggUnderskattade();
   caSvepVidSyn();
   caVilaUtanforBild();
   caPausVidScroll();
