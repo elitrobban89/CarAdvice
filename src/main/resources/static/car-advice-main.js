@@ -1118,9 +1118,12 @@ function caRenderEvBudgetHint() {
     else slider.parentNode.parentNode.appendChild(hint);
   }
   var val = parseInt(slider.value) || 0;
+  // Köpnivåerna slutar på 199 000, 249 000 och så vidare. Ett jämnt belopp hör till nivån det avslutar:
+  // "200 000 kr räcker till" ska inte räkna upp bilar från 210 000.
+  var marginal = caIsLeasing ? 0 : 1000;
   var level = niva.nivaer[niva.nivaer.length - 1];
   for (var i = 0; i < niva.nivaer.length; i++) {
-    if (val <= niva.nivaer[i].upTo) { level = niva.nivaer[i]; break; }
+    if (val <= niva.nivaer[i].upTo + marginal) { level = niva.nivaer[i]; break; }
   }
   // Över kategorins tak talar varningen redan, med samma råd ur CA_OVER_CATEGORY och med
   // varningens egen gula stil. Rutan hade upprepat meningen ordagrant direkt under den —
@@ -1870,11 +1873,14 @@ var CA_ALDER_PER_KATEGORI = { elbil: '5', laddhybrid: '5', familjebil: '5', suv:
  * runt 230 000, men förvalet pekar på 250 000: med el på SUV namngav prisgolvstabellen bara
  * fyra modeller under 230 000, och en av dem låg 100 kr under taket. Ett förval ska peka på
  * ett belopp där det finns något att välja på, inte på medianen.
+ * Familjebilen, som är startläget, står på 200 000 sedan 2026-12-26 på användarens begäran. Med el
+ * räcker det till Kona Electric, MG5 och MG4.
+ *
  * El-SUV:arna från 2022–2023 års företags- och leasingavtal har nått begagnatmarknaden i
  * stora volymer, och det är därför en SUV numera bär el i stället för inget alls.
  */
 var CA_KAT_FORVAL = {
-  familjebil: { budget: 250000, drivmedel: 'el', hint: 'el · 250k' },
+  familjebil: { budget: 200000, drivmedel: 'el', hint: 'el · 200k' },
   suv:        { budget: 250000, drivmedel: 'el', hint: 'el · 250k' },
   elbil:      { budget: 300000,                  hint: '300k' },
   laddhybrid: { budget: 250000,                  hint: '250k' },
@@ -1940,15 +1946,15 @@ function caUtanForval(fn) {
 }
 
 /**
- * Startläget VARJE landning möter: Familjebil, laddare hemma <b>Ja</b>, El och 250 000 kr.
+ * Startläget VARJE landning möter: Familjebil, laddare hemma <b>Ja</b>, El och 200 000 kr.
  *
  * <p><b>Varför Ja.</b> Laddarfrågan svarar på drivmedelsfrågan (se caUpdateFuelVisibility):
- * Ja ger El i alla kategorier. Med Familjebil som kategori är "Familjebil · El · 250 000 kr"
+ * Ja ger El i alla kategorier. Med Familjebil som kategori är "Familjebil · El · 200 000 kr"
  * alltså färdigt att söka på direkt — ett klick mindre för den som inte vill ställa in något.
  *
- * <p><b>Beloppet kommer ur kategorin</b> (CA_KAT_FORVAL), inte ur markupens 200 000. Förut
- * gällde kategoriförvalet först när man BYTTE kategori, så den som inte rörde något möttes
- * av 200 000 medan Familjebil-knappen lovade 250k. 46 % av bilköparna siktar på
+ * <p><b>Beloppet kommer ur kategorin</b> (CA_KAT_FORVAL), inte ur markupen. Förut gällde
+ * kategoriförvalet först när man BYTTE kategori, så reglaget och Familjebil-knappen kunde
+ * visa olika belopp för den som inte rörde något. 46 % av bilköparna siktar på
  * 100 000–299 999 kr och bara 10 % på över en halv miljon, så förvalet ligger kvar i mitten
  * av det spannet. Formuläret söker dessutom begagnat, vilket är vad 47 % planerar att köpa.
  *
@@ -1967,7 +1973,7 @@ function caForvalStartlage() {
   } catch (e) {}
   chg.value = 'true';
   // Kategorins förval gäller från FÖRSTA bildrutan, inte först när man byter kategori.
-  // Annars står reglaget på markupens 200 000 medan Familjebil-knappen lovar 250k, och
+  // Annars står reglaget på markupens belopp medan Familjebil-knappen lovar sitt eget, och
   // knappen ljuger för den som inte rör något.
   caKategoriForval();
   // Utan det här anropet står drivmedlet kvar på "spelar ingen roll": en tilldelning i JS

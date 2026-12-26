@@ -219,6 +219,16 @@ prov("startläget sätter kategorins förval, inte bara laddboxen", () => {
     throw new Error("returen på chg.value === true är tillbaka — då hoppas hela startläget över");
 });
 
+prov("startläget är Familjebil för 200 000 kr, och knappen visar samma belopp", () => {
+  if (!/familjebil: \{ budget: 200000, drivmedel: 'el', hint: 'el · 200k' \}/.test(kalla))
+    throw new Error("familjebilens förval är inte 200 000 kr");
+});
+
+prov("ett jämnt belopp får nivån det avslutar, inte nästa", () => {
+  if (!/val <= niva\.nivaer\[i\]\.upTo \+ marginal/.test(klippUt("caRenderEvBudgetHint")))
+    throw new Error("200 000 kr visar bilar från 210 000 igen");
+});
+
 // ── Nollställ ska ge SAMMA läge som en ny besökare möter ────────────────
 // Beloppet stod hårdkodat på två ställen i caResetForm. När nybesökarläget flyttades till
 // kategorins belopp blev Nollställ kvar på 200 000 — två sanningar om vad förvalet är.
