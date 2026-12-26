@@ -5374,6 +5374,46 @@ function bcDoljSmyg() {
   if (b) b.hidden = true;
 }
 
+/** Bubblan intill knappen. Både hälsningen och resultatet använder samma. */
+function bcSmygBubbla(text) {
+  var b = document.getElementById('bc-smyg');
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'bc-smyg';
+    b.className = 'bc-smyg';
+    document.body.appendChild(b);
+  }
+  b.innerHTML = '<div class="bc-sken"></div><div class="bc-glod"></div><button type="button" class="bc-smyg-text" id="bc-smygText">' + text +
+    '</button><button type="button" class="bc-smyg-bort" id="bc-smygBort" aria-label="Stäng">×</button>';
+  b.hidden = true; void b.offsetWidth; b.hidden = false;
+  return b;
+}
+
+/**
+ * Pumpen hälsar när sidan har landat (2026-12-26), som chattarna i CarAdvice och elbilsappen. En gång
+ * per sidvisning, aldrig ovanpå uppstartsskärmen, en öppen chatt eller ett redan uträknat resultat.
+ */
+function bcHalsa() {
+  var knapp = document.getElementById('bc-chattKnapp'), b = document.getElementById('bc-smyg');
+  if (!knapp || knapp.hidden || (b && !b.hidden) || bcLastMil > 0) return;
+  bcSmygBubbla('<b>Hej, du kan fråga mig!</b>');
+  document.getElementById('bc-smygText').addEventListener('click', function() {
+    bcOppnaChatt();
+    document.getElementById('bc-chattText').focus();
+  });
+  document.getElementById('bc-smygBort').addEventListener('click', bcDoljSmyg);
+  clearTimeout(bcSmygTimer);
+  bcSmygTimer = setTimeout(bcDoljSmyg, 9000);
+}
+
+function bcHalsaNarSidanSyns(forsok) {
+  if (document.querySelector('.bcsp')) {
+    if (forsok < 160) setTimeout(function() { bcHalsaNarSidanSyns(forsok + 1); }, 250);   // högst 40 s
+    return;
+  }
+  setTimeout(bcHalsa, 1500);
+}
+
 function bcVisaSmyg() {
   var knapp = document.getElementById('bc-chattKnapp');
   if (!knapp || knapp.hidden) return;
@@ -5386,21 +5426,12 @@ function bcVisaSmyg() {
     clearTimeout(bcSmygTimer);
     bcSmygTimer = setTimeout(function() {
       if (knapp.hidden) return;
-      var b = document.getElementById('bc-smyg');
-      if (!b) {
-        b = document.createElement('div');
-        b.id = 'bc-smyg';
-        b.className = 'bc-smyg';
-        document.body.appendChild(b);
-      }
-      b.innerHTML = '<div class="bc-sken"></div><div class="bc-glod"></div><button type="button" class="bc-smyg-text" id="bc-smygText">' +
-        (s.spar > 0 ? '<b>Hörru du!</b>Du skulle spara <span class="bc-vinst">' + bcFmt(s.spar, 0) + ' kr</span> med en ' +
+      bcSmygBubbla((s.spar > 0 ? '<b>Hörru du!</b>Du skulle spara <span class="bc-vinst">' + bcFmt(s.spar, 0) + ' kr</span> med en ' +
             (s.bil.bransle === 'electric' ? 'elbil' : bcEsc(s.bil.namn)) + ' i stället' + (bcArslage ? ', varje år.' : '.') +
             (s.bil.bransle === 'electric' ? '<small>Räknat på ' + bcEsc(s.bil.namn) + ' med ' + s.hur + '.</small>' : '')
           : s.spar < 0 ? 'Du sparade <span class="bc-vinst">' + bcFmt(-s.spar, 0) + ' kr</span>' + (bcArslage ? ' om året' : '') + ' mot en ' + bcEsc(s.bil.namn) + '.'
           : (bcArslage ? 'Året' : 'Resan') + ' kostar lika mycket med en ' + bcEsc(s.bil.namn) + '.') +
-        '<u>Visa uträkningen</u></button><button type="button" class="bc-smyg-bort" id="bc-smygBort" aria-label="Stäng">×</button>';
-      b.hidden = true; void b.offsetWidth; b.hidden = false;
+        '<u>Visa uträkningen</u>');
       document.getElementById('bc-smygText').addEventListener('click', function() {
         bcOppnaChatt();
         bcChattSkicka('Samma resa med en ' + s.bil.namn);
@@ -5638,6 +5669,7 @@ function bcWireEvents() {
   bcInitStartAutocomplete();
   bcInjectVektorSok();
   bcInitChatt();
+  setTimeout(function() { bcHalsaNarSidanSyns(0); }, 600);   // uppstartsskärmen skapas efter det här
   bcRitaSparadRad();
   if (bcLasSparad()) bcVantaUtSparad();
   // Delad länk? Fyll i fälten och räkna — annars auto-hämta bensinpris
