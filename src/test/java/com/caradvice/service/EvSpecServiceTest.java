@@ -54,6 +54,8 @@ class EvSpecServiceTest {
         }
         // 28 kWh-bilen har vi inga siffror för, och då visas inga.
         assertThat(service().formatForTitle("Hyundai Ioniq Electric (2017)", 12430)).isNull();
+        assertThat(service().formatForTitle("Hyundai Ioniq Electric (2019)", 12430)).isNull();
+        assertThat(service().arsmodeller("Hyundai Ioniq Electric").fran()).isEqualTo(2020);
         assertThat(service().formatForTitle("Hyundai Ioniq 9 (2025)", 12430).wltpKm()).isEqualTo(620);
         assertThat(service().formatForTitle("Hyundai Ioniq 5 (2021)", 12430).wltpKm()).isEqualTo(451);
     }

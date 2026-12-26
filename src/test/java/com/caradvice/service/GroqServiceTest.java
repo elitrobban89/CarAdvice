@@ -3664,6 +3664,15 @@ class GroqServiceTest {
     }
 
     @Test
+    void meganeOchIoniqHarEgnaGolvUtanAttTraffaSyskonen() {
+        assertThat(GroqService.floorForTitle("Renault Mégane E-Tech (2023)")).isEqualTo(210_000);
+        assertThat(GroqService.floorForTitle("Renault Megane E-Tech Plug-in Hybrid (2021)")).isNull();
+        assertThat(GroqService.floorForTitle("Hyundai Ioniq Electric (2018)")).isEqualTo(139_000);
+        assertThat(GroqService.floorForTitle("Hyundai Ioniq 5 (2022)")).isEqualTo(269_000);
+        assertThat(GroqService.floorForTitle("Hyundai Ioniq PHEV (2020)")).isNull();
+    }
+
+    @Test
     void ettLAGREGolvArAldrigEttSkalAttValjaBort() {
         // Taket lastes som ett FONSTER: MG5 foll bort med motiveringen "begagnatgolv som ligger
         // over 30 000 kr fran din budget", fast anvandaren aldrig angav nagon budget.

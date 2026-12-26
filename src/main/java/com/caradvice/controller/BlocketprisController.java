@@ -48,12 +48,21 @@ public class BlocketprisController {
         if (!kand(evSpecRepo.findAllCarNames(), namn) && !kand(cargoSpecRepo.findAllCarNames(), namn))
             return ResponseEntity.badRequest().body(Map.of("error", "Okänd bil"));
         var ar = evSpecService.arsmodeller(namn);
-        var pris = blocketPriceService.prisForArsmodeller(namn, ar);
+        // Renault Megane E-Tech säljs även som laddhybrid under samma namn och fick dess pris (2026-12-26).
+        var pris = ar == null && arElbil(namn)
+                ? blocketPriceService.fetchPriceRange(namn, new BlocketPriceService.AdFilter(java.util.Set.of("El"), null))
+                : blocketPriceService.prisForArsmodeller(namn, ar);
         if (pris == null) return ResponseEntity.ok(Map.of());
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofMinutes(30)).cachePublic())
                 .body(Map.of("minKr", pris.minKr(), "maxKr", pris.maxKr(), "annonser", pris.count(),
                         "ar", ar == null ? "" : ar.text()));
+    }
+
+    private boolean arElbil(String namn) {
+        String rad = BilvalService.tabellnamn(namn);
+        return evSpecRepo.findAll().stream().anyMatch(e -> "EV".equals(e.getCarType())
+                && (namn.equalsIgnoreCase(e.getCarName()) || rad.equalsIgnoreCase(e.getCarName())));
     }
 
     /** Väljaren kan ha lagt till batteristorleken eller versionen. */

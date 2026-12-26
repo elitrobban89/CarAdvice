@@ -76,6 +76,9 @@ public class GroqService {
             Map.entry("Nissan Leaf",           70_000),
             Map.entry("MG ZS EV",             130_000),
             Map.entry("Volkswagen e-Golf",    139_000),
+            // Mätta 2026-12-26, bara annonser med drivmedel El: Ioniq 12 st, Megane 26 st.
+            Map.entry("Hyundai Ioniq Electric",139_000),
+            Map.entry("Renault Megane E-Tech",210_000),
             Map.entry("Kia Niro EV",          175_000),
             Map.entry("MG5",                  180_000),
             Map.entry("MG4",                  195_000),
@@ -99,7 +102,7 @@ public class GroqService {
 
     private static final String EV_PRICE_FLOORS_INTRO =
             "ELBIL (kategori \"elbil\") — UPPMÄTTA BEGAGNATGOLV på svenska marknaden (billigaste annons"
-            + " med högst 10 000 mil, augusti 2026). Använd dem som prisankare i stället för att räkna"
+            + " med högst 10 000 mil, augusti–december 2026). Använd dem som prisankare i stället för att räkna"
             + " fram priset ur nypriset";
 
     /** Promptraden byggs UR tabellen — annars glider text och vakt isär vid nästa mätning. */
@@ -1420,6 +1423,8 @@ public class GroqService {
             Map.entry("Volkswagen ID.3", List.of("Rymlig kupé för en bil i Golfklassen", "Mindre bagage än en kombi")),
             Map.entry("Volkswagen ID.4", List.of("Hög sittställning och gott om plats bak", "Drar mer ström än en lägre bil på motorväg")),
             Map.entry("Tesla Model 3", List.of("Låg förbrukning och tillgång till Teslas snabbladdare", "Bagageluckan har en smal öppning")),
+            Map.entry("Hyundai Ioniq Electric", List.of("Mycket låg förbrukning, även i verklig trafik", "Litet batteri, så räckvidden är kort på långresa")),
+            Map.entry("Renault Megane E-Tech", List.of("Smidigt format med Google inbyggt i skärmen", "Finns med två batterier, och det mindre ger klart kortare räckvidd")),
             Map.entry("Polestar 2", List.of("Stor baklucka som öppnas hela vägen upp", "Trångt för den som sitter i mitten bak")),
             Map.entry("Kia Niro EV", List.of("Lättkörd med låg förbrukning", "Laddar långsammare än många konkurrenter på långresa")),
             Map.entry("MG ZS EV", List.of("Hög sittställning till lågt pris", "Kortare räckvidd i de tidiga årsmodellerna")));
@@ -3715,6 +3720,8 @@ public class GroqService {
     static Integer floorForTitle(String title) {
         if (title == null) return null;
         Set<String> ord = modelTokens(CarTitle.stripYear(title));
+        // "Renault Megane E-Tech" finns även som laddhybrid, från 159 800 kr.
+        if (ord.contains("phev") || ord.contains("plug") || ord.contains("hybrid")) return null;
         return EV_PRICE_FLOOR_KR.entrySet().stream()
                 .filter(e -> ord.containsAll(modelTokens(e.getKey())))
                 .max(java.util.Comparator.comparingInt(e -> modelTokens(e.getKey()).size()))

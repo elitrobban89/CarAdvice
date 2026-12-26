@@ -57,6 +57,16 @@ class BlocketprisControllerTest {
     }
 
     @Test
+    void elbilensPrisSattsAldrigAvLaddhybriden() {
+        when(el.findAllCarNames()).thenReturn(List.of("Renault Megane E-Tech"));
+        when(el.findAll()).thenReturn(List.of(new com.caradvice.model.EvSpec("Renault Megane E-Tech", 22.0, 130.0, 60.0, 450, 0)));
+        when(blocket.fetchPriceRange("Renault Megane E-Tech", new BlocketPriceService.AdFilter(java.util.Set.of("El"), null)))
+                .thenReturn(new BlocketPriceService.PriceRange(209_900, 384_800, 26, ""));
+        assertThat(controller.pris("Renault Megane E-Tech").getBody())
+                .isEqualTo(Map.of("minKr", 209_900, "maxKr", 384_800, "annonser", 26, "ar", ""));
+    }
+
+    @Test
     void okandBilSlasAldrigUpp() {
         assertThat(controller.pris("vad som helst").getStatusCode().value()).isEqualTo(400);
         verify(blocket, never()).prisForArsmodeller(anyString(), any());

@@ -1020,9 +1020,9 @@ public class DataLoader implements CommandLineRunner {
         if (!existing.contains("BMW i3 120 Ah 37.9 kWh"))
             extras.add(new EvSpec("BMW i3 120 Ah 37.9 kWh",          11.0,  50.0, 37.9, 308, 0));
 
-        // Första Ioniq, 2019–2022 (2026-12-26). Saknades, så "Hyundai Ioniq Electric" fick Ioniq 9:s
+        // Första Ioniq med större batteri, i Sverige årsmodell 2020–2022 (2026-12-26). Saknades, så "Hyundai Ioniq Electric" fick Ioniq 9:s
         // 106 kWh och 620 km. Siffrorna från ev-database.org/car/1165. Den äldre med 28 kWh
-        // (2016–2019) har ingen WLTP-räckvidd och utelämnas, se EvSpecService.annanIoniq.
+        // (till och med 2019) har ingen WLTP-räckvidd och utelämnas, se EvSpecService.annanIoniq.
         if (!existing.contains("Hyundai Ioniq Electric"))
             extras.add(new EvSpec("Hyundai Ioniq Electric",          7.2,  44.0, 38.3, 311, 0));
 
@@ -1305,6 +1305,7 @@ public class DataLoader implements CommandLineRunner {
             { "Kia EV9",                 333,  2318 },
             { "Hyundai IONIQ 5",         527,  1587 },
             { "Hyundai IONIQ 6",         401,  0    },
+            { "Hyundai Ioniq Electric",  357,  0    },
             { "Tesla Model 3",           594,  0    },
             { "Tesla Model Y",           854,  2158 },
             { "Volkswagen ID.3",         385,  1267 },

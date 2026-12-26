@@ -196,13 +196,13 @@ public class EvSpecService {
     /**
      * Första Ioniq (2016–2022) hette bara "Ioniq", och namnet är början på Ioniq 5, 6 och 9. En titel
      * utan siffra är därför aldrig någon av dem: "Hyundai Ioniq Electric" fick Ioniq 9:s 106 kWh
-     * (2026-12-26). Åt andra hållet har raden 38,3 kWh, som kom 2019: en äldre bil har 28 kWh och
+     * (2026-12-26). Åt andra hållet har raden 38,3 kWh, som kom med årsmodell 2020 (alla annonser från 2019 är 28 kWh): en äldre bil har 28 kWh och
      * lämnas hellre utan siffror.
      */
     private static boolean annanIoniq(String rensad, int year, String radnamn) {
         if (!rensad.contains("ioniq") || IONIQ_MED_SIFFRA.matcher(rensad).find()) return false;
         String rad = matchningsNamn(radnamn);
-        return IONIQ_MED_SIFFRA.matcher(rad).find() || (year > 0 && year < 2019 && rad.equals("hyundai ioniq"));
+        return IONIQ_MED_SIFFRA.matcher(rad).find() || (year > 0 && year < 2020 && rad.equals("hyundai ioniq"));
     }
 
     /**
@@ -1254,6 +1254,9 @@ public class EvSpecService {
     private static final Generation I3_GEN1  = new Generation("i3 hatchback", 2013, "bmw i3");
     private static final Generation I3_GEN2  = new Generation("i3 Neue Klasse", 2026, "bmw i3");
 
+    /** Årtalet håller den äldre bilen med 28 kWh utanför Blocketpriset. */
+    private static final Generation IONIQ_38 = new Generation("Ioniq 38 kWh", 2020, "hyundai ioniq electric");
+
     private static final Map<String, Generation> GENERATION = Map.ofEntries(
             Map.entry("mg4 urban standard range",     MG4_GEN2),
             Map.entry("mg4 urban comfort long range", MG4_GEN2),
@@ -1333,6 +1336,7 @@ public class EvSpecService {
             Map.entry("volkswagen id.3 neo 79 kwh",      ID3_GEN2),
             Map.entry("bmw i3 120 ah 37.9 kwh",          I3_GEN1),
             Map.entry("bmw i3 50 xdrive",                I3_GEN2),
+            Map.entry("hyundai ioniq electric",          IONIQ_38),
             Map.entry("citroen e-c4",                    ECMP_GEN1),
             Map.entry("citroen e-c4 54 kwh",             ECMP_GEN2),
             Map.entry("citroen e-c4 x",                  ECMP_GEN1),

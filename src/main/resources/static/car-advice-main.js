@@ -993,9 +993,9 @@ var CA_BUDGET_LEVELS = {
   // motorn foreslog EV6 for 316 990 och skrev att budgeten inte rackte. Mat om BADA samtidigt.
   elbil: { ikon: '⚡', nivaer: [
     { upTo:  99000, txt: 'De \xe4ldsta elbilarna — Renault Zoe fr\xe5n ca 58 000 kr och Nissan Leaf fr\xe5n ca 70 000. Kort r\xe4ckvidd och ett batteri som b\xf6rjar bli \xe5ldrat.' },
-    { upTo: 149000, txt: 'Liten begagnad elbil, ca 6–10 \xe5r. MG ZS EV fr\xe5n ca 130 000 kr och e-Golf kring 139 000 — Leaf och Zoe ligger under det.' },
+    { upTo: 149000, txt: 'Liten begagnad elbil, ca 6–10 \xe5r. MG ZS EV fr\xe5n ca 130 000 kr samt e-Golf och f\xf6rsta Hyundai Ioniq Electric kring 139 000 — Leaf och Zoe ligger under det.' },
     { upTo: 199000, txt: 'Kompaktelbil med riktig r\xe4ckvidd — Kia Niro EV fr\xe5n ca 175 000 kr, elkombin MG5 180 000, Hyundai Kona Electric och MG4 kring 195 000, VW ID.3 knappt 199 000.' },
-    { upTo: 249000, txt: 'Nyare begagnad elbil, ca 3–5 \xe5r. Polestar 2 fr\xe5n ca 209 000 kr, Tesla Model 3 kring 215 000 och VW ID.4 fr\xe5n 229 500.' },
+    { upTo: 249000, txt: 'Nyare begagnad elbil, ca 3–5 \xe5r. Polestar 2 fr\xe5n ca 209 000 kr, Renault Megane E-Tech 210 000, Tesla Model 3 kring 215 000 och VW ID.4 fr\xe5n 229 500.' },
     { upTo: 299000, txt: 'Familjeelbil i begagnat skick — Škoda Enyaq fr\xe5n ca 279 000 kr, och b\xe4ttre exemplar av ID.4 och Polestar 2.' },
     { upTo: 399000, txt: 'Nyare familjeelbil eller el-SUV — Enyaq, ID.4 och Polestar 2 med l\xe5g m\xe4tarst\xe4llning och full r\xe4ckvidd.' },
     { upTo: 549000, txt: 'Ny eller n\xe4stan ny familjeelbil, eller en st\xf6rre el-SUV n\xe5gra \xe5r gammal.' },

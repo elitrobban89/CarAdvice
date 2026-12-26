@@ -29,6 +29,8 @@ final class ReservOmdomen {
         TEXT.put("Volkswagen ID.3", "Smidig i stan med liten vändradie och bakhjulsdrift. Tidiga bilar hade krångel med mjukvaran, så kontrollera att den är uppdaterad.");
         TEXT.put("Volkswagen e-Golf", "Kör som en vanlig Golf fast tystare, välbyggd och lättplacerad. Beprövad teknik, men kontrollera batteriets hälsa på äldre bilar.");
         TEXT.put("Hyundai Ioniq 5", "Tyst och mycket bekväm, och laddar snabbt på långresan. Kontrollera att återkallelserna för laddelektroniken är åtgärdade.");
+        TEXT.put("Hyundai Ioniq Electric", "Lugn och mycket snål, mer förnuft än körglädje. Räckvidden är kort, så kontrollera batteriets hälsa och om bilen har 28 eller 38 kWh.");
+        TEXT.put("Renault Megane E-Tech", "Smidig och lättkörd i ett behändigt format. Kontrollera vilket batteri bilen har, 40 eller 60 kWh, och att mjukvaran är uppdaterad.");
         TEXT.put("Hyundai Ioniq 9", "Stor, tyst och bekväm, byggd för långresor med många ombord. Modellen är ny, så det finns ännu lite erfarenhet av hur den åldras.");
         TEXT.put("Hyundai Kona Electric", "Kvick och lättkörd med låg förbrukning, men fjädringen är lite fast. Kontrollera att batteriåterkallelsen är åtgärdad på tidiga bilar.");
         TEXT.put("Kia EV6", "Sportigare än de flesta i klassen, med bra väghållning och snabb laddning. Kontrollera att återkallelserna för laddelektroniken är åtgärdade.");
