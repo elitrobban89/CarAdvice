@@ -3785,9 +3785,13 @@ function caProvkorBild(r, i) {
 function caVisaProvkor() {
   if (!window.caDrom3d || !window.caDrom3d.klar) return;
   document.querySelectorAll('.ca-kor-bil[hidden]').forEach(function(btn) {
-    if (!btn._bil) return;
-    btn.insertAdjacentHTML('afterbegin', caProvkorBild(btn._bil, +btn.dataset.idx));
-    btn.hidden = false;
+    if (!btn._bil || btn._vantar) return;
+    btn._vantar = true;
+    window.caDrom3d.forbered(btn._bil.title, function() {
+      if (!window.caDrom3d.klar) return;
+      btn.insertAdjacentHTML('afterbegin', caProvkorBild(btn._bil, +btn.dataset.idx));
+      btn.hidden = false;
+    });
   });
 }
 document.addEventListener('ca-3d-klar', caVisaProvkor);
