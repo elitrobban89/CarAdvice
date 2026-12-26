@@ -441,6 +441,14 @@ class BlocketPriceServiceTest {
     }
 
     @Test
+    void ratteModellenTasUrRelevanslistanNarSyskonenFylltDenBilligaste() {
+        assertThat(BlocketPriceService.medRelevanta(java.util.List.of(843_900), java.util.List.of(374_500, 399_000)))
+                .containsExactlyInAnyOrder(374_500, 399_000, 843_900);
+        assertThat(BlocketPriceService.medRelevanta(java.util.List.of(374_500), java.util.List.of(374_500, 399_000)))
+                .containsExactly(374_500, 399_000);
+    }
+
+    @Test
     void baraAnnonserFranVersionensArRaknas() {
         var traffar = docs(new int[]{2021, 129_900}, new int[]{2020, 139_900}, new int[]{2022, 209_900}, new int[]{2024, 264_900});
         var alla = BlocketPriceService.AdFilter.NONE;

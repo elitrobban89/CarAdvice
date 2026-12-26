@@ -969,7 +969,9 @@ public class GroqService {
                     blocketRange = new BlocketPriceService.PriceRange(officiellt.monthlyKr(),
                             officiellt.monthlyKr(), 1,
                             "från " + formatSekSpace(officiellt.monthlyKr()) + " kr/mån ("
-                                    + officiellt.brand() + " privatleasing)");
+                                    + officiellt.brand() + " privatleasing"
+                                    + (officiellt.insatsKr() > 0 ? ", " + formatSekSpace(officiellt.insatsKr()) + " kr i insats" : "")
+                                    + ")");
                     if (rangesOut != null) rangesOut.put(r.title(), blocketRange);
                 }
             }

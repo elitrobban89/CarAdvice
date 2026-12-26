@@ -258,4 +258,50 @@ class LeasingPriceServiceTest {
         assertThat(service.offerForTitle("Enyaq")).isNull();      // utan märke går det inte att veta
         assertThat(service.offerForTitle(null)).isNull();
     }
+
+    // ── Nattrutinens fil: märken utan egen hämtning ──
+
+    private static final java.time.LocalDate IDAG = java.time.LocalDate.of(2026, 12, 26);
+
+    private static LeasingPriceService medFil(String rader) {
+        return new LeasingPriceService(() -> new java.io.ByteArrayInputStream(
+                ("{\"erbjudanden\":[" + rader + "]}").getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private static String rad(String modell, int kr, String kontrollerad, String extra) {
+        return "{\"marke\":\"tesla\",\"modell\":\"" + modell + "\",\"krPerManad\":" + kr
+                + ",\"insatsKr\":30000,\"kalla\":\"https://www.tesla.com/sv_se\",\"kontrollerad\":\"" + kontrollerad + "\"" + extra + "}";
+    }
+
+    @Test
+    void teslaFarMarketsPrisOchInteHandlarannonsens() {
+        String idag = java.time.LocalDate.now().toString();
+        var s = medFil(rad("Model 3", 3295, idag, "") + "," + rad("Model 3 Long Range", 3995, idag, ""));
+        assertThat(s.offerForTitle("Tesla Model 3 (2026)").monthlyKr()).isEqualTo(3295);
+        assertThat(s.offerForTitle("Tesla Model 3 (2026)").insatsKr()).isEqualTo(30_000);
+        assertThat(s.offerForTitle("Tesla Model 3 Long Range AWD").monthlyKr()).isEqualTo(3995);
+        assertThat(s.offerForTitle("Tesla Model S")).isNull();
+    }
+
+    @Test
+    void gammaltUtgangetEllerOrimligtPrisVisasInte() {
+        assertThat(medFil(rad("Model 3", 3295, "2026-11-20", "")).belagda(IDAG)).isEmpty();
+        assertThat(medFil(rad("Model 3", 3295, "2026-12-20", ",\"gallerTom\":\"2026-12-25\"")).belagda(IDAG)).isEmpty();
+        assertThat(medFil(rad("Model 3", 329, "2026-12-20", "")).belagda(IDAG)).isEmpty();
+        // En trasig rad tar inte med sig resten.
+        assertThat(medFil(rad("Model 3", 329, "2026-12-20", "") + "," + rad("Model Y", 2995, "2026-12-20", "")).belagda(IDAG)).hasSize(1);
+    }
+
+    @Test
+    void verkligaFilenArGiltig() throws Exception {
+        try (var in = getClass().getClassLoader().getResourceAsStream(LeasingPriceService.RESURS)) {
+            var rader = mapper.readTree(in).path("erbjudanden");
+            assertThat(rader.size()).isPositive();
+            for (var r : rader) {
+                // Mätt på raden egen dag: provet ska fälla skrivfel, inte bli rött av att tiden går.
+                var dag = java.time.LocalDate.parse(r.path("kontrollerad").asString(""));
+                assertThat(LeasingPriceService.fel(r, dag)).as(r.toString()).isNull();
+            }
+        }
+    }
 }

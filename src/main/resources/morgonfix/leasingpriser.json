@@ -1,0 +1,25 @@
+{
+  "_om": "Markenas egna privatleasingpriser for nya bilar, kr/man vid 36 manader och 1 000 mil/ar. Kontrolleras av nattrutinen VARJE NATT (docs/nattrutin.md avsnitt 25). VW-gruppen och Volvo hamtas live av LeasingPriceService och star inte har. Tesla: tesla.com ar botvagg, priserna ar last via leasabil.com (hamtar fran tesla.com dagligen) och Model 3/Model Y bekraftade mot M3 2026-12-17.",
+  "erbjudanden": [
+    {"marke": "tesla", "modell": "Model 3", "krPerManad": 3295, "insatsKr": 30000, "kalla": "https://leasabil.com/bilmarken/Tesla", "kontrollerad": "2026-12-26"},
+    {"marke": "tesla", "modell": "Model 3 Long Range", "krPerManad": 3995, "insatsKr": 30000, "kalla": "https://leasabil.com/bilmarken/Tesla", "kontrollerad": "2026-12-26"},
+    {"marke": "tesla", "modell": "Model 3 Long Range AWD", "krPerManad": 4595, "insatsKr": 30000, "kalla": "https://leasabil.com/bilmarken/Tesla", "kontrollerad": "2026-12-26"},
+    {"marke": "tesla", "modell": "Model 3 Performance", "krPerManad": 7721, "insatsKr": 30000, "kalla": "https://leasabil.com/bilmarken/Tesla", "kontrollerad": "2026-12-26"},
+    {"marke": "tesla", "modell": "Model Y", "krPerManad": 2995, "insatsKr": 30000, "kalla": "https://leasabil.com/bilmarken/Tesla", "kontrollerad": "2026-12-26"},
+    {"marke": "tesla", "modell": "Model Y Long Range", "krPerManad": 4795, "insatsKr": 30000, "kalla": "https://leasabil.com/bilmarken/Tesla", "kontrollerad": "2026-12-26"},
+    {"marke": "tesla", "modell": "Model Y Long Range AWD", "krPerManad": 4995, "insatsKr": 30000, "kalla": "https://leasabil.com/bilmarken/Tesla", "kontrollerad": "2026-12-26"},
+    {"marke": "tesla", "modell": "Model Y Performance", "krPerManad": 8998, "insatsKr": 30000, "kalla": "https://leasabil.com/bilmarken/Tesla", "kontrollerad": "2026-12-26"},
+    {"marke": "kia", "modell": "EV2", "krPerManad": 3495, "insatsKr": 0, "kalla": "https://www.kia.com/se/kopa/privatleasing/", "kontrollerad": "2026-12-26"},
+    {"marke": "kia", "modell": "EV3", "krPerManad": 4495, "insatsKr": 0, "kalla": "https://www.kia.com/se/kopa/privatleasing/", "kontrollerad": "2026-12-26"},
+    {"marke": "kia", "modell": "EV4", "krPerManad": 6195, "insatsKr": 0, "kalla": "https://www.kia.com/se/kopa/privatleasing/", "kontrollerad": "2026-12-26"},
+    {"marke": "kia", "modell": "EV5", "krPerManad": 6495, "insatsKr": 0, "kalla": "https://www.kia.com/se/kopa/privatleasing/", "kontrollerad": "2026-12-26"},
+    {"marke": "kia", "modell": "Picanto", "krPerManad": 3145, "insatsKr": 0, "kalla": "https://www.kia.com/se/kopa/privatleasing/", "kontrollerad": "2026-12-26"},
+    {"marke": "kia", "modell": "Stonic", "krPerManad": 3995, "insatsKr": 0, "kalla": "https://www.kia.com/se/kopa/privatleasing/", "kontrollerad": "2026-12-26"},
+    {"marke": "kia", "modell": "Seltos", "krPerManad": 4995, "insatsKr": 0, "kalla": "https://www.kia.com/se/kopa/privatleasing/", "kontrollerad": "2026-12-26"},
+    {"marke": "kia", "modell": "Seltos Hybrid", "krPerManad": 3995, "insatsKr": 0, "kalla": "https://www.kia.com/se/kopa/privatleasing/", "kontrollerad": "2026-12-26"},
+    {"marke": "kia", "modell": "K4 Sportswagon", "krPerManad": 4995, "insatsKr": 0, "kalla": "https://www.kia.com/se/kopa/privatleasing/", "kontrollerad": "2026-12-26"},
+    {"marke": "kia", "modell": "K4 Sportswagon Hybrid", "krPerManad": 4295, "insatsKr": 0, "kalla": "https://www.kia.com/se/kopa/privatleasing/", "kontrollerad": "2026-12-26"},
+    {"marke": "kia", "modell": "Sportage Plug-In Hybrid", "krPerManad": 4695, "insatsKr": 0, "kalla": "https://www.kia.com/se/kopa/privatleasing/", "kontrollerad": "2026-12-26"},
+    {"marke": "kia", "modell": "Sorento Plug-In Hybrid", "krPerManad": 7845, "insatsKr": 0, "kalla": "https://www.kia.com/se/kopa/privatleasing/", "kontrollerad": "2026-12-26"}
+  ]
+}

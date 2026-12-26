@@ -69,6 +69,10 @@ INOM de här ramarna; säger den något som strider mot en rad här, gäller rad
 22. Rutinen får varje natt uppdatera `src/main/resources/morgonfix/basta-elbilar.json` (sedan
     2026-12-19, på användarens begäran): högst 3 ändrade rader per natt, ren text utan HTML, och
     varje betyg och pris ur ett test som rutinen läst samma natt, med länk och testmånad.
+23. Rutinen får varje natt uppdatera `src/main/resources/morgonfix/leasingpriser.json` (sedan
+    2026-12-26, på användarens begäran): märkenas egna privatleasingpriser, varje rad med
+    https-källa och datum, och bara ett pris som rutinen läst samma natt. Mottagaren avvisar
+    priser utanför 1 500-20 000 kr/mån och rader som inte kontrollerats på 31 dagar.
 
 ## Baslinjen
 15. Vid LARM skrivs ingen ny baslinje. Ett tal som faller är alltid en avvikelse, även mot en färsk

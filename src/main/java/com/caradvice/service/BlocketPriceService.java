@@ -86,6 +86,8 @@ public class BlocketPriceService {
      * prövas nästa steg i {@link #MILEAGE_STEPS_MIL}.
      */
     private static final int MIN_ADS_FOR_RANGE = 2;
+    /** Färre än så ur en full träfflista betyder att andra modeller tagit platserna. */
+    private static final int FA_AV_RATT_MODELL = 10;
     /**
      * Över detta är beloppet ett köppris, inte en månadsavgift — en ID.4 låg som leasingannons
      * med 539 500 kr i månadsfältet.
@@ -325,6 +327,13 @@ public class BlocketPriceService {
                 prices = pricesFrom(billigast, year, leasing, digits, nasteTak, filter);
             }
 
+            // Syskonmodeller kan fylla listan: "Hyundai IONIQ 5" gav 50 träffar på Ioniq och Ioniq 3,
+            // och kvar blev en IONIQ 5 N för 843 900 kr. Relevansordningen ger rätt modell.
+            if (!leasing && billigast.size() >= PAGE_CAP && prices.size() < FA_AV_RATT_MODELL) {
+                JsonNode relevanta = fetchDocs(query, year, false, "RELEVANCE", milTak);
+                if (relevanta != null) prices = medRelevanta(prices, pricesFrom(relevanta, year, false, digits, milTak, filter));
+            }
+
             boolean kapad = billigast.size() >= PAGE_CAP;
             // Full lista = vi såg bara den billigaste änden; dyraste priset finns bortom taket.
             //
@@ -342,6 +351,14 @@ public class BlocketPriceService {
 
             return rangeOf(prices, leasing, kapad);
         }
+    }
+
+    /** Den längre listan, med billigaste annonsen kvar. Samma annons får inte räknas två gånger. */
+    static List<Integer> medRelevanta(List<Integer> billigast, List<Integer> relevanta) {
+        if (relevanta.size() <= billigast.size()) return billigast;
+        List<Integer> ut = new ArrayList<>(relevanta);
+        if (!billigast.isEmpty() && !ut.contains(Collections.min(billigast))) ut.add(Collections.min(billigast));
+        return ut;
     }
 
     /**

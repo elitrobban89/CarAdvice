@@ -4,18 +4,22 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -29,8 +33,9 @@ import java.util.regex.Pattern;
  *
  * <p>Källan är VW Financial Services plattform bakom privatleasing.skoda.se. Samma API betjänar
  * hela koncernen genom {@code Channel}-headern — utan den svarar det 500. Märken utanför
- * VW-gruppen (Toyota, Kia, Volvo, Tesla …) har egna sajter med egna strukturer och täcks inte;
- * där får Blocket-annonserna fortsätta gälla.
+ * VW-gruppen har egna sajter: Volvo läses här nedan, och Tesla, Kia m.fl. kontrollerar
+ * nattrutinen varje natt och skriver i {@code morgonfix/leasingpriser.json}. För övriga får
+ * Blocket-annonserna fortsätta gälla.
  *
  * @author Robert Andersson Kopler
  */
@@ -60,7 +65,13 @@ public class LeasingPriceService {
             "seat", "seat");
 
     /** En modell i märkets utbud, med sitt "från"-pris. */
-    public record LeasingOffer(String model, int monthlyKr, String brand) {}
+    public record LeasingOffer(String model, int monthlyKr, String brand, int insatsKr) {
+        LeasingOffer(String model, int monthlyKr, String brand) { this(model, monthlyKr, brand, 0); }
+    }
+
+    static final String RESURS = "morgonfix/leasingpriser.json";
+    /** Kampanjerna byts ofta. Ett pris som ingen kontrollerat på en månad visas inte. */
+    static final int MAX_ALDER_DAGAR = 31;
 
     private record CacheEntry(List<LeasingOffer> offers, long timestamp, boolean failed) {
         CacheEntry(List<LeasingOffer> offers, long timestamp) { this(offers, timestamp, false); }
@@ -69,6 +80,26 @@ public class LeasingPriceService {
         boolean fresh() {
             long age = System.currentTimeMillis() - timestamp;
             return failed ? age < FAILURE_TTL_MS : age < CACHE_TTL_MS;
+        }
+    }
+
+    private final Supplier<InputStream> fil;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public LeasingPriceService() {
+        this(LeasingPriceService::lasResurs);
+    }
+
+    LeasingPriceService(Supplier<InputStream> fil) {
+        this.fil = fil;
+    }
+
+    private static InputStream lasResurs() {
+        try {
+            ClassPathResource r = new ClassPathResource(RESURS);
+            return r.exists() ? r.getInputStream() : null;
+        } catch (Exception e) {
+            return null;
         }
     }
 
@@ -95,8 +126,54 @@ public class LeasingPriceService {
         String channel = CHANNELS.get(marke);
         List<LeasingOffer> utbud = "volvo".equals(marke) ? volvoOffers()
                 : channel != null ? offers(channel) : List.of();
+        // Märken utan egen hämtning, och reserv när en hämtning misslyckas.
+        if (utbud.isEmpty()) utbud = belagda(LocalDate.now()).stream().filter(o -> o.brand().equals(marke)).toList();
         if (utbud.isEmpty()) return null;
         return bestMatch(utbud, marke, words.subList(1, words.size()));
+    }
+
+    /** De erbjudanden nattrutinen belagt och som gäller i dag. En ogiltig rad hoppas över, resten visas. */
+    public List<LeasingOffer> belagda(LocalDate idag) {
+        try (InputStream in = fil.get()) {
+            if (in == null) return List.of();
+            List<LeasingOffer> ut = new ArrayList<>();
+            for (JsonNode rad : mapper.readTree(in).path("erbjudanden")) {
+                String fel = fel(rad, idag);
+                if (fel != null) {
+                    log.warn("{}: {} {} publiceras inte ({})", RESURS, rad.path("marke").asString(""),
+                            rad.path("modell").asString(""), fel);
+                    continue;
+                }
+                ut.add(new LeasingOffer(rad.path("modell").asString("").trim(), rad.path("krPerManad").asInt(),
+                        rad.path("marke").asString("").trim(), rad.path("insatsKr").asInt()));
+            }
+            return ut;
+        } catch (Exception e) {
+            log.warn("{} kunde inte läsas: {}", RESURS, e.getMessage());
+            return List.of();
+        }
+    }
+
+    /** @return skälet att inte visa raden, eller null */
+    static String fel(JsonNode rad, LocalDate idag) {
+        String marke = rad.path("marke").asString("");
+        if (marke.isBlank() || !marke.equals(marke.trim().toLowerCase(Locale.ROOT))) return "märket ska stå i gemener";
+        if (rad.path("modell").asString("").isBlank()) return "modell saknas";
+        int kr = rad.path("krPerManad").asInt(0);
+        if (kr < 1_500 || kr > 20_000) return "krPerManad utanför 1500-20000";
+        if (!rad.path("insatsKr").isNumber()) return "insatsKr saknas";
+        int insats = rad.path("insatsKr").asInt();
+        if (insats < 0 || insats > 100_000) return "insatsKr utanför 0-100000";
+        if (!rad.path("kalla").asString("").startsWith("https://")) return "kalla ska vara https";
+        try {
+            LocalDate kontrollerad = LocalDate.parse(rad.path("kontrollerad").asString(""));
+            if (kontrollerad.plusDays(MAX_ALDER_DAGAR).isBefore(idag)) return "inte kontrollerad på " + MAX_ALDER_DAGAR + " dagar";
+            String tom = rad.path("gallerTom").asString("");
+            if (!tom.isEmpty() && LocalDate.parse(tom).isBefore(idag)) return "kampanjen är slut";
+        } catch (Exception e) {
+            return "datum";
+        }
+        return null;
     }
 
     /** Egen metod för att gå att testa utan HTTP. */
@@ -379,6 +456,7 @@ public class LeasingPriceService {
     public List<LeasingOffer> phevOffers() {
         List<LeasingOffer> alla = new ArrayList<>(volvoOffers());
         for (String channel : new java.util.TreeSet<>(CHANNELS.values())) alla.addAll(offers(channel));
+        alla.addAll(belagda(LocalDate.now()));
         return phevUrUtbud(alla);
     }
 
