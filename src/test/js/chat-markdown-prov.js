@@ -105,5 +105,11 @@ prov("text utan tabell rör sig inte", () => {
   innehaller(h, "Rad ett<br>Rad två");
 });
 
+prov("inga tomma rader runt listor och tabeller", () => {
+  const h = F.caChatMarkdown("Kort svar:\n\n- ett\n- två\n\n| Bil | Pris |\n|---|---|\n| V60 | 189 |\n\nVill du veta mer?");
+  if (/<br>\s*(<ul>|<div)|(<\/ul>|<\/div>)\s*<br>/.test(h)) throw new Error("tomrum kvar: " + h);
+  innehaller(h, "Vill du veta mer?");
+});
+
 console.log(fel === 0 ? "\nAlla prov gröna\n" : "\n" + fel + " prov föll\n");
 process.exit(fel === 0 ? 0 : 1);

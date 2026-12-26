@@ -271,9 +271,9 @@
          Pro Lång Bas") och nowrap gör att en tillräckligt lång titel skjuter ut åt
          vänster över kortinnehållet i stället. Ellips i stället för överflöde. */
       .ca-chat-fab-label {
-        background:rgba(139,92,246,0.15);border:1px solid rgba(139,92,246,0.4);
-        color:#c4b5fd;font-size:11px;font-weight:700;padding:3px 10px;
-        border-radius:20px;white-space:nowrap;letter-spacing:0.04em;
+        background:linear-gradient(180deg,#4a2470,#24123f);border:1px solid rgba(255,190,150,.6);
+        color:#fff1e6;font-size:12px;font-weight:700;padding:4px 12px;margin-bottom:8px;box-shadow:0 4px 14px rgba(20,6,50,.45);
+        border-radius:20px;white-space:nowrap;
         max-width:min(58vw,240px);overflow:hidden;text-overflow:ellipsis;
         animation:ca-label-pulse 3s ease-in-out infinite;
         /* Eget typsnitt: utan det ärvs sidans, och i test.html blev det en serif. */
@@ -290,57 +290,44 @@
       }
       .ca-chat-hej{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
       @keyframes ca-label-pulse {
-        0%,100%{opacity:.7;transform:translateY(0)}
-        50%{opacity:1;transform:translateY(-2px)}
+        0%,100%{transform:translateY(0)}
+        50%{transform:translateY(-3px)}
       }
       .ca-chat-fab-ring {
         position:relative;display:flex;align-items:center;justify-content:center;
       }
-      .ca-chat-spark {
-        position:absolute;font-size:13px;line-height:1;pointer-events:none;
-        animation:ca-spark 2.4s ease-in-out infinite;
-        filter:drop-shadow(0 0 4px rgba(251,191,36,.65));
-      }
-      .ca-chat-spark svg{display:block;}
-      /* Övre vänstra hörnet, inte mitt över: där låg blixten över etikettens text. */
-      .ca-chat-spark:nth-child(1){top:-10px;left:-16px;animation-delay:0s;}
-      .ca-chat-spark:nth-child(2){top:16px;left:-18px;animation-delay:.9s;}
-      .ca-chat-spark:nth-child(3){top:16px;right:-18px;animation-delay:1.8s;}
-      @keyframes ca-spark {
-        0%,100%{opacity:.3;transform:scale(.8) translateY(0);}
-        50%{opacity:1;transform:scale(1.2) translateY(-4px);}
-      }
       .ca-chat-fab {
-        width:58px;height:58px;border-radius:18px;
-        background:linear-gradient(145deg,#4c1d95,#6d28d9,#7c3aed);
-        border:none;cursor:pointer;
-        box-shadow:0 4px 20px rgba(109,40,217,.6);
+        width:72px;height:72px;border-radius:50%;padding:0;background:none;border:0;cursor:pointer;
+        box-shadow:0 0 0 3px #ffd2ae,0 0 0 5px rgba(120,40,110,.9),0 12px 26px rgba(40,10,70,.6);
         display:flex;align-items:center;justify-content:center;
-        transition:transform .15s,box-shadow .15s;
+        transition:transform .18s cubic-bezier(.3,1.5,.5,1);
         /* Ligger OVANFÖR halon och ringarna nedan. Utan egen z-index målas de
            positionerade lagren över knappen och bilen bleks bort. */
         position:relative;z-index:1;
       }
-      .ca-chat-fab:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(109,40,217,.8),inset 0 1px 0 rgba(255,255,255,.28);}
-      /* 3D som el-gubben i Elbilsladdning: hela ringen svävar, och bilen vrider sig långsamt
-         i perspektiv. Djupet i själva bilden kommer från glans och skuggning i SVG:n.
-         Ringen har ingen annan transform, så inget krockar med hover eller inkörningen. */
-      .ca-chat-fab{box-shadow:0 4px 20px rgba(109,40,217,.6),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -3px 8px rgba(30,6,70,.35);perspective:160px;}
+      .ca-chat-fab:hover{transform:scale(1.07);}.ca-chat-fab:active{transform:scale(.95);}
+      /* Samma kväll som i appens bild och i chattens rubrik: sol, berg och en väg som rullar.
+         Bilen ligger utanför fönstret i lagerordning, så nosen får sticka ut över kanten. */
+      .ca-fab-scen{position:absolute;inset:0;border-radius:50%;overflow:hidden;
+        background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'%3E%3Cpath d='M0 44l14-11 10 6 14-12 13 11 8-6 13 9v31H0z' fill='%236b2f82'/%3E%3Cpath d='M0 50c14-7 28-3 40-5s24-4 32 0v27H0z' fill='%23351a5f'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat,
+          radial-gradient(circle at 66% 32%,#fff3d1 0 11%,rgba(255,214,150,.75) 12%,rgba(255,160,110,.3) 34%,transparent 54%),
+          linear-gradient(180deg,#43278c 0%,#b0437f 36%,#ff9f7a 62%);}
+      .ca-fab-scen::before{content:"";position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(#2a1d4d,#120b27);border-top:1.5px solid rgba(255,214,170,.7);}
+      .ca-fab-scen::after{content:"";position:absolute;left:-24px;right:0;bottom:11%;height:2.5px;background:repeating-linear-gradient(90deg,#ffe6bf 0 12px,transparent 12px 24px);animation:ca-fab-vag 1s linear infinite;}
+      @keyframes ca-fab-vag{to{transform:translateX(24px);}}
+      .ca-chat-fab svg{position:relative;width:64px;height:46px;margin-top:12px;flex:none;filter:drop-shadow(0 2px 2px rgba(20,6,50,.55));animation:ca-fab-gung .9s ease-in-out infinite;}
+      @keyframes ca-fab-gung{0%,100%{transform:translateY(0);}50%{transform:translateY(-1.3px) rotate(-.6deg);}}
       .ca-chat-fab-ring{animation:ca-bil-svav 3.4s ease-in-out infinite;will-change:transform;}
-      @keyframes ca-bil-svav{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
-      .ca-chat-fab svg{transform-origin:50% 70%;filter:drop-shadow(0 2px 1.5px rgba(20,6,50,.5)) drop-shadow(0 0 6px rgba(196,181,253,.4));animation:ca-bil-3d 6s ease-in-out infinite;}
-      @keyframes ca-bil-3d{0%,100%{transform:rotateY(-22deg) rotateX(6deg);}50%{transform:rotateY(22deg) rotateX(-2deg) translateY(-1px);}}
-      @media (prefers-reduced-motion:reduce){.ca-chat-fab-ring,.ca-chat-fab svg{animation:none;}}
+      @keyframes ca-bil-svav{0%,100%{transform:translateY(0);}50%{transform:translateY(-7px);}}
+      @media (prefers-reduced-motion:reduce){.ca-chat-fab-ring,.ca-chat-fab svg,.ca-fab-scen::after,.ca-chat-fab-label{animation:none;}}
 
       /* ── Rådgivaren vaknar när besökaren ser appen ────────────────────────────
          Knappen satt stilla i hörnet och sågs inte av den som inte redan visste att
          den fanns. Sekvensen spelas EN gång, när formuläret faktiskt är i vy (se
-         caVackRadgivaren), och halon andas sedan vidare tills chatten öppnats.
-         Halon och ringarna ligger SIST i .ca-chat-fab-ring med flit: gnistorna
-         adresseras med :nth-child(1..3) och hade tappat sina platser annars. */
+         caVackRadgivaren), och halon andas sedan vidare tills chatten öppnats. */
       .ca-chat-halo {
         position:absolute;inset:-12px;border-radius:50%;pointer-events:none;z-index:0;
-        background:radial-gradient(circle,rgba(139,92,246,.55) 0%,rgba(109,40,217,.22) 52%,transparent 72%);
+        background:radial-gradient(circle,rgba(255,150,110,.6) 0%,rgba(190,60,130,.26) 52%,transparent 72%);
         opacity:0;transition:opacity .4s ease;
       }
       .ca-chat-fab-wrap.ca-lockar .ca-chat-halo{opacity:1;animation:ca-halo-andas 3.2s ease-in-out infinite;}
@@ -349,12 +336,12 @@
         50%{transform:scale(1.14);opacity:1;}
       }
       .ca-chat-wave {
-        position:absolute;inset:0;border-radius:18px;pointer-events:none;z-index:0;
-        border:2px solid rgba(167,139,250,.75);opacity:0;
+        position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:0;
+        border:2px solid rgba(255,180,140,.8);opacity:0;
       }
       .ca-chat-fab-wrap.ca-vaknar .ca-chat-wave{animation:ca-wave 1.5s cubic-bezier(.2,.7,.3,1);}
-      .ca-chat-fab-wrap.ca-vaknar .ca-chat-wave:nth-of-type(2){animation-delay:.38s;border-color:rgba(196,181,253,.6);}
-      .ca-chat-fab-wrap.ca-vaknar .ca-chat-wave:nth-of-type(3){animation-delay:.76s;border-color:rgba(251,191,36,.5);}
+      .ca-chat-fab-wrap.ca-vaknar .ca-chat-wave.tva{animation-delay:.38s;border-color:rgba(196,181,253,.6);}
+      .ca-chat-fab-wrap.ca-vaknar .ca-chat-wave.tre{animation-delay:.76s;border-color:rgba(251,191,36,.5);}
       @keyframes ca-wave {
         0%{transform:scale(.72);opacity:.95;}
         65%{opacity:.25;}
@@ -383,11 +370,11 @@
          .ca-chat-fab-wrap, som är lika smal som knappen, och utan egen bredd krymper
          den till en bokstav per rad. */
       .ca-chat-hej {
-        position:absolute;right:72px;bottom:4px;z-index:1;
+        position:absolute;right:90px;bottom:12px;z-index:1;
         width:max-content;max-width:min(240px,calc(100vw - 120px));
-        background:linear-gradient(145deg,rgba(76,29,149,.96),rgba(124,58,237,.92));
-        border:1px solid rgba(196,181,253,.4);border-radius:15px 15px 4px 15px;
-        color:#f3ecff;font-size:12px;font-weight:600;line-height:1.35;
+        background:linear-gradient(135deg,#5b2a9a,#a33a78);
+        border:1px solid rgba(255,200,165,.55);border-radius:15px 15px 4px 15px;
+        color:#fff;font-size:13px;font-weight:600;line-height:1.4;
         padding:9px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);
         pointer-events:none;opacity:0;transform:translateX(12px) scale(.9);
         transform-origin:100% 100%;transition:opacity .32s ease,transform .32s cubic-bezier(.22,1,.36,1);
@@ -400,40 +387,16 @@
         }
         .ca-chat-fab-wrap.ca-lockar .ca-chat-halo{opacity:.75;}
       }
-      /* Frostat glas: basfärgen är i praktiken borta (.01) — det som gör panelen
-         läsbar är blur/saturate plus att VARJE textbärande del har en egen tätare
-         bricka (header, bubblor, snabbknappar, inputrad, disclaimer). Panelen byter
-         dessutom till ljust glas via .ca-chat-onlight mot ljus bakgrund; utan det
-         dör den ljusa texten så fort sidan bakom är vit. */
+      /* Panelen är tät och bär appens egen kväll. Förut var den frostat glas: sidans text lyste igenom,
+         och ljus bakgrund krävde ett eget ljust utseende som mättes fram vid varje rullning. */
       .ca-chat-panel {
-        position:fixed;bottom:96px;right:24px;z-index:9998;
-        width:380px;max-height:540px;
-        background:
-          linear-gradient(135deg,rgba(255,255,255,0.10),rgba(255,255,255,0) 46%),
-          radial-gradient(120% 60% at 100% 0%,rgba(139,92,246,0.22),transparent 62%),
-          radial-gradient(110% 55% at 0% 100%,rgba(76,29,149,0.26),transparent 68%),
-          linear-gradient(160deg,rgba(17,13,44,0.01),rgba(9,7,26,0.01));
-        backdrop-filter:blur(34px) saturate(180%);-webkit-backdrop-filter:blur(34px) saturate(180%);
-        border:1px solid rgba(196,181,253,0.28);border-radius:22px;
-        box-shadow:0 24px 64px rgba(0,0,0,.55),0 0 80px rgba(139,92,246,.34),
-          0 0 130px rgba(56,189,248,.20),
-          inset 0 1px 0 rgba(255,255,255,0.28),inset 0 0 0 1px rgba(255,255,255,0.06);
+        position:fixed;bottom:116px;right:24px;z-index:9998;
+        background:#1a1038;border:1px solid rgba(255,190,150,.3);
+        box-shadow:0 24px 60px rgba(10,3,30,.6),0 0 50px rgba(190,60,130,.25);
         display:flex;flex-direction:column;overflow:hidden;
-        font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+        font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
       }
-      /* Skiftande färgspel bakom glaset: fyra mjuka färgfält som långsamt driver runt.
-         Bara transform animeras (komposit) — animerad background-position/filter på ett
-         element med backdrop-filter tvingar om-filtrering varje bildruta och hackar. */
-      .ca-chat-panel::before {
-        content:"";position:absolute;inset:-45%;z-index:0;pointer-events:none;
-        background:
-          radial-gradient(42% 42% at 26% 28%,rgba(167,139,250,0.95),transparent 72%),
-          radial-gradient(38% 38% at 76% 20%,rgba(56,189,248,0.75),transparent 72%),
-          radial-gradient(44% 44% at 64% 80%,rgba(244,114,182,0.72),transparent 72%),
-          radial-gradient(40% 40% at 18% 76%,rgba(45,212,191,0.58),transparent 72%);
-        opacity:.85;
-        animation:ca-chat-aurora 24s ease-in-out infinite alternate;
-      }
+      .ca-chat-panel button,.ca-chat-panel input{font-family:inherit;}
       /* Färgen som vandrar runt kanten. Insidan av panelen täcks till stor del av
          brickorna, så kantljuset är det som faktiskt syns skifta. Ringen ritas med
          conic-gradient + mask-composite (klassiska gradient-border-tricket) och
@@ -441,8 +404,8 @@
          vilket bara ger en statisk färgring i äldre webbläsare. */
       @property --ca-rim-ang { syntax:'<angle>'; initial-value:0deg; inherits:false; }
       .ca-chat-panel::after {
-        content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-        border-radius:inherit;padding:2.4px;
+        content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+        border-radius:inherit;padding:2px;
         background:conic-gradient(from var(--ca-rim-ang),
           #a78bfa,#38bdf8,#22d3ee,#f472b6,#fbbf24,#a78bfa);
         -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
@@ -452,41 +415,11 @@
         animation:ca-chat-rim 9s linear infinite;
       }
       @keyframes ca-chat-rim { to { --ca-rim-ang:360deg; } }
-      /* Innehållet över färgspelet — annars målas texten under pseudon */
       .ca-chat-panel > * { position:relative;z-index:1; }
-      @keyframes ca-chat-aurora {
-        0%   { transform:translate3d(-14%,-10%,0) rotate(0deg)   scale(1.10); }
-        50%  { transform:translate3d(13%,9%,0)    rotate(16deg)  scale(1.34); }
-        100% { transform:translate3d(-9%,14%,0)   rotate(-13deg) scale(1.16); }
-      }
-      @media (prefers-reduced-motion:reduce){
-        .ca-chat-panel::before,.ca-chat-panel::after{ animation:none; }
-      }
-      /* Ribban skiftar färg i appens egen palett (#0f0c29 → #302b63 → #7c3aed → #f55036,
-         samma toner som hero:n och splashen) i stället för att ligga still i en fast lila.
-         Bandet är dubbelt så brett som rutan och panoreras — färgen vandrar, inget rör sig
-         i layouten, och texten ovanpå står stilla. */
+      @media (prefers-reduced-motion:reduce){ .ca-chat-panel::after{ animation:none; } }
       .ca-chat-header {
-        background:linear-gradient(110deg,
-          rgba(15,12,41,0.92) 0%,rgba(48,43,99,0.88) 22%,rgba(109,40,217,0.82) 45%,
-          rgba(167,139,250,0.62) 62%,rgba(245,80,54,0.55) 78%,rgba(48,43,99,0.88) 100%);
-        background-size:220% 100%;
-        animation:ca-chat-header-skift 14s ease-in-out infinite alternate;
-        backdrop-filter:blur(10px) saturate(150%);-webkit-backdrop-filter:blur(10px) saturate(150%);
-        border-bottom:1px solid rgba(196,181,253,0.22);
-        box-shadow:inset 0 1px 0 rgba(255,255,255,0.16);
-        color:#fff;padding:13px 16px;
-        display:flex;align-items:center;justify-content:space-between;
+        color:#fff;display:flex;justify-content:space-between;
         font-weight:700;font-size:14px;flex-shrink:0;gap:8px;
-      }
-      @keyframes ca-chat-header-skift {
-        0%{background-position:0% 50%;}
-        100%{background-position:100% 50%;}
-      }
-      /* Stillastående färg för den som bett om mindre rörelse — mitten av bandet, så
-         ribban ser likadan ut som när animationen råkar stå still. */
-      @media (prefers-reduced-motion:reduce){
-        .ca-chat-header{animation:none;background-position:50% 50%;}
       }
       .ca-chat-header-title { display:flex;align-items:center;gap:8px; }
       /* ── Rubrikens bil ─────────────────────────────────────────────────────
@@ -542,44 +475,26 @@
         .ca-hdr-bil,.ca-hdr-bil *,.ca-hdr-status i{animation:none!important;transition:none!important;}
       }
       .ca-chat-header-actions { display:flex;align-items:center;gap:6px; }
-      .ca-chat-header-clear {
-        background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);
-        color:rgba(255,255,255,0.75);font-size:11px;font-weight:600;padding:3px 9px;
-        border-radius:20px;cursor:pointer;transition:all .15s;white-space:nowrap;
-      }
-      .ca-chat-header-clear:hover { background:rgba(255,255,255,0.16);color:#fff; }
-      .ca-chat-header-close {
-        background:none;border:none;color:rgba(255,255,255,0.7);font-size:20px;
-        cursor:pointer;padding:0 2px;line-height:1;transition:color .12s;
-      }
-      .ca-chat-header-close:hover { color:#fff; }
       .ca-chat-messages {
-        flex:1;overflow-y:auto;padding:14px 12px;
-        display:flex;flex-direction:column;gap:10px;
-        background:transparent;min-height:0;
+        flex:1;overflow-y:auto;
+        display:flex;flex-direction:column;min-height:0;
+        /* Stad i kvällsljus längst ner och stjärnor ovanför. Ligger still medan samtalet rullar. */
+        background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 120'%3E%3Cpath d='M0 120V70h26V48h30v28h22V34h34v44h20V58h30v24h24V26h8v-8h4v8h16v52h26V54h34v20h20V40h32v36h24V60h28v18h22V46h30v74z' fill='%233a1b5c'/%3E%3Cpath d='M8 80h4v4H8zm26-22h4v4h-4zm10 14h4v4h-4zm42-28h4v4h-4zm12 16h4v4h-4zm44 8h4v4h-4zm52-30h4v4h-4zm8 22h4v4h-4zm34 6h4v4h-4zm60-18h4v4h-4zm10 20h4v4h-4zm44 0h4v4h-4zm48-14h4v4h-4z' fill='%23ffc98a' opacity='.75'/%3E%3C/svg%3E") 50% 100%/420px 120px repeat-x,
+          radial-gradient(1.4px 1.4px at 30px 26px,#fff,transparent),radial-gradient(1px 1px at 110px 74px,#e6d9ff,transparent),
+          radial-gradient(1.3px 1.3px at 158px 34px,#ffe9d2,transparent),radial-gradient(1px 1px at 66px 118px,#fff,transparent),
+          linear-gradient(180deg,#1b1142 0%,#331a5c 55%,#6d2c66 88%,#8a3a66 100%);
+        background-size:420px 120px,190px 150px,190px 150px,190px 150px,190px 150px,auto;
       }
       .ca-chat-messages::-webkit-scrollbar { width:4px; }
       .ca-chat-messages::-webkit-scrollbar-track { background:transparent; }
       .ca-chat-messages::-webkit-scrollbar-thumb { background:rgba(139,92,246,0.3);border-radius:4px; }
-      .ca-chat-bubble {
-        max-width:85%;padding:10px 13px;border-radius:14px;
-        font-size:13px;line-height:1.6;word-break:break-word;
-      }
-      .ca-chat-bubble.bot {
-        background:linear-gradient(150deg,rgba(255,255,255,0.07),rgba(255,255,255,0) 55%),
-          rgba(30,24,60,0.58);
-        backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);
-        border:1px solid rgba(196,181,253,0.20);
-        box-shadow:inset 0 1px 0 rgba(255,255,255,0.12);
-        border-radius:4px 14px 14px 14px;align-self:flex-start;color:#e9d5ff;
-      }
-      .ca-chat-bubble.bot strong { color:#c4b5fd; }
+      .ca-chat-bubble { overflow-wrap:anywhere; }
       .ca-chat-bubble.bot ul { margin:6px 0 2px 16px;padding:0;display:flex;flex-direction:column;gap:3px; }
       .ca-chat-bubble.bot li { list-style:disc; }
       /* Tabeller i chatten (värdetappslistan m.fl.). Bubblan är smal, så tabellen får
          scrolla i sitt EGET spann — annars spiller den ut över kortkanten på mobil. */
       .ca-chat-table-wrap { overflow-x:auto;margin:8px 0 4px;-webkit-overflow-scrolling:touch; }
-      .ca-chat-table { border-collapse:collapse;font-size:12px;width:100%;min-width:280px; }
+      .ca-chat-table { border-collapse:collapse;font-size:12px;width:100%; }
       .ca-chat-table th {
         text-align:left;padding:5px 8px;white-space:nowrap;
         color:#c4b5fd;font-weight:700;font-size:10.5px;letter-spacing:0.04em;text-transform:uppercase;
@@ -591,19 +506,8 @@
       .ca-chat-table tbody tr:last-child td { border-bottom:none; }
       /* Första raden är den med störst värdetapp — den ska sticka ut, det är svaret. */
       .ca-chat-table tbody tr:first-child td { color:#fff;font-weight:600; }
-      .ca-chat-bubble.user {
-        background:linear-gradient(135deg,rgba(109,40,217,0.74),rgba(139,92,246,0.64));
-        backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);
-        border:1px solid rgba(196,181,253,0.32);
-        box-shadow:inset 0 1px 0 rgba(255,255,255,0.20);
-        color:#fff;border-radius:14px 14px 4px 14px;align-self:flex-end;
-      }
-      /* Egen bricka — med .01-bas skulle de här flyta ihop med sidan bakom */
-      .ca-chat-quick {
-        padding:10px 12px 4px;display:flex;flex-wrap:wrap;gap:7px;flex-shrink:0;
-        background:rgba(12,9,32,0.42);border-top:1px solid rgba(196,181,253,0.16);
-        backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%);
-      }
+      .ca-chat-quick,.ca-chat-input-row,.ca-chat-disclaimer,.ca-chat-subbar{background:#1a1038;flex-shrink:0;}
+      .ca-chat-quick { border-top:1px solid rgba(255,190,150,.22); }
       /* Varje knapp bar sin egen ton ur appens palett, satt med --ton. Fyra likadana lila
          piller sa ingenting om vad de ledde till - fargen bar information nu. */
       .ca-chat-quick-btn {
@@ -615,7 +519,6 @@
         cursor:pointer;white-space:nowrap;letter-spacing:.1px;
         box-shadow:0 2px 10px -6px rgba(var(--ton),0.9);
         transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease,background .15s ease;
-        backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
       }
       /* Ikonen i en egen bricka - annars drunknar den i texten bredvid. */
       .ca-chat-quick-btn .ca-chat-quick-ik {
@@ -632,27 +535,11 @@
       .ca-chat-quick-btn:focus-visible { outline:2px solid rgba(var(--ton),0.9);outline-offset:2px; }
       @media(prefers-reduced-motion:reduce){.ca-chat-quick-btn{transition:none;}
         .ca-chat-quick-btn:hover{transform:none;}}
-      .ca-chat-input-row {
-        display:flex;gap:8px;padding:10px 12px;
-        border-top:1px solid rgba(196,181,253,0.16);
-        background:rgba(12,9,32,0.42);flex-shrink:0;
-        backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%);
-      }
-      .ca-chat-disclaimer {
-        background:rgba(12,9,32,0.42);
-        backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-      }
-      .ca-chat-subbar { background:rgba(12,9,32,0.42);
-        backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px); }
+      .ca-chat-input-row { display:flex;gap:8px; }
       .ca-chat-input {
-        flex:1;border:1px solid rgba(196,181,253,0.26);border-radius:22px;
-        padding:8px 14px;font-size:13px;outline:none;
-        background:rgba(30,24,60,0.42);color:#f3e8ff;transition:border-color .15s,box-shadow .15s;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);
-        backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%);
+        flex:1;border:1.5px solid rgba(214,190,255,.45);outline:none;color:#fff;transition:border-color .15s,box-shadow .15s;
       }
-      .ca-chat-input::placeholder { color:rgba(196,181,253,0.35); }
-      .ca-chat-input:focus { border-color:rgba(167,139,250,0.55);box-shadow:0 0 0 3px rgba(139,92,246,0.12); }
+      .ca-chat-input:focus { border-color:#ffb48c;box-shadow:0 0 0 3px rgba(255,160,120,.22); }
       .ca-chat-send {
         width:38px;height:38px;border-radius:50%;
         background:linear-gradient(135deg,#6d28d9,#8b5cf6);
@@ -676,82 +563,20 @@
       .ca-chat-thumb{background:none;border:1px solid rgba(139,92,246,0.2);color:rgba(196,181,253,0.38);font-size:12px;padding:2px 8px;border-radius:10px;cursor:pointer;transition:all .15s;line-height:1.5;}
       .ca-chat-thumb:hover{border-color:rgba(139,92,246,0.55);color:#c4b5fd;}
       .ca-chat-thumb.voted{border-color:rgba(139,92,246,0.7);color:#c4b5fd;background:rgba(139,92,246,0.1);}
-      .ca-chat-retry{background:none;border:1px solid rgba(239,68,68,0.3);color:rgba(239,68,68,0.65);font-size:11px;font-weight:600;padding:4px 11px;border-radius:20px;cursor:pointer;margin-top:7px;display:inline-block;transition:all .15s;}
+      .ca-chat-retry{background:none;border:1px solid rgba(252,165,165,.6);color:#fecaca;font-size:13px;min-height:36px;font-weight:600;padding:4px 11px;border-radius:20px;cursor:pointer;margin-top:7px;display:inline-block;transition:all .15s;}
       .ca-chat-retry:hover{border-color:rgba(239,68,68,0.6);color:#ef4444;}
-      /* ── Ljust glas: sätts av caChatSyncGlass när bakgrunden bakom panelen är ljus ── */
-      .ca-chat-panel.ca-chat-onlight {
-        background:
-          linear-gradient(135deg,rgba(255,255,255,0.55),rgba(255,255,255,0.18) 48%),
-          radial-gradient(120% 60% at 100% 0%,rgba(139,92,246,0.20),transparent 62%),
-          radial-gradient(110% 55% at 0% 100%,rgba(167,139,250,0.18),transparent 68%),
-          linear-gradient(160deg,rgba(255,255,255,0.01),rgba(243,240,255,0.01));
-        border-color:rgba(109,40,217,0.22);
-        box-shadow:0 24px 64px rgba(49,29,94,.22),0 0 60px rgba(139,92,246,.16),
-          inset 0 1px 0 rgba(255,255,255,0.85),inset 0 0 0 1px rgba(255,255,255,0.35);
-      }
-      /* Ljust läge: samma färgspel men dämpat, annars konkurrerar det med den mörka texten */
-      .ca-chat-panel.ca-chat-onlight::before { opacity:.52; }
-      .ca-chat-panel.ca-chat-onlight::after { opacity:.8;filter:saturate(120%); }
-      /* Ljus sida bakom panelen: samma skiftande band, men tätare toner så den vita texten
-         i ribban håller kontrasten. background-size MÅSTE upprepas — background-kortformen
-         ovanför nollställer den, och utan den står bandet still igen. */
-      .ca-chat-onlight .ca-chat-header {
-        background:linear-gradient(110deg,
-          rgba(15,12,41,0.95) 0%,rgba(49,27,146,0.92) 24%,rgba(91,33,182,0.9) 48%,
-          rgba(124,58,237,0.85) 66%,rgba(194,65,12,0.8) 82%,rgba(49,27,146,0.92) 100%);
-        background-size:220% 100%;
-        border-bottom-color:rgba(109,40,217,0.25);
-      }
-      .ca-chat-onlight .ca-chat-bubble.bot {
-        background:linear-gradient(150deg,rgba(255,255,255,0.78),rgba(255,255,255,0.52));
-        border-color:rgba(109,40,217,0.20);color:#3b0764;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,0.9);
-      }
-      .ca-chat-onlight .ca-chat-bubble.bot strong { color:#6d28d9; }
-      .ca-chat-onlight .ca-chat-bubble.user {
-        background:linear-gradient(135deg,rgba(91,33,182,0.88),rgba(124,58,237,0.78));
-        border-color:rgba(255,255,255,0.35);
-      }
-      .ca-chat-onlight .ca-chat-quick,
-      .ca-chat-onlight .ca-chat-input-row,
-      .ca-chat-onlight .ca-chat-disclaimer,
-      .ca-chat-onlight .ca-chat-subbar {
-        background:rgba(255,255,255,0.58);border-top-color:rgba(109,40,217,0.16);
-      }
-      .ca-chat-onlight .ca-chat-quick-btn {
-        background:rgba(255,255,255,0.80);border-color:rgba(109,40,217,0.30);color:#5b21b6;
-      }
-      .ca-chat-onlight .ca-chat-quick-btn:hover {
-        background:rgba(139,92,246,0.30);color:#2e1065;border-color:rgba(109,40,217,0.5);
-      }
-      .ca-chat-onlight .ca-chat-input {
-        background:rgba(255,255,255,0.66);border-color:rgba(109,40,217,0.24);color:#2e1065;
-      }
-      .ca-chat-onlight .ca-chat-input::placeholder { color:rgba(91,33,182,0.45); }
-      .ca-chat-onlight .ca-chat-thumb { color:rgba(91,33,182,0.55);border-color:rgba(109,40,217,0.28); }
-      .ca-chat-onlight .ca-chat-thumb:hover,
-      .ca-chat-onlight .ca-chat-thumb.voted { color:#6d28d9;border-color:rgba(109,40,217,0.6); }
-      .ca-chat-onlight .ca-chat-disclaimer { color:rgba(59,7,100,0.62) !important; }
-      /* Inline-stilen på prenumerationsknappen är mörk — ljust läge behöver !important */
-      .ca-chat-onlight #ca-chat-subbtn {
-        background:rgba(255,255,255,0.80) !important;color:#5b21b6 !important;
-        border-color:rgba(109,40,217,0.30) !important;
-      }
-      .ca-chat-onlight .ca-chat-messages::-webkit-scrollbar-thumb { background:rgba(109,40,217,0.35); }
       @media(max-width:400px){
-        .ca-chat-panel{width:calc(100vw - 16px);right:8px;bottom:92px;}
         .ca-chat-fab-wrap{right:12px;bottom:12px;}
         /* Bredvid knappen finns ingen plats kvar på en telefon — bubblan får lägga sig
            ovanför i stället, med hela skärmbredden minus marginalerna. */
-        .ca-chat-hej{right:0;bottom:70px;max-width:calc(100vw - 36px);white-space:normal;
+        .ca-chat-hej{right:0;bottom:88px;max-width:calc(100vw - 36px);white-space:normal;
           border-radius:15px 15px 15px 4px;transform:translateY(10px) scale(.92);transform-origin:100% 0;}
       }
       /* ── Andra omgången: kvällsväg i rubriken, avatar vid svaren, trafikljus medan den tänker ── */
-      .ca-chat-panel{width:420px;height:660px;max-height:calc(100vh - 124px);border-radius:24px;transform-origin:100% 100%;animation:ca-chat-oppna .42s cubic-bezier(.22,1.2,.36,1);}
+      .ca-chat-panel{width:420px;height:660px;max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);border-radius:24px;transform-origin:100% 100%;animation:ca-chat-oppna .42s cubic-bezier(.22,1.2,.36,1);}
       @keyframes ca-chat-oppna{from{opacity:0;transform:translateY(26px) scale(.9);}}
       .ca-chat-header{
-        position:relative;min-height:92px;box-sizing:border-box;padding:12px 14px 22px;align-items:flex-start;overflow:hidden;border-bottom:0;
-        animation:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+        position:relative;min-height:92px;box-sizing:border-box;padding:12px 14px 22px;align-items:flex-start;overflow:hidden;
       }
       .ca-chat-panel .ca-chat-header{
         background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 92' preserveAspectRatio='none'%3E%3Cpath d='M0 64L60 48l48 12 62-26 70 28 54-16 58 16 68-20v60H0z' fill='%23542a78'/%3E%3Cpath d='M0 72c70-22 130-6 200-12s140-16 220 4v28H0z' fill='%23311a5e'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat,
@@ -771,8 +596,7 @@
       .ca-hdr-status i{width:9px;height:9px;}
       #ca-chat-img-wrap{align-self:flex-start;margin:4px 0 0!important;width:58px!important;height:42px!important;border-radius:9px!important;box-shadow:0 0 0 2px rgba(255,255,255,.75);}
       #ca-chat-car-img{object-fit:cover!important;}
-      .ca-chat-header-clear,.ca-chat-header-close{box-sizing:border-box;height:32px;border:0;border-radius:10px;background:rgba(28,12,58,.62);color:#fff;font-size:13px;padding:0 11px;}
-      .ca-chat-header-close{width:32px;padding:0;font-size:15px;}
+      .ca-chat-header-clear,.ca-chat-header-close{display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid rgba(255,255,255,.28);border-radius:11px;background:rgba(28,12,58,.66);color:#fff;line-height:0;cursor:pointer;transition:background .15s;}
       .ca-chat-header-clear:hover,.ca-chat-header-close:hover{background:rgba(28,12,58,.9);}
       .ca-chat-messages{padding:16px 14px;gap:14px;}
       .ca-chat-bubble{font-size:14.5px;line-height:1.55;padding:12px 15px;border-radius:18px;}
@@ -783,10 +607,10 @@
         content:"";position:absolute;left:0;top:2px;width:33px;height:33px;border-radius:11px;box-shadow:0 3px 10px rgba(20,6,50,.45);
         background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 33'%3E%3Cpath d='M9 16l2.6-6.4h9.8L24 16' fill='%233b1f78' stroke='%23fff' stroke-width='1.8'/%3E%3Crect x='6' y='15' width='21' height='9' rx='3' fill='%23fff'/%3E%3Ccircle cx='10' cy='19' r='1.9' fill='%23fbbf24'/%3E%3Ccircle cx='23' cy='19' r='1.9' fill='%23fbbf24'/%3E%3Cpath d='M13.5 20.5q3 2 6 0' stroke='%235b21b6' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M8 24v2.5M25 24v2.5' stroke='%2317102f' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/100% 100%,linear-gradient(160deg,#ff9f7a,#8f3a80 60%,#5b2bb8);
       }
-      .ca-chat-bubble.bot{max-width:100%;width:fit-content;box-sizing:border-box;border-radius:5px 18px 18px 18px;color:#f3edff;background:rgba(30,22,68,.82);}
+      .ca-chat-bubble.bot{max-width:100%;width:fit-content;box-sizing:border-box;border-radius:5px 18px 18px 18px;color:#f6f1ff;background:linear-gradient(160deg,#3b2875,#271a54);border:1px solid rgba(214,190,255,.32);box-shadow:0 6px 16px rgba(10,3,30,.4),inset 0 1px 0 rgba(255,255,255,.12);}
       .ca-chat-bubble.bot strong{color:#ffc9a8;}
-      .ca-chat-bubble.user{margin-left:auto;width:fit-content;max-width:82%;border-radius:18px 18px 5px 18px;border:0;background:linear-gradient(135deg,#7c3aed,#b83a78);box-shadow:0 6px 18px -8px rgba(190,60,130,.9);}
-      .ca-chat-table{font-size:13px;}.ca-chat-table th{font-size:12.5px;letter-spacing:0;text-transform:none;}
+      .ca-chat-bubble.user{margin-left:auto;width:fit-content;max-width:82%;border-radius:18px 18px 5px 18px;border:0;color:#fff;background:linear-gradient(135deg,#7c3aed,#b83a78);box-shadow:0 6px 18px -8px rgba(190,60,130,.9);}
+      .ca-chat-table{font-size:13px;}.ca-chat-table th:first-child,.ca-chat-table td:first-child{padding-left:0;}.ca-chat-table th:last-child,.ca-chat-table td:last-child{padding-right:0;}.ca-chat-table th{font-size:12.5px;letter-spacing:0;text-transform:none;}
       .ca-chat-typing{gap:7px;padding:5px 8px;margin:-2px -5px;border-radius:12px;background:#100a26;}
       .ca-chat-typing span{width:12px;height:12px;background:#ff5d5d;opacity:.2;animation:ca-chat-ljus 1.5s linear infinite;}
       .ca-chat-typing span:nth-child(2){background:#fbbf24;animation-delay:.5s;}
@@ -800,33 +624,38 @@
       .ca-chat-quick-ik svg{width:20px!important;height:20px!important;}
       .ca-chat-input-row{padding:10px 12px;border-top:0;}
       .ca-chat-quick[style*="none"]~.ca-chat-subbar{border-top:1px solid rgba(196,181,253,.16);}
-      .ca-chat-input{min-width:0;height:46px;box-sizing:border-box;border-radius:15px;font-size:16px;padding:0 15px;background:rgba(18,12,46,.72);}
-      .ca-chat-input::placeholder{color:rgba(221,210,255,.72);}
+      .ca-chat-input{min-width:0;height:46px;box-sizing:border-box;border-radius:15px;font-size:16px;padding:0 15px;background:#2a1c55;}
+      .ca-chat-input::placeholder{color:#c9b9ee;opacity:1;}
       .ca-chat-send{width:46px;height:46px;border-radius:15px;background:linear-gradient(160deg,#ff9f7a,#c2456b 55%,#8f2f8f);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 0 #5c1c50;}
       .ca-chat-send:hover{background:linear-gradient(160deg,#ffb08f,#d4527a 55%,#a03aa0);transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 5px 0 #5c1c50;}
       .ca-chat-send:active{transform:translateY(3px);box-shadow:0 1px 0 #5c1c50;}
       .ca-chat-send svg{width:22px;height:22px;transition:transform .2s;}.ca-chat-send:hover svg{transform:translateX(2px);}
       .ca-chat-fab:focus-visible,.ca-chat-send:focus-visible,.ca-chat-header-clear:focus-visible,.ca-chat-header-close:focus-visible,.ca-chat-folj:focus-visible,.ca-chat-thumb:focus-visible{outline:3px solid #ffd9b0;outline-offset:2px;}
       .ca-chat-foljrad{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;}
-      .ca-chat-folj{padding:8px 13px;border-radius:12px;border:1px solid rgba(255,180,150,.5);background:rgba(60,28,84,.78);color:#ffe3d3;font:600 13px/1.25 inherit;font-family:inherit;cursor:pointer;transition:background .15s,transform .15s;}
+      .ca-chat-folj{padding:8px 13px;border-radius:12px;border:1px solid rgba(255,180,150,.5);background:#51265f;color:#ffe9dc;font:600 13px/1.25 inherit;font-family:inherit;cursor:pointer;transition:background .15s,transform .15s;}
       .ca-chat-folj:hover{background:#8f3a80;color:#fff;transform:translateY(-1px);}
-      .ca-chat-thumb{display:inline-flex;align-items:center;justify-content:center;width:34px;height:28px;padding:0;color:#cdbffb;background:rgba(30,22,68,.6);border-color:rgba(196,181,253,.3);}
+      .ca-chat-thumb{display:inline-flex;align-items:center;justify-content:center;width:42px;height:34px;padding:0;color:#e6dcff;background:#2f2060;border-color:rgba(214,190,255,.4);}
       .ca-chat-thumb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;}
       .ca-chat-thumb:last-child svg{transform:rotate(180deg);}
-      .ca-chat-onlight .ca-chat-thumb{background:rgba(255,255,255,.8);color:#5b21b6;}
-      .ca-chat-onlight .ca-chat-folj{background:rgba(255,255,255,.88);color:#7a2a5e;border-color:rgba(194,69,107,.5);}
-      .ca-chat-onlight .ca-chat-bubble.bot strong{color:#8f2f6f;}
-      .ca-chat-onlight .ca-chat-input{background:rgba(255,255,255,.86);}
-      .ca-chat-onlight .ca-chat-input::placeholder{color:rgba(76,29,149,.72);}
       .ca-chat-bubble ul br{display:none;}
-      .ca-chat-onlight .ca-chat-table th{color:#6b21a8;border-bottom-color:rgba(109,40,217,.35);}
-      .ca-chat-onlight .ca-chat-table td,.ca-chat-onlight .ca-chat-table tbody tr:first-child td{color:#3b0764;border-bottom-color:rgba(109,40,217,.15);}
       body:has(.ca-chat-panel:not([style*="none"])) .ca-chat-fab-label{display:none;}
       @media(max-width:640px){.ca-chat-fab-label{display:none;}}
       @media(max-width:520px){
         .ca-chat-panel{left:8px;right:8px;top:max(8px,env(safe-area-inset-top));bottom:8px;width:auto;height:auto;max-height:none;border-radius:20px;}
         body:has(.ca-chat-panel:not([style*="none"])) .ca-chat-fab-wrap{display:none;}
         .ca-chat-quick-btn{font-size:13px;}
+      }
+      @media(max-width:640px){.ca-chat-fab{width:64px;height:64px;}.ca-chat-fab svg{width:57px;height:41px;margin-top:11px;}}
+      /* Liggande telefon: panelen bredvid knappen i full höjd och en låg rubrik. Snabbvalen får vika
+         för samtalet, men brasklappen om fel i svaren står alltid kvar. */
+      @media(max-height:480px){
+        .ca-chat-fab-wrap{right:14px;bottom:12px;}.ca-chat-fab{width:56px;height:56px;}.ca-chat-fab svg{width:50px;height:36px;margin-top:10px;}
+        .ca-chat-panel{top:8px;bottom:8px;left:auto;right:88px;width:min(540px,calc(100vw - 100px));height:auto;max-height:none;border-radius:18px;}
+        .ca-chat-header{min-height:54px;padding:8px 10px;}.ca-chat-header::before{height:10px;}.ca-chat-header::after{bottom:4px;height:2px;}
+        .ca-chat-header-title{height:44px;margin-bottom:-6px;}.ca-hdr-bil,.ca-hdr-bil:hover,.ca-hdr-bil svg{width:56px;height:40px;}
+        .ca-hdr-text{padding-top:0;font-size:15px;}.ca-hdr-status{margin-top:1px;font-size:12px;}
+        .ca-chat-messages{padding:10px 12px;}.ca-chat-quick,.ca-chat-hej{display:none!important;}
+        .ca-chat-subbar{padding-top:5px!important;}.ca-chat-input-row{padding:6px 12px;}.ca-chat-input,.ca-chat-send{height:40px;}.ca-chat-disclaimer{padding-bottom:5px!important;}
       }
       @media(prefers-reduced-motion:reduce){.ca-chat-panel,.ca-chat-header::after,.ca-chat-messages>div,.ca-chat-typing span{animation:none!important;}.ca-chat-typing span{opacity:1;}}
     `;
@@ -837,16 +666,12 @@
       <div class="ca-chat-fab-wrap">
         <span class="ca-chat-fab-label">Fråga AI</span>
         <div class="ca-chat-fab-ring">
-          <!-- Gnistorna är SVG, inte emoji (⚡⛽): WP gör emoji till <img> med olika utseende
-               i varje webbläsare. Blixt = el, droppe = bensin — rådgivaren kan båda. -->
-          <span class="ca-chat-spark"><svg viewBox="0 0 12 16" width="12" height="16"><defs><linearGradient id="caGnistaBlixt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef9c3"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><path d="M7.4 0 L1 9 L5.4 9 L4 16 L11 6.4 L6.6 6.4 Z" fill="url(#caGnistaBlixt)" stroke="#b45309" stroke-width=".6" stroke-linejoin="round"/></svg></span>
-          <span class="ca-chat-spark"><svg viewBox="0 0 12 16" width="11" height="15"><defs><radialGradient id="caGnistaDroppe" cx="35%" cy="55%" r="70%"><stop offset="0" stop-color="#fff7ed"/><stop offset=".45" stop-color="#fbbf24"/><stop offset="1" stop-color="#c2410c"/></radialGradient></defs><path d="M6 .5 C6 .5 11 7 11 10.4 A5 5 0 0 1 1 10.4 C1 7 6 .5 6 .5 Z" fill="url(#caGnistaDroppe)" stroke="#9a3412" stroke-width=".6"/><ellipse cx="4.2" cy="10" rx="1.1" ry="1.8" fill="#fff" opacity=".6"/></svg></span>
-          <span class="ca-chat-spark"><svg viewBox="0 0 12 16" width="12" height="16"><path d="M7.4 0 L1 9 L5.4 9 L4 16 L11 6.4 L6.6 6.4 Z" fill="url(#caGnistaBlixt)" stroke="#b45309" stroke-width=".6" stroke-linejoin="round"/></svg></span>
-          <button class="ca-chat-fab" id="ca-chat-fab" title="Fråga bilrådgivaren">
+          <button class="ca-chat-fab" id="ca-chat-fab" title="Fråga bilrådgivaren" aria-label="Fråga bilrådgivaren">
+            <span class="ca-fab-scen"></span>
             <svg viewBox="0 0 56 40" width="49" height="35" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <!-- 3D-BILEN (2026-09-29): samma recept som el-gubben i Elbilsladdning — pärlvit
-                   lack med glans och skuggning i gradienterna, golvskugga under, och vridningen
-                   i perspektiv sköts av CSS:en (.ca-chat-fab svg). -->
+                   lack med glans och skuggning i gradienterna och golvskugga under. Vägen den kör på
+                   ritas av .ca-fab-scen. -->
               <defs>
                 <linearGradient id="caBilLack" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="42%" stop-color="#ece6ff"/><stop offset="100%" stop-color="#9f8fe0"/></linearGradient>
                 <linearGradient id="caBilSkugga" x1="0" y1="0" x2="0" y2="1"><stop offset="55%" stop-color="#2e1065" stop-opacity="0"/><stop offset="100%" stop-color="#2e1065" stop-opacity=".38"/></linearGradient>
@@ -893,8 +718,8 @@
           </button>
           <span class="ca-chat-halo"></span>
           <span class="ca-chat-wave"></span>
-          <span class="ca-chat-wave"></span>
-          <span class="ca-chat-wave"></span>
+          <span class="ca-chat-wave tva"></span>
+          <span class="ca-chat-wave tre"></span>
         </div>
         <div class="ca-chat-hej">👋 Hej! Berätta vad du söker — jag hittar rätt bil åt dig.</div>
       </div>
@@ -947,8 +772,8 @@
             </div>
           </div>
           <div class="ca-chat-header-actions">
-            <button class="ca-chat-header-clear" id="ca-chat-clear">Rensa</button>
-            <button class="ca-chat-header-close" id="ca-chat-close" aria-label="Stäng chatten">✕</button>
+            <button class="ca-chat-header-clear" id="ca-chat-clear" title="Rensa chatten" aria-label="Rensa chatten"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+            <button class="ca-chat-header-close" id="ca-chat-close" title="Stäng chatten" aria-label="Stäng chatten"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           </div>
         </div>
         <div class="ca-chat-messages" id="ca-chat-messages"></div>
@@ -958,8 +783,8 @@
           <button class="ca-chat-quick-btn" data-q="Vilken begagnad bil är mest pålitlig?">🔧 Pålitlighet</button>
           <button class="ca-chat-quick-btn" data-q="Vad ska jag tänka på när jag köper begagnad bil?">📋 Köpguide</button>
         </div>
-        <div class="ca-chat-subbar" id="ca-chat-subbar" style="display:flex;justify-content:flex-end;padding:6px 12px 0;">
-          <button id="ca-chat-subbtn" type="button" style="background:rgba(46,32,92,0.66);border:1px solid rgba(167,139,250,0.5);color:#ddd0ff;border-radius:8px;padding:5px 11px;font-size:.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">Info och prenumeration</button>
+        <div class="ca-chat-subbar" id="ca-chat-subbar" style="display:flex;justify-content:flex-end;padding:9px 12px 0;">
+          <button id="ca-chat-subbtn" type="button" style="background:#35246b;border:1px solid rgba(214,190,255,.5);color:#efe6ff;border-radius:99px;min-height:32px;padding:4px 13px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;">Info och prenumeration</button>
         </div>
         <div class="ca-chat-input-row">
           <input class="ca-chat-input" id="ca-chat-input" type="text" placeholder="Ställ en fråga om bilar…" autocomplete="off"/>
@@ -1051,7 +876,6 @@
       // pulsa bakom en öppen panel är bara brus.
       caChatVackt = true;
       caLugnaRadgivaren();
-      caChatSyncGlass();
       // Startknapparna byggs HÄR och inte bara vid sidladdning: formuläret kan ha ändrats
       // sedan sidan öppnades, och det är formulärets nuvarande läge frågorna ska handla om.
       // Har man sökt avstår funktionen själv — då bär knapparna bilarna man fick.
@@ -1134,54 +958,6 @@
     setTimeout(function () { clearInterval(t); }, 60000);
   }
 
-  /* ── Adaptivt glas ──────────────────────────────────────────────────────────
-     Panelen är genomskinlig, så texten måste följa det som råkar ligga bakom:
-     mörk widget → ljus text på mörkt glas, ljus WP-sida → mörk text på ljust glas.
-     Bakgrunden mäts genom att plocka elementen under tre punkter av panelen
-     (pointer-events stängs av så elementFromPoint ser förbi panelen) och ta
-     relativ luminans på första förfadern med en icke-transparent bakgrund. */
-  function caChatBackdropLuminance(panel) {
-    var r = panel.getBoundingClientRect();
-    var pts = [[r.left + 14, r.top + 14], [r.left + r.width / 2, r.top + r.height / 2],
-               [r.right - 14, r.bottom - 14]];
-    var prev = panel.style.pointerEvents;
-    panel.style.pointerEvents = "none";
-    var sum = 0, n = 0;
-    for (var i = 0; i < pts.length; i++) {
-      var x = Math.max(1, Math.min(window.innerWidth - 2, pts[i][0]));
-      var y = Math.max(1, Math.min(window.innerHeight - 2, pts[i][1]));
-      var el = document.elementFromPoint(x, y);
-      while (el) {
-        var m = String(window.getComputedStyle(el).backgroundColor)
-                  .match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/);
-        if (m && (m[4] === undefined || parseFloat(m[4]) > 0.5)) {
-          sum += (0.2126 * +m[1] + 0.7152 * +m[2] + 0.0722 * +m[3]) / 255;
-          n++;
-          break;
-        }
-        el = el.parentElement;
-      }
-    }
-    panel.style.pointerEvents = prev;
-    return n ? sum / n : 0;
-  }
-
-  var caGlassPending = false;
-  function caChatSyncGlass() {
-    var panel = document.getElementById("ca-chat-panel");
-    if (!panel || panel.style.display === "none") return;
-    try {
-      panel.classList.toggle("ca-chat-onlight", caChatBackdropLuminance(panel) > 0.55);
-    } catch (e) { /* mätningen får aldrig ta ner chatten */ }
-  }
-  function caChatSyncGlassSoon() {
-    if (caGlassPending) return;
-    caGlassPending = true;
-    requestAnimationFrame(function () { caGlassPending = false; caChatSyncGlass(); });
-  }
-  window.addEventListener("scroll", caChatSyncGlassSoon, { passive: true });
-  window.addEventListener("resize", caChatSyncGlassSoon);
-
   /*
    * Pipe-tabeller → riktig <table>.
    *
@@ -1236,7 +1012,9 @@
       .replace(/(<li>[\s\S]*<\/li>)/, "<ul>$1</ul>")
       // Radbrytningar sist, och inte inne i en tabell — <br> mellan <tr> ger tomrum i tabellen
       .replace(/\n(?![^<]*<\/t[dhr]>)/g, "<br>")
-      .replace(/(<\/div>)<br>/g, "$1");
+      // Listan och tabellen har egna marginaler. Tomraderna runt dem i svaret gav stora hål i bubblan.
+      .replace(/(?:<br>\s*)+(?=<ul>|<div)/g, "")
+      .replace(/(<\/ul>|<\/div>)(?:\s*<br>)+/g, "$1");
   }
 
   function caChatAppendBot(text, animate) {

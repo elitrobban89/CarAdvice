@@ -313,7 +313,7 @@ var CA_API_BASE = window.CA_API_URL || 'https://caradvice.onrender.com';
       'html.ca-scrollar #ca-hero *::before,html.ca-scrollar #ca-hero *::after,' +
       'html.ca-scrollar .ca-chip,html.ca-scrollar .ca-chip *,html.ca-scrollar .ca-chip::after,' +
       'html.ca-scrollar #ca-btn,html.ca-scrollar #ca-btn::after,html.ca-scrollar .ca-groq-badge,' +
-      'html.ca-scrollar .ca-chat-spark,html.ca-scrollar .ca-cmp,html.ca-scrollar .ca-cmp::before,' +
+      'html.ca-scrollar .ca-fab-scen::after,html.ca-scrollar .ca-chat-fab svg,html.ca-scrollar .ca-cmp,html.ca-scrollar .ca-cmp::before,' +
       'html.ca-scrollar .ca-cmp::after,html.ca-scrollar .ca-cmp-titel{animation-play-state:paused!important;}',
     '@property --ca-rim-ang{syntax:"<angle>";initial-value:0deg;inherits:false;}',
     '@keyframes ca-rim{to{--ca-rim-ang:360deg;}}',
