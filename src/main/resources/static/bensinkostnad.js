@@ -4442,15 +4442,18 @@ function bcInjectTvaStyles() {
     '.bc-glod{position:absolute;inset:-2px;border-radius:inherit;overflow:hidden;z-index:-2;pointer-events:none}' +
     '.bc-glod::before{content:"";position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;max-width:1100px;max-height:1100px;margin:-550px 0 0 -550px;background:conic-gradient(#7c4a03 0 12%,#facc15 22%,#fffbeb 25%,#facc15 28%,#7c4a03 38% 62%,#f59e0b 72%,#fef3c7 75%,#f59e0b 78%,#7c4a03 88%);animation:bcSnurr 5s linear infinite}' +
     '.bc-sken{position:absolute;inset:-22px -18px;border-radius:60px;z-index:-3;pointer-events:none;background:radial-gradient(closest-side,rgba(250,204,21,.75),rgba(245,158,11,.35) 55%,transparent);filter:blur(10px);opacity:.55;animation:bcAndas 2.8s ease-in-out infinite}' +
-    '.bc-chatt-knapp{position:fixed;right:18px;bottom:18px;z-index:99990;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-width:58px;height:58px;box-sizing:border-box;padding:0 16px;border:0;border-radius:999px;background:none;color:#fef9c3;font-size:15px;font-weight:700;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
-    '.bc-chatt-knapp::before{content:"";position:absolute;inset:1px;border-radius:inherit;z-index:-1;background:radial-gradient(120% 140% at 30% 0%,#3b2f7a,#171233 70%)}' +
-    '.bc-chatt-knapp:hover::before{background:radial-gradient(120% 140% at 30% 0%,#5243a8,#211a4a 70%)}' +
+    '.bc-chatt-knapp{position:fixed;right:18px;bottom:18px;z-index:99990;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-width:70px;height:70px;box-sizing:border-box;padding:0 9px;border:0;border-radius:999px;background:none;color:#fff;font-size:16px;font-weight:700;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+    '.bc-chatt-knapp::before{content:"";position:absolute;inset:2px;border-radius:inherit;z-index:-1;background:radial-gradient(circle at 34px 22px,#7a63e0,#3d2c96 38px,#1a1244 90px);box-shadow:inset 0 -7px 12px rgba(6,3,26,.6),inset 0 3px 5px rgba(255,255,255,.35)}' +
+    '.bc-chatt-knapp:hover::before{filter:brightness(1.18)}.bc-chatt-knapp:active{transform:scale(.96)}' +
     '.bc-chatt-knapp:focus-visible{outline:3px solid #fde047;outline-offset:4px}' +
-    '.bc-chatt-knapp svg{width:26px;height:26px;flex:none;fill:#fde047;filter:drop-shadow(0 0 6px rgba(253,224,71,.95));animation:bcFladder 4.5s linear infinite}' +
+    '.bc-chatt-knapp svg{width:52px;height:58px;margin-top:-6px;flex:none;filter:drop-shadow(0 3px 3px rgba(6,3,26,.55));animation:bcGunga 3.2s ease-in-out infinite}' +
+    // Pumpen vinkar med laddkontakten en stund, vilar och blinkar
+    '.bc-pump-arm{transform-box:view-box;transform-origin:44px 40px;animation:bcVinka 5s ease-in-out infinite}.bc-pump-oga{transform-box:fill-box;transform-origin:center;animation:bcBlinka 4.4s linear infinite}' +
+    '@keyframes bcGunga{0%,100%{transform:rotate(-3deg)}50%{transform:translateY(-3px) rotate(3deg)}}@keyframes bcVinka{0%,45%,100%{transform:none}8%,24%,38%{transform:rotate(12deg)}16%,31%{transform:rotate(-10deg)}}@keyframes bcBlinka{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}' +
     '.bc-chatt-knapp span{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .5s cubic-bezier(.22,1,.36,1) .9s,opacity .35s 1.1s,margin .5s .9s}' +
-    '.bc-chatt-knapp.framme span{max-width:220px;opacity:1;margin-left:9px}' +
+    '.bc-chatt-knapp.framme span{max-width:220px;opacity:1;margin:0 13px 0 7px}' +
     '.bc-chatt-knapp.framme{animation:bcSmyg 1.5s cubic-bezier(.3,1.2,.4,1) both}' +
-    '.bc-smyg{position:fixed;right:18px;bottom:90px;z-index:99990;isolation:isolate;display:flex;align-items:flex-start;max-width:min(310px,calc(100vw - 36px));border-radius:18px 18px 4px 18px;transform-origin:100% 100%;animation:bcPoppa .55s cubic-bezier(.3,1.5,.5,1) both}' +
+    '.bc-smyg{position:fixed;right:18px;bottom:104px;z-index:99990;isolation:isolate;display:flex;align-items:flex-start;max-width:min(310px,calc(100vw - 36px));border-radius:18px 18px 4px 18px;transform-origin:100% 100%;animation:bcPoppa .55s cubic-bezier(.3,1.5,.5,1) both}' +
     '.bc-smyg::before{content:"";position:absolute;inset:1px;border-radius:inherit;z-index:-1;background:linear-gradient(160deg,#2f2666,#171233)}' +
     '.bc-smyg button{border:0;background:none;color:#f5f3ff;font:inherit;cursor:pointer}' +
     '.bc-smyg-text{flex:1;padding:14px 2px 14px 16px;font-size:15px!important;line-height:1.45!important;text-align:left}' +
@@ -4496,7 +4499,6 @@ function bcInjectTvaStyles() {
     '.bc-stapel.el i{background:linear-gradient(90deg,#f59e0b,#fde047)}' +
     '@keyframes bcSnurr{to{transform:rotate(1turn)}}' +
     '@keyframes bcAndas{0%,100%{opacity:.35;transform:scale(.94)}50%{opacity:.8;transform:scale(1.05)}}' +
-    '@keyframes bcFladder{0%,86%,90%,94%,100%{opacity:1}88%,92%{opacity:.35}}' +
     '@keyframes bcSmyg{0%{transform:translateX(150%)}35%,55%{transform:translateX(62%) rotate(-8deg)}100%{transform:none}}' +
     '@keyframes bcPoppa{from{opacity:0;transform:scale(.5) translateY(20px)}}' +
     '@keyframes bcOppna{from{opacity:0;transform:scale(.6) translateY(30px)}}' +
@@ -4504,7 +4506,7 @@ function bcInjectTvaStyles() {
     '@keyframes bcTanke{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-6px);opacity:1}}' +
     '@keyframes bcGnista{to{transform:translate(var(--x),var(--y)) scale(.1);opacity:0}}' +
     '@keyframes bcVax{from{transform:scaleX(0)}}' +
-    '@media(max-width:480px){.bc-chatt,.bc-chatt-knapp{right:12px;bottom:12px}.bc-smyg{right:12px;bottom:82px}}' +
+    '@media(max-width:480px){.bc-chatt,.bc-chatt-knapp{right:12px;bottom:12px}.bc-smyg{right:12px;bottom:98px}}' +
     // ── Formuläret, siffrorna och kartan i samma mörka stil som jämförelserna.
     // .bc-wrap.bc-scen före varje regel: den ska vinna över både WP-blocket och bcScen.
     '.bc-wrap.bc-scen :is(.bc-card,.bc-formula,.bc-map-card,.bc-res-item:not(.bc-big)){border:1.5px solid rgba(250,204,21,.42);background:radial-gradient(90% 70% at 100% 0,#43309a,transparent),linear-gradient(160deg,#241b5c,#130e30);color:#fff;box-shadow:0 0 26px rgba(250,204,21,.13)}' +
@@ -4540,21 +4542,30 @@ function bcInjectTvaStyles() {
     '.bc-wrap.bc-scen .bc-sparad{border:1px solid rgba(250,204,21,.45);background:rgba(255,255,255,.08);color:#fff}.bc-wrap.bc-scen .bc-sparad button{border-color:rgba(253,224,71,.5);background:rgba(255,255,255,.08);color:#fef9c3}' +
     // ── Chatten i samma stil som korten, och uträkningarna som egna kort
     '.bc-chatt{width:430px;height:700px}.bc-chatt-inre{background:radial-gradient(90% 45% at 100% 0,#43309a,transparent),linear-gradient(160deg,#241b5c,#110c2b)}' +
-    '.bc-chatt-topp{padding:12px 10px 12px 16px;font-size:1.08rem}.bc-chatt-topp i{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#fde047,#f59e0b);box-shadow:0 0 18px rgba(250,204,21,.65)}.bc-chatt-topp i svg{width:21px;height:21px;fill:#231500;filter:none}' +
-    '.bc-chatt-rad{border-color:rgba(196,181,253,.28);background:rgba(255,255,255,.08)}.bc-chatt-rad small{font-size:13px;color:#cdc6ee}.bc-chatt-rad.tips{background:linear-gradient(120deg,rgba(250,204,21,.2),rgba(250,204,21,.05))}' +
-    '.bc-chatt-rad.kort{width:auto;max-width:none;padding:0;border:0;border-radius:0;background:none}' +
-    '.bc-kort-rubrik{width:fit-content;margin:0 0 10px;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font-size:14px;font-weight:600}' +
-    '.bc-kort-spar{margin:0 0 10px;padding:14px 16px;border:1px solid #fde047;border-radius:16px;background:linear-gradient(110deg,rgba(250,204,21,.26),rgba(250,204,21,.07));box-shadow:0 0 26px rgba(250,204,21,.28);color:#fff}.bc-kort-spar span{display:block;font-weight:600}.bc-kort-spar span+b{font-size:30px;line-height:1.25;font-weight:800;white-space:nowrap}.bc-kort-spar.nej{border-color:rgba(253,164,175,.6);background:rgba(244,63,94,.13);box-shadow:none}.bc-kort-spar.nej b{color:#fecdd3}' +
+    '.bc-chatt-topp{padding:10px 10px 10px 14px;font-size:1.08rem;line-height:1.25;background:linear-gradient(110deg,#3a2a94,#5a3a9e 55%,#a4601c)}.bc-chatt-topp i{flex:none;width:46px;height:46px;border-radius:50%;background:' + BC_PUMPBILD + ' 60% 45%/37px 41px no-repeat,radial-gradient(circle at 35% 25%,#8b74ee,#2a1d66);box-shadow:0 0 0 2px #fde047,0 0 16px rgba(250,204,21,.55)}.bc-chatt-topp small{display:block;font-size:13px;font-weight:500;color:#f1ecff}.bc-chatt-topp button{display:grid;place-items:center;padding:0}.bc-chatt-topp button svg,.bc-chatt form button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:none}' +
+    // Samtalet: natt, stjärnor och en mack som har öppet. Ligger still medan svaren rullar.
+    '.bc-chatt-logg{background:' + BC_MACK + ' 50% 100%/420px 130px repeat-x,radial-gradient(1.4px 1.4px at 34px 28px,#fff,transparent) 0 0/190px 150px,radial-gradient(1px 1px at 120px 84px,#fde68a,transparent) 0 0/190px 150px,radial-gradient(1.2px 1.2px at 70px 120px,#d8ccff,transparent) 0 0/190px 150px,linear-gradient(#1a1246,#2d1e6b 60%,#5b3a72)}' +
+    '.bc-chatt-rad:not(.jag){border-color:rgba(214,200,255,.34);background:linear-gradient(160deg,#41318f,#2a1f66);color:#f7f4ff;box-shadow:0 6px 16px rgba(6,3,26,.35)}.bc-chatt-rad:not(.jag,.kort){position:relative;margin-left:42px;max-width:calc(100% - 42px);border-radius:5px 17px 17px 17px}.bc-chatt-rad:not(.jag,.kort)::before{content:"";position:absolute;left:-43px;top:-1px;width:34px;height:34px;border-radius:50%;background:' + BC_PUMPBILD + ' 60% 45%/27px 30px no-repeat,radial-gradient(circle at 35% 25%,#8b74ee,#2a1d66);box-shadow:0 0 0 1.5px #fde047}.bc-chatt-rad small{font-size:13px;color:#cdc6ee}.bc-chatt-rad.tips:not(.jag){border-color:rgba(250,204,21,.6);background:linear-gradient(120deg,#5d431f,#33256f)}' +
+    '.bc-chatt-rad.kort:not(.jag){width:auto;max-width:none;padding:0;border:0;border-radius:0;background:none;box-shadow:none}' +
+    '.bc-kort-rubrik{width:fit-content;margin:0 0 10px;padding:4px 12px;border-radius:99px;background:#4a3a9c;color:#fff;font-size:14px;font-weight:600}' +
+    '.bc-kort-spar{margin:0 0 10px;padding:14px 16px;border:1px solid #fde047;border-radius:16px;background:linear-gradient(110deg,#6b4d1b,#35276e);box-shadow:0 0 22px rgba(250,204,21,.28);color:#fff}.bc-kort-spar span{display:block;font-weight:600}.bc-kort-spar span+b{font-size:30px;line-height:1.25;font-weight:800;white-space:nowrap}.bc-kort-spar.nej{border-color:rgba(253,164,175,.6);background:#4b2050;box-shadow:none}.bc-kort-spar.nej b{color:#fecdd3}' +
     '.bc-chatt .bc-kort-spar small{margin-top:4px;color:#ece7ff}' +
-    '.bc-kort-bil{margin:0 0 10px;padding:12px 14px;border:1px solid rgba(196,181,253,.24);border-radius:16px;background:rgba(255,255,255,.06)}.bc-kort-namn{display:flex;align-items:center;gap:10px;font-size:15.5px}.bc-kort-namn svg{flex:none;width:19px;height:19px;fill:#ddd6fe}.bc-kort-bil.el .bc-kort-namn svg{fill:#fde047;filter:drop-shadow(0 0 6px rgba(250,204,21,.9))}' +
+    '.bc-kort-bil{margin:0 0 10px;padding:12px 14px;border:1px solid rgba(214,200,255,.3);border-radius:16px;background:linear-gradient(160deg,#3b2c86,#271c60)}.bc-kort-namn{display:flex;align-items:center;gap:10px;font-size:15.5px}.bc-kort-namn svg{flex:none;width:19px;height:19px;fill:#ddd6fe}.bc-kort-bil.el .bc-kort-namn svg{fill:#fde047;filter:drop-shadow(0 0 6px rgba(250,204,21,.9))}' +
     '.bc-kort-rad{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;margin-top:10px}.bc-kort-rad small{margin-top:0!important}.bc-kort-rad b{font-size:18px;color:#fff;white-space:nowrap}' +
     '.bc-kort-rad .bc-stapel{grid-column:1/-1;background:rgba(255,255,255,.12)}.bc-kort-rad .bc-stapel i{background:linear-gradient(90deg,#7c6bd6,#a99cf0)}.bc-kort-bil.el .bc-stapel i{background:linear-gradient(90deg,#f59e0b,#fde047)}.bc-kort-bil.din .bc-stapel i{background:#cbd5e1}' +
     '.bc-kort-not{margin:0 0 4px;padding:0 2px;font-size:14px;color:#ddd6fe}' +
-    '.bc-chatt-logg .bc-forslag{display:flex;flex-wrap:wrap;gap:8px}.bc-chatt-logg .bc-forslag button{background:rgba(255,255,255,.08);transition:box-shadow .2s,background .2s}.bc-chatt-logg .bc-forslag button:hover{background:rgba(250,204,21,.18)}' +
+    '.bc-chatt-logg .bc-forslag{display:flex;flex-wrap:wrap;gap:8px}.bc-chatt-logg .bc-forslag button{background:#35286f;transition:box-shadow .2s,background .2s}.bc-chatt-logg .bc-forslag button:hover{background:#54407a}' +
     '.bc-chatt-logg .bc-forslag:not(.bc-prisknappar) button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;margin:0;border-radius:13px;font-size:14px}.bc-chatt-logg .bc-forslag:not(.bc-prisknappar) button small{flex:none;font-size:13px}' +
     '.bc-snabb.liten{min-height:44px;padding:6px 14px}.bc-snabb.liten strong{display:none}.bc-snabb.liten small{font-size:14px;font-weight:600;color:#fef9c3}' +
     '.bc-chatt form input{border-color:rgba(253,224,71,.45);background:rgba(10,7,28,.62);caret-color:#fde047}.bc-chatt form input::placeholder{color:#aaa2d3}' +
+    '.bc-startval{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 12px 10px;border-top:1px solid rgba(250,204,21,.28);background:#170f3a}.bc-startval[hidden]{display:none}' +
+    '.bc-startval button{display:flex;align-items:center;gap:9px;min-height:48px;padding:6px 10px 6px 7px;border:1px solid rgba(var(--ton),.55);border-radius:14px;background:linear-gradient(145deg,rgba(var(--ton),.3),rgba(var(--ton),.1));color:#fff;font:inherit;font-size:14px;font-weight:700;line-height:1.2;text-align:left;cursor:pointer;box-shadow:0 3px 0 rgba(4,2,18,.6);transition:transform .15s,border-color .15s}' +
+    '.bc-startval button:hover{border-color:rgb(var(--ton));transform:translateY(-1px)}.bc-startval button:focus-visible{outline:2px solid #fff;outline-offset:2px}.bc-startval button svg{flex:none;box-sizing:border-box;width:33px;height:33px;padding:7px;border-radius:10px;background:rgba(var(--ton),.28);fill:none;stroke:rgb(var(--ton));stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}' +
+    '.bc-chatt .bc-snabb{margin:0;padding:10px 14px;border-width:1px 0 0;border-radius:0;box-shadow:none;background:linear-gradient(120deg,#4d3a24,#241957)}.bc-startval:not([hidden])+.bc-snabb{border-top-color:rgba(250,204,21,.28)}.bc-chatt .bc-snabb:hover{background:linear-gradient(120deg,#6b4f24,#33246f)}' +
+    '.bc-chatt form{background:#120b30}.bc-chatt form button{display:grid;place-items:center;flex:none;width:48px;padding:0;border-radius:50%}' +
     '@media(max-width:560px){.bc-chatt{left:8px;right:8px;bottom:8px;width:auto;max-width:none;height:min(720px,calc(100dvh - 60px))}}' +
+    // Liggande telefon: full höjd, och snabbvalen viker för samtalet
+    '@media(max-height:480px){.bc-chatt{bottom:8px;width:min(560px,calc(100vw - 24px));max-width:none;height:calc(100dvh - 16px);max-height:none}.bc-chatt-topp{padding:5px 8px 5px 12px}.bc-chatt-topp i{width:36px;height:36px;background-size:29px 32px,auto}.bc-startval,.bc-chatt .bc-snabb{display:none}.bc-chatt form{padding:7px 12px}.bc-chatt form input,.bc-chatt form button{min-height:44px}.bc-chatt form button{width:44px}}' +
     // ── Kartan: samma OpenStreetMap-bilder, inverterade och färgade åt lila
     '.bc-scen #bc-map{background:#17123a}.bc-scen #bc-map .leaflet-tile-pane{filter:invert(1) hue-rotate(215deg) saturate(.75) brightness(1.05) contrast(.92)}' +
     '.bc-wrap.bc-scen .bc-map-title{padding:12px 16px;font-size:1rem;letter-spacing:0;text-transform:none}.bc-rutt-namn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bc-hela-rutten{flex:none;min-height:36px}' +
@@ -4623,7 +4634,7 @@ function bcInjectTvaStyles() {
     '@keyframes bcPuls{50%{box-shadow:0 0 28px 5px rgba(250,204,21,.75)}}' +
     '@media(prefers-reduced-motion:reduce){.bc-driv .bc-ar-svar strong{animation:none}}' +
     '@media(prefers-reduced-motion:reduce){.bc-flode li,.bc-flode li+li::after,.bc-driv .bc-cmp-row,.bc-driv .bc-stapel i::after{animation:none!important}.bc-flode li+li::after,.bc-driv .bc-stapel i::after{display:none}.bc-driv .bc-cmp-row:hover{transform:none}}' +
-    '@media(prefers-reduced-motion:reduce){.bc-glod::before,.bc-sken,.bc-chatt-knapp,.bc-chatt-knapp svg,.bc-chatt-knapp.framme,.bc-smyg,.bc-chatt,.bc-chatt-rad,.bc-tankar i,.bc-forslag button,.bc-stapel i{animation:none!important}.bc-chatt-knapp span{transition:none}}';
+    '@media(prefers-reduced-motion:reduce){.bc-glod::before,.bc-sken,.bc-chatt-knapp,.bc-chatt-knapp svg,.bc-pump-arm,.bc-pump-oga,.bc-chatt-knapp.framme,.bc-smyg,.bc-chatt,.bc-chatt-rad,.bc-tankar i,.bc-forslag button,.bc-stapel i{animation:none!important}.bc-chatt-knapp span{transition:none}}';
   document.head.appendChild(s);
 }
 
@@ -5313,6 +5324,26 @@ function bcChattSvar(text) {
 // Före beräkningen är chatten en rund blixt i hörnet. När resultatet syns glider den fram, tänds
 // och berättar vad resan hade kostat med en annan bil. Stängs bubblan kommer den inte igen.
 var BC_BLIXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5 4 13.6h6.2L8.9 22.5 20 9.6h-7z"/></svg>';
+// Pumpen (2026-12-26): egen figur, halvt bensinpump och halvt laddstolpe. Skärmen är ansiktet, och i
+// stället för munstycke vinkar den med en laddkontakt. Står i knappen, i rubriken och vid svaren.
+var BC_PUMPIS = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 66" aria-hidden="true"><defs>' +
+  '<linearGradient id="bcPuKropp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".4" stop-color="#fcd116"/><stop offset="1" stop-color="#e07f06"/></linearGradient>' +
+  '<linearGradient id="bcPuFot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b5bd0"/><stop offset="1" stop-color="#2a1d66"/></linearGradient>' +
+  '<linearGradient id="bcPuSkarm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2169"/><stop offset="1" stop-color="#0d0827"/></linearGradient></defs>' +
+  '<g class="bc-pump-arm"><path d="M41 44c9 2 12-4 9.5-11" fill="none" stroke="#1a1244" stroke-width="4.5" stroke-linecap="round"/><path d="M41 44c9 2 12-4 9.5-11" fill="none" stroke="#8f7ff0" stroke-width="2.5" stroke-linecap="round"/>' +
+  '<g transform="rotate(-14 50 27)"><path d="M47 17v5M53 17v5" stroke="#e8edf7" stroke-width="2.2" stroke-linecap="round"/><path d="M44 21.5h12v5a6 6 0 0 1-12 0z" fill="#34d399" stroke="#08684a" stroke-width="1"/></g></g>' +
+  '<path d="M12 40c-6 1-8 5-6 9" fill="none" stroke="#1a1244" stroke-width="4.5" stroke-linecap="round"/><path d="M12 40c-6 1-8 5-6 9" fill="none" stroke="#f3a712" stroke-width="2.5" stroke-linecap="round"/>' +
+  '<rect x="9" y="55" width="35" height="8" rx="3.5" fill="url(#bcPuFot)"/><path d="M17 7q0-4 4-4h11q4 0 4 4v3H17z" fill="url(#bcPuFot)"/>' +
+  '<rect x="11.5" y="8" width="30" height="49" rx="8" fill="url(#bcPuKropp)" stroke="#8a4b03" stroke-width="1"/><path d="M15.5 48V16q0-4.5 4.5-4.5h9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/>' +
+  '<rect x="15" y="14.5" width="23" height="19" rx="6" fill="url(#bcPuSkarm)" stroke="#fff6c9" stroke-width="1.2"/>' +
+  '<ellipse class="bc-pump-oga" cx="21.5" cy="22" rx="2.2" ry="2.9" fill="#8ff5cf"/><ellipse class="bc-pump-oga" cx="31.5" cy="22" rx="2.2" ry="2.9" fill="#8ff5cf"/><path d="M22 27.5q4.5 3.6 9 0" fill="none" stroke="#8ff5cf" stroke-width="1.7" stroke-linecap="round"/>' +
+  '<circle cx="26.5" cy="44.5" r="7" fill="#231653"/><path d="M28 38.8l-5.2 6.5h3.2l-1 5 5.3-6.7h-3.2z" fill="#fde047"/></svg>';
+/** Macken i botten av samtalet: tak med ljus, två pumpar, en laddstolpe och kullar bakom. */
+var BC_MACK = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 130"><path d="M0 92q60-34 130-14t120-8 170 6v54H0z" fill="#372470"/><path d="M0 112h420v18H0z" fill="#150d36"/>' +
+  '<path d="M150 62h136l-14 50H164z" fill="#fde68a" opacity=".16"/><path d="M142 48h152v13H142z" fill="#5a45b8"/><path d="M142 59h152v3H142z" fill="#fde047"/><path d="M160 62h6v50h-6zm110 0h6v50h-6z" fill="#4a389c"/>' +
+  '<path d="M192 82h16v30h-16zm34 0h16v30h-16z" fill="#e0940c"/><path d="M195 86h10v7h-10zm34 0h10v7h-10z" fill="#1a1244"/><path d="M336 74h12v38h-12z" fill="#2f9e7a"/><path d="M343 79l-4 7h3l-1 6 5-8h-3z" fill="#fde047"/>' +
+  '<path d="M28 112V84h52v28z" fill="#291a5c"/><path d="M36 90h12v9H36zm22 0h12v9H58z" fill="#fcd34d" opacity=".8"/><path d="M10 121h34m30 0h34m30 0h34m30 0h34m30 0h34m30 0h34m30 0h34" stroke="#c9a94a" stroke-width="2"/></svg>') + '")';
+var BC_PUMPBILD = 'url("data:image/svg+xml,' + encodeURIComponent(BC_PUMPIS) + '")';
 var bcSmygStangd = false, bcSmygVakt = null, bcSmygTimer = null;
 
 /** Bilen bubblan jämför med: bil nummer 2, annars exempelbilen med annat drivmedel. */
@@ -5478,6 +5509,8 @@ function bcChattSkicka(text) {
   text = String(text || '').trim();
   if (!text || bcChattUpptagen) return;
   bcChattUpptagen = true;
+  var start = document.getElementById('bc-startval');
+  if (start) start.hidden = true;                          // snabbvalen lämnar plats åt svaren
   bcChattRad(bcEsc(text), true);
   var vantar = bcChattRad('<span class="bc-tankar" role="img" aria-label="Räknar"><i></i><i></i><i></i></span>');
   bcChattForbered().then(function() { return bcChattSvar(text); }).catch(function() { return { text: 'Något gick fel. Försök igen.' }; }).then(function(svar) {
@@ -5500,8 +5533,21 @@ function bcOppnaChatt() {
   if (vet && vet !== bcChattSagt) bcChattRad(vet);         // säg till igen bara när bilarna har bytts
   bcChattSagt = vet;
   if (forsta && !vet)
-    bcChattRad('Skriv vilken bil du har och vilken du vill jämföra med, till exempel <strong>Jag har en Skoda Kamiq, jämför med MG5</strong>. ' +
-      'Du kan också skriva <strong>tänk om bensinen kostar 30 kr</strong> eller <strong>jag kör 500 mil per år</strong>. Skriv <strong>spara</strong> för att spara beräkningen i 10 minuter.');
+    bcChattRad('Hej! Jag räknar ut vad det kostar att köra din bil och vad du sparar på en annan. Skriv till exempel <strong>Jag har en Skoda Kamiq, jämför med MG5</strong>, eller välj här nedanför.<small>Skriv <strong>spara</strong> för att spara beräkningen i 10 minuter.</small>');
+}
+
+/** Snabbvalen i en ny chatt: [ton, text, frågan som skickas, ikon]. Alla besvaras i webbläsaren, utan AI. */
+var BC_STARTVAL = [
+  ['251,146,60', 'Bensin för 30 kr?', 'Tänk om bensinen kostar 30 kr', 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z'],
+  ['125,170,255', '1 500 mil per år', 'Jag kör 1500 mil per år', 'M4 17a8.5 8.5 0 1 1 16 0M12 14l4-5'],
+  ['250,204,21', 'Dagens priser', 'Vad kostar bensin, diesel och el i dag?', 'M4 19h16M7 19v-6M12 19V6M17 19v-9'],
+  ['74,222,168', 'Elbilsbidrag', 'Finns det något elbilsbidrag?', 'M13.5 3 6 13h5l-1 8 8-11h-5z']
+];
+
+/** Utan vald bil räknas årskörningen på samma exempelbilar som den gula raden, i stället för att be om en bil. */
+function bcStartfraga(text) {
+  var q = /mil per år/.test(text) && !bcChattNu() ? bcSnabbfraga() : null;
+  return q ? 'Har ' + q.fran + ', byter till ' + q.till + ', kör 1500 mil per år' : text;
 }
 
 function bcInitChatt() {
@@ -5513,24 +5559,26 @@ function bcInitChatt() {
   knapp.id = 'bc-chattKnapp';
   knapp.className = 'bc-chatt-knapp';
   knapp.setAttribute('aria-label', 'Jämför bilar i chatten');
-  knapp.innerHTML = '<div class="bc-sken"></div><div class="bc-glod"></div>' + BC_BLIXT + '<span>Jämför bilar</span>';
+  knapp.innerHTML = '<div class="bc-sken"></div><div class="bc-glod"></div>' + BC_PUMPIS + '<span>Jämför bilar</span>';
   var ruta = document.createElement('div');
   ruta.id = 'bc-chatt';
   ruta.className = 'bc-chatt';
   ruta.hidden = true;
   ruta.setAttribute('role', 'dialog');
   ruta.setAttribute('aria-label', 'Chatt om resekostnad');
-  ruta.innerHTML = '<div class="bc-sken"></div><div class="bc-glod"></div><div class="bc-chatt-inre"><div class="bc-chatt-topp"><i>' + BC_BLIXT + '</i><span>Resekostnad</span><button type="button" id="bc-chattStang" aria-label="Stäng chatten">×</button></div>' +
+  ruta.innerHTML = '<div class="bc-sken"></div><div class="bc-glod"></div><div class="bc-chatt-inre"><div class="bc-chatt-topp"><i></i><span>Resekostnad<small>Räknar på bensin, diesel och el</small></span><button type="button" id="bc-chattStang" aria-label="Stäng chatten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '<div class="bc-chatt-logg" id="bc-chattLogg" role="log" aria-live="polite"></div>' +
+    '<div class="bc-startval" id="bc-startval">' + BC_STARTVAL.map(function(v) { return '<button type="button" style="--ton:' + v[0] + '" data-q="' + v[2] + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + v[3] + '"/></svg>' + v[1] + '</button>'; }).join('') + '</div>' +
     '<button type="button" class="bc-snabb" id="bc-snabb" hidden></button>' +
     '<form id="bc-chattForm"><input id="bc-chattText" type="text" maxlength="500" autocomplete="off" aria-label="Meddelande" placeholder="Jag har en Kamiq, jämför med…">' +
-    '<button type="submit">Skicka</button></form></div>';
+    '<button type="submit" aria-label="Skicka"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.5V5M5.5 11.5L12 5l6.5 6.5"/></svg></button></form></div>';
   document.body.appendChild(knapp);
   document.body.appendChild(ruta);
   var falt = document.getElementById('bc-chattText');
   function stang() { ruta.hidden = true; knapp.hidden = false; knapp.focus(); }
   knapp.addEventListener('click', function() { bcOppnaChatt(); falt.focus(); });
   document.getElementById('bc-chattStang').addEventListener('click', stang);
+  document.getElementById('bc-startval').addEventListener('click', function(e) { var b = e.target.closest('button'); if (b) bcChattSkicka(bcStartfraga(b.getAttribute('data-q'))); });
   document.getElementById('bc-snabb').addEventListener('click', function() { var q = bcSnabbfraga(); if (q) bcChattSkicka(q.text); });
   ruta.addEventListener('keydown', function(e) { if (e.key === 'Escape') stang(); });
   document.getElementById('bc-chattForm').addEventListener('submit', function(e) {
