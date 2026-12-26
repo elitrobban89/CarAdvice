@@ -150,18 +150,18 @@ class GroqServiceTest {
         // i prompten när man uttryckligen sökt elbil.
         String p = service().buildPrompt(
                 prefs(200_000, "familjebil", true, 5_000, false, "spelar ingen roll", null, "köp", null));
-        assertThat(p).contains("ELBILAR SOM RYMS (uppmätta begagnatpriser): MG5 (fr. 180 000)")
+        assertThat(p).contains("ELBILAR SOM RYMS (uppmätta begagnatpriser): MG5 (fr. 185 000)")
                 .doesNotContain("Kia EV6", "Nissan Leaf");
         // Laddbox hemma sätter drivmedlet till el i formuläret, och då behövs samma lista.
         assertThat(service().buildPrompt(prefs(200_000, "familjebil", true, 5_000, false, "el", null, "köp", null)))
-                .contains("FAMILJESTORA ELBILAR I BUDGETEN, mest bagage för pengarna först: MG5 (fr. 180 000)")
+                .contains("FAMILJESTORA ELBILAR I BUDGETEN, mest bagage för pengarna först: MG5 (fr. 185 000)")
                 .doesNotContain("ELBILAR SOM RYMS");
         assertThat(service().buildPrompt(prefs(200_000, "suv", true, 5_000, false, "el", null, "köp", null)))
                 .doesNotContain("FAMILJESTORA ELBILAR");
         // Utan laddbox: en elbil för publik laddning, och raden får inte samtidigt avråda från elbilar.
         assertThat(service().buildPrompt(
                 prefs(200_000, "familjebil", false, 5_000, false, "spelar ingen roll", null, "köp", null)))
-                .contains("MG5 (fr. 180 000)", "Exakt ETT", "publika laddare")
+                .contains("MG5 (fr. 185 000)", "Exakt ETT", "publika laddare")
                 .doesNotContain("undvik renodlad elbil");
         for (String utan : new String[] {
                 service().buildPrompt(prefs(200_000, "familjebil", true, 5_000, false, "bensin", null, "köp", null)),
@@ -659,8 +659,8 @@ class GroqServiceTest {
         assertThat(sp)
                 .contains("UPPMÄTTA BEGAGNATGOLV")
                 .contains("högst 10 000 mil")   // utan milgränsen sätter vraken golvet
-                .contains("MG4 fr. ca 195 000")
-                .contains("Kia EV6 fr. ca 317 000");
+                .contains("MG4 fr. ca 190 000")
+                .contains("Kia EV6 fr. ca 300 000");
     }
 
     @Test
@@ -923,7 +923,7 @@ class GroqServiceTest {
                     assertThat(e.rattelse()).contains("Renault Zoe").contains("Nissan Leaf")
                                             .contains("MG ZS EV");
                     assertThat(e.rattelse()).doesNotContain("Kia EV6");
-                    assertThat(e.avvisade()).anyMatch(a -> a.contains("317000"));
+                    assertThat(e.avvisade()).anyMatch(a -> a.contains("300000"));
                 });
     }
 
@@ -932,9 +932,9 @@ class GroqServiceTest {
         // Två kopior av samma siffror glider isär vid nästa mätning — texten genereras därför
         // ur EV_PRICE_FLOOR_KR
         String sp = serviceMedPristabeller().buildSystemPrompt("", "el");
-        assertThat(GroqService.EV_PRICE_FLOOR_KR.get("Kia EV6")).isEqualTo(317_000);
-        assertThat(sp).contains("Kia EV6 fr. ca 317 000");
-        assertThat(sp).contains("MG4 fr. ca 195 000");
+        assertThat(GroqService.EV_PRICE_FLOOR_KR.get("Kia EV6")).isEqualTo(300_000);
+        assertThat(sp).contains("Kia EV6 fr. ca 300 000");
+        assertThat(sp).contains("MG4 fr. ca 190 000");
     }
 
     @Test
@@ -1325,7 +1325,7 @@ class GroqServiceTest {
         String rad = GroqService.affordableModelsLine(prefsMedBudget(200_000));
         assertThat(rad)
                 .contains("MODELLER SOM RYMS")
-                .contains("MG4 (fr. 195 000)")
+                .contains("MG4 (fr. 190 000)")
                 .contains("Volkswagen ID.3")
                 .contains("Kia EV6");          // står som avrådd, inte som kandidat
         assertThat(rad.substring(0, rad.indexOf("ligger ÖVER")))
@@ -2344,7 +2344,7 @@ class GroqServiceTest {
                 .contains("FABRICERA ALDRIG PRISER")
                 .contains("NYPRIS PER GENERATION")
                 .contains("UPPMÄTTA BEGAGNATGOLV")
-                .contains("Renault Zoe fr. ca 58 000");
+                .contains("Renault Zoe fr. ca 55 000");
     }
 
     @Test
@@ -3449,8 +3449,8 @@ class GroqServiceTest {
         assertThat(prompt).contains("BLANDA ALDRIG PRISSLAG");
         assertThat(prompt).contains("Referensbilen kan själv vara ett giltigt svar");
         // Exemplet byggs UR tabellen, aldrig som en egen siffra — annars glider text och vakt isär
-        assertThat(prompt).contains("317 000");
-        assertThat(GroqService.EV_PRICE_FLOOR_KR.get("Kia EV6")).isEqualTo(317_000);
+        assertThat(prompt).contains("300 000");
+        assertThat(GroqService.EV_PRICE_FLOOR_KR.get("Kia EV6")).isEqualTo(300_000);
     }
 
     @Test
@@ -3518,9 +3518,9 @@ class GroqServiceTest {
 
         String kontext = service().bagagekontext(420);
 
-        assertThat(kontext).contains("MG5 578 l / golv 180 000 kr");
-        assertThat(kontext).contains("Kia EV6 490 l / golv 317 000 kr");
-        assertThat(kontext).contains("Renault Zoe 338 l / golv 58 000 kr (klarar INTE)");
+        assertThat(kontext).contains("MG5 578 l / golv 185 000 kr");
+        assertThat(kontext).contains("Kia EV6 490 l / golv 300 000 kr");
+        assertThat(kontext).contains("Renault Zoe 338 l / golv 55 000 kr (klarar INTE)");
         assertThat(kontext).contains("golvet är ett begagnatpris");
     }
 
@@ -3668,7 +3668,7 @@ class GroqServiceTest {
         assertThat(GroqService.floorForTitle("Renault Mégane E-Tech (2023)")).isEqualTo(210_000);
         assertThat(GroqService.floorForTitle("Renault Megane E-Tech Plug-in Hybrid (2021)")).isNull();
         assertThat(GroqService.floorForTitle("Hyundai Ioniq Electric (2018)")).isEqualTo(139_000);
-        assertThat(GroqService.floorForTitle("Hyundai Ioniq 5 (2022)")).isEqualTo(269_000);
+        assertThat(GroqService.floorForTitle("Hyundai Ioniq 5 (2022)")).isEqualTo(299_000);
         assertThat(GroqService.floorForTitle("Hyundai Ioniq PHEV (2020)")).isNull();
     }
 
@@ -3694,7 +3694,7 @@ class GroqServiceTest {
 
         String kontext = service().bagagekontext(420);
 
-        assertThat(kontext).contains("Skoda Enyaq 585 l / golv 279 000 kr");
+        assertThat(kontext).contains("Skoda Enyaq 585 l / golv 295 000 kr");
         assertThat(kontext).doesNotContain("Skoda Enyaq 570 l");
     }
 
@@ -3708,7 +3708,7 @@ class GroqServiceTest {
 
         String kontext = service().bagagekontext(420);
 
-        assertThat(kontext).contains("Skoda Enyaq 570 l / golv 279 000 kr");
+        assertThat(kontext).contains("Skoda Enyaq 570 l / golv 295 000 kr");
     }
 
     @Test

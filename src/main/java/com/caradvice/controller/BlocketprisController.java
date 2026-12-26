@@ -59,9 +59,10 @@ public class BlocketprisController {
                         "ar", ar == null ? "" : ar.text()));
     }
 
+    /** Tom drivlina är också en elbil: raderna från före laddhybriderna saknar värde i databasen. */
     private boolean arElbil(String namn) {
         String rad = BilvalService.tabellnamn(namn);
-        return evSpecRepo.findAll().stream().anyMatch(e -> "EV".equals(e.getCarType())
+        return evSpecRepo.findAll().stream().anyMatch(e -> (e.getCarType() == null || "EV".equalsIgnoreCase(e.getCarType()))
                 && (namn.equalsIgnoreCase(e.getCarName()) || rad.equalsIgnoreCase(e.getCarName())));
     }
 

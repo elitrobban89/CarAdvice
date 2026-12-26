@@ -59,7 +59,7 @@ class BlocketprisControllerTest {
     @Test
     void elbilensPrisSattsAldrigAvLaddhybriden() {
         when(el.findAllCarNames()).thenReturn(List.of("Renault Megane E-Tech"));
-        when(el.findAll()).thenReturn(List.of(new com.caradvice.model.EvSpec("Renault Megane E-Tech", 22.0, 130.0, 60.0, 450, 0)));
+        when(el.findAll()).thenReturn(List.of(new com.caradvice.model.EvSpec("Renault Megane E-Tech", 22.0, 130.0, 60.0, 450, 0, null)));
         when(blocket.fetchPriceRange("Renault Megane E-Tech", new BlocketPriceService.AdFilter(java.util.Set.of("El"), null)))
                 .thenReturn(new BlocketPriceService.PriceRange(209_900, 384_800, 26, ""));
         assertThat(controller.pris("Renault Megane E-Tech").getBody())

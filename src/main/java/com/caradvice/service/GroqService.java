@@ -72,29 +72,30 @@ public class GroqService {
      * samtidigt. Nyckeln matchas ord för ord mot titeln, mest specifika namnet vinner.
      */
     static final Map<String, Integer> EV_PRICE_FLOOR_KR = new LinkedHashMap<>(Map.ofEntries(
-            Map.entry("Renault Zoe",           58_000),
-            Map.entry("Nissan Leaf",           70_000),
-            Map.entry("MG ZS EV",             130_000),
-            Map.entry("Volkswagen e-Golf",    139_000),
-            // Mätta 2026-12-26, bara annonser med drivmedel El: Ioniq 12 st, Megane 26 st.
-            Map.entry("Hyundai Ioniq Electric",139_000),
-            Map.entry("Renault Megane E-Tech",210_000),
-            Map.entry("Kia Niro EV",          175_000),
-            Map.entry("MG5",                  180_000),
-            Map.entry("MG4",                  195_000),
-            Map.entry("Hyundai Kona Electric",195_000),
-            Map.entry("Volkswagen ID.3",      199_000),
-            Map.entry("Polestar 2",           209_000),
-            Map.entry("Tesla Model 3",        215_000),
-            Map.entry("Volkswagen ID.4",      229_500),
-            Map.entry("Hyundai Ioniq 5",      269_000),
-            Map.entry("Skoda Enyaq",          279_000),
-            Map.entry("Kia EV6",              317_000))
+            // Alla mätta om 2026-12-26, bara annonser med drivmedel El. Polestar 2 och Kia Niro EV har
+            // stigit mest sedan augusti (209 000 och 175 000), EV6 har sjunkit från 317 000.
+            Map.entry("Renault Zoe",            55_000),
+            Map.entry("Nissan Leaf",            59_000),
+            Map.entry("MG ZS EV",               130_000),
+            Map.entry("Volkswagen e-Golf",      139_000),
+            Map.entry("Hyundai Ioniq Electric", 139_000),
+            Map.entry("Hyundai Kona Electric",  180_000),
+            Map.entry("MG5",                    185_000),
+            Map.entry("MG4",                    190_000),
+            Map.entry("Tesla Model 3",          210_000),
+            Map.entry("Renault Megane E-Tech",  210_000),
+            Map.entry("Volkswagen ID.3",        219_000),
+            Map.entry("Kia Niro EV",            220_000),
+            Map.entry("Volkswagen ID.4",        245_000),
+            Map.entry("Polestar 2",             289_000),
+            Map.entry("Skoda Enyaq",            295_000),
+            Map.entry("Hyundai Ioniq 5",        299_000),
+            Map.entry("Kia EV6",                300_000))
             // SORTERAD på pris: Map.ofEntries är OORDNAD, så både prisraden och den ihopslagna
             // volymraden fick en godtycklig ordning som dessutom kunde ändras mellan byggen.
             // Billigast först gör listan läsbar och prompten reproducerbar.
             .entrySet().stream()
-            // Namnet som tiebreak: MG4 och Kona Electric står båda på 195 000, och utan andra
+            // Namnet som tiebreak: Model 3 och Megane står båda på 210 000, och utan andra
             // steget hade de två kunnat byta plats mellan byggen.
             .sorted(Map.Entry.<String, Integer>comparingByValue().thenComparing(Map.Entry::getKey))
             .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue,
@@ -102,7 +103,7 @@ public class GroqService {
 
     private static final String EV_PRICE_FLOORS_INTRO =
             "ELBIL (kategori \"elbil\") — UPPMÄTTA BEGAGNATGOLV på svenska marknaden (billigaste annons"
-            + " med högst 10 000 mil, augusti–december 2026). Använd dem som prisankare i stället för att räkna"
+            + " med högst 10 000 mil, december 2026). Använd dem som prisankare i stället för att räkna"
             + " fram priset ur nypriset";
 
     /** Promptraden byggs UR tabellen — annars glider text och vakt isär vid nästa mätning. */

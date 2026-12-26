@@ -992,12 +992,12 @@ var CA_BUDGET_LEVELS = {
   // isar motsager sidan sig sjalv i samma vy: 2026-08-10 sa rutan "MG4 kring 195 000" medan
   // motorn foreslog EV6 for 316 990 och skrev att budgeten inte rackte. Mat om BADA samtidigt.
   elbil: { ikon: '⚡', nivaer: [
-    { upTo:  99000, txt: 'De \xe4ldsta elbilarna — Renault Zoe fr\xe5n ca 58 000 kr och Nissan Leaf fr\xe5n ca 70 000. Kort r\xe4ckvidd och ett batteri som b\xf6rjar bli \xe5ldrat.' },
+    { upTo:  99000, txt: 'De \xe4ldsta elbilarna — Renault Zoe fr\xe5n ca 55 000 kr och Nissan Leaf fr\xe5n ca 59 000. Kort r\xe4ckvidd och ett batteri som b\xf6rjar bli \xe5ldrat.' },
     { upTo: 149000, txt: 'Liten begagnad elbil, ca 6–10 \xe5r. MG ZS EV fr\xe5n ca 130 000 kr samt e-Golf och f\xf6rsta Hyundai Ioniq Electric kring 139 000 — Leaf och Zoe ligger under det.' },
-    { upTo: 199000, txt: 'Kompaktelbil med riktig r\xe4ckvidd — Kia Niro EV fr\xe5n ca 175 000 kr, elkombin MG5 180 000, Hyundai Kona Electric och MG4 kring 195 000, VW ID.3 knappt 199 000.' },
-    { upTo: 249000, txt: 'Nyare begagnad elbil, ca 3–5 \xe5r. Polestar 2 fr\xe5n ca 209 000 kr, Renault Megane E-Tech 210 000, Tesla Model 3 kring 215 000 och VW ID.4 fr\xe5n 229 500.' },
-    { upTo: 299000, txt: 'Familjeelbil i begagnat skick — Škoda Enyaq fr\xe5n ca 279 000 kr, och b\xe4ttre exemplar av ID.4 och Polestar 2.' },
-    { upTo: 399000, txt: 'Nyare familjeelbil eller el-SUV — Enyaq, ID.4 och Polestar 2 med l\xe5g m\xe4tarst\xe4llning och full r\xe4ckvidd.' },
+    { upTo: 199000, txt: 'Kompaktelbil med riktig r\xe4ckvidd — Hyundai Kona Electric fr\xe5n ca 180 000 kr, elkombin MG5 185 000 och MG4 kring 190 000.' },
+    { upTo: 249000, txt: 'Nyare begagnad elbil, ca 3–7 \xe5r. Tesla Model 3 och Renault Megane E-Tech fr\xe5n ca 210 000 kr, VW ID.3 och Kia Niro EV kring 220 000 och VW ID.4 fr\xe5n 245 000.' },
+    { upTo: 299000, txt: 'Familjeelbil i begagnat skick — Polestar 2 fr\xe5n ca 289 000 kr, Škoda Enyaq 295 000 och Hyundai Ioniq 5 knappt 299 000.' },
+    { upTo: 399000, txt: 'Nyare familjeelbil eller el-SUV — Kia EV6 fr\xe5n ca 300 000 kr, samt Enyaq, ID.4 och Polestar 2 med l\xe5g m\xe4tarst\xe4llning och full r\xe4ckvidd.' },
     { upTo: 549000, txt: 'Ny eller n\xe4stan ny familjeelbil, eller en st\xf6rre el-SUV n\xe5gra \xe5r gammal.' },
     { upTo: 749000, txt: 'Stor el-SUV eller premiumsedan, ny eller n\xe5got \xe5r gammal.' },
     { upTo: Infinity, txt: 'Premiumsegmentet — stora elbilar med l\xe5ng r\xe4ckvidd och snabb laddning. H\xe4r styr utrustningsniv\xe5n priset mer \xe4n modellvalet.' }
@@ -1005,7 +1005,7 @@ var CA_BUDGET_LEVELS = {
   familjebil: { ikon: '🚗', nivaer: [
     { upTo:  99000, txt: 'De \xe4ldsta kombibilarna, ca 10–12 \xe5r. Ford Focus kombi fr\xe5n ca 60 000 kr och Peugeot 308 SW kring 75 000.' },
     { upTo: 149000, txt: 'Kombi, ca 8–10 \xe5r. Škoda Octavia kombi fr\xe5n ca 130 000 kr, Kia Ceed SW kring 140 000.' },
-    { upTo: 199000, txt: 'Rymlig kombi, ca 6–9 \xe5r. VW Passat och Volvo V60 fr\xe5n ca 150 000 kr. Elkombin MG5 fr\xe5n ca 180 000.' },
+    { upTo: 199000, txt: 'Rymlig kombi, ca 6–9 \xe5r. VW Passat och Volvo V60 fr\xe5n ca 150 000 kr. Elkombin MG5 fr\xe5n ca 185 000.' },
     { upTo: 249000, txt: 'Nyare kombi, ca 5–7 \xe5r. Toyota Corolla Touring Sports fr\xe5n ca 209 000 kr, Volvo V90 kring 220 000 och Škoda Superb kombi 239 000.' },
     { upTo: 299000, txt: 'Volvo V60 av nyare \xe5rsmodell, eller b\xe4ttre exemplar av V90 och Superb.' },
     { upTo: 399000, txt: 'N\xe4stan ny kombi — l\xe5g m\xe4tarst\xe4llning, ofta laddhybrid.' },
@@ -6145,7 +6145,7 @@ var CA_UNDERSKATTADE = [
   { namn: 'Renault Megane E-Tech', foto: '4/42/Renault_M%C3%A9gane_E-Tech_IMG_4064.jpg', fotograf: 'Alexander-93, CC BY-SA 4.0',
     tal: '50 mil', enhet: 'WLTP, 67 kWh', text: 'Bortglömd i kompaktklassen. Smidiga 4,20 meter lång, med Google inbyggt i skärmen.' },
   { namn: 'Kia e-Niro', foto: 'b/bf/2020_Kia_Niro_EV.jpg', fotograf: 'Vauxford, CC BY-SA 4.0',
-    tal: 'Under 200 000 kr', enhet: 'begagnad', text: 'Tryggt familjeköp: 45,5 mil WLTP med 64 kWh och 451 liters bagage.' },
+    tal: 'Under 200 000 kr', enhet: 'begagnad, runt 14 000 mil', text: 'Tryggt familjeköp: 45,5 mil WLTP med 64 kWh och 451 liters bagage.' },
   { namn: 'Hyundai Ioniq Electric', foto: '1/1a/Hyundai_IONIQ_electric_Premium_%E2%80%93_Frontansicht%2C_7._Mai_2017%2C_D%C3%BCsseldorf.jpg', fotograf: 'M 93, CC BY-SA 3.0 de',
     tal: '14,4 kWh/100 km', enhet: 'ägarnas snitt, Spritmonitor', text: 'En av de snålaste elbilarna i verklig trafik. Lätt att missa när alla tittar på SUV:ar. Finns begagnad.' },
   { namn: 'Kia EV6', foto: 'd/d9/2021_Kia_EV6_GT-Line_S.jpg', fotograf: 'Vauxford, CC BY-SA 4.0',
