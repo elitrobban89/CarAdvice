@@ -3005,6 +3005,7 @@ var CA_SPEC_IKON = {
 CA_SPEC_IKON['Fördelar'] = ['#7dffc6', '<circle cx="12" cy="12" r="9"/><path class="ca-lev-blink" d="M8 12.2l3 3 5.5-6"/>'];
 CA_SPEC_IKON['Nackdel'] = ['#fca5a5', '<path d="M12 3.5L2.5 20h19z"/><path class="ca-lev-blink" d="M12 10v4.5M12 17v.3"/>'];
 CA_SPEC_IKON['Expert'] = ['#c4b5fd', '<path d="M4 5h16v11h-9l-4 4v-4H4z"/><path class="ca-lev-blink" d="M8 9h8"/><path class="ca-lev-blink ca-lev-blink2" d="M8 12h5"/>'];
+CA_SPEC_IKON['Passar dig'] = ['#f0abfc', '<circle cx="12" cy="7.5" r="4"/><path d="M4 21c.6-4.600 3.800-7 8-7s7.400 2.400 8 7"/><path class="ca-lev-blink" d="M17.500 4.500l1.500 1.500 2.800-3"/>'];
 CA_SPEC_IKON['Säkerhet'] = ['#7dd3fc', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9.5C7.5 20 4 17 4 12V6z"/><path class="ca-lev-blink" d="M8.5 12l2.5 2.5 4.5-5"/>'];
 CA_SPEC_IKON['Kostnad'] = ['#fbbf24', '<ellipse class="ca-lev-hopp" cx="12" cy="6" rx="7.5" ry="3" fill="#fbbf24" fill-opacity=".45"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>'];
 CA_SPEC_IKON['Värdeminskning'] = ['#a78bfa', '<path d="M3 4v16h18"/><g class="ca-lev-hopp"><path d="M7 7l4 4 3-2.500 5 5.500M19 10v4h-4"/></g>'];
@@ -3506,7 +3507,7 @@ function caEmblemHtml(title) {
       '#ca-wrap .ca-spec-del:not(.ca-spec-bred) h4,.ca-spec-del:not(.ca-spec-bred) h4{flex-direction:column;align-items:flex-start;gap:7px;}}',
     // Upphöjda plattor: ljus överkant, tjock nederkant och skugga under.
     '.ca-kort-spalter>div{display:flex;flex-direction:column;gap:12px;min-width:0;}.ca-kort-spalter .ca-spec{flex:1;display:flex;flex-direction:column;margin:0;}.ca-kort-spalter .ca-spec .ca-ev-badge{align-self:flex-start;}',
-    '.ca-kort-spalter .ca-spec-rutor{flex:1;gap:12px;}#ca-cards .ca-spec-mer{flex:0 0 auto;}.ca-kort-spalter>div:first-child>.ca-platta{flex:1 0 auto;}.ca-kort-spalter>div:first-child>.ca-safety{flex:0 0 auto;}',
+    '.ca-kort-spalter .ca-spec-rutor{flex:1;gap:12px;}#ca-cards .ca-spec-mer{flex:0 0 auto;}.ca-kort-spalter>div:first-child>.ca-platta{flex:1 0 auto;}',
     '#ca-cards .ca-platta,.ca-kort-spalter .ca-spec-del{box-sizing:border-box;min-width:0;margin:0;border-radius:13px;border:1px solid rgba(196,181,253,.2);border-top-color:rgba(255,255,255,.34);' +
       'background:linear-gradient(165deg,#322766,#1b1544);box-shadow:0 5px 0 #0f0b2b,0 15px 22px -6px rgba(0,0,0,.6);transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s;}',
     '#ca-cards .ca-platta{padding:13px 15px 14px;}#ca-cards .ca-platta .ca-section-label{margin:0 0 7px;color:#c4b5fd;}#ca-cards .ca-platta .ca-pros,#ca-cards .ca-platta .ca-con,#ca-cards .ca-platta .ca-fit{margin:0;}#ca-cards .ca-platta .ca-fit,#ca-cards .ca-platta .ca-expert-text{color:rgba(237,233,254,.92);}',
@@ -3536,6 +3537,21 @@ function caEmblemHtml(title) {
     '.ca-film-dom{padding:10px 14px 13px;border-top:1px solid rgba(196,181,253,.16);background:rgba(8,5,26,.3);}.ca-film-dom small{font-size:.78rem;color:#bdb3e6;}#ca-cards .ca-film-dom p{margin:6px 0 0;font-size:.86rem;line-height:1.5;color:rgba(237,233,254,.92);}',
     '@media(max-width:520px){#ca-cards .ca-tco-summa{gap:12px;}.ca-tco-ring{width:84px!important;}.ca-tco-summa strong{font-size:1.25rem;}#ca-cards .ca-kort-under{margin-left:-14px;margin-right:-14px;}.ca-film-lank{gap:11px;padding:10px;}.ca-film-bild{width:112px;}.ca-film-titel{font-size:.86rem;}}',
     '.ca-kort-gor{display:flex;flex-wrap:wrap;align-items:stretch;gap:12px;}#ca-cards .ca-kort-gor>*{margin:0!important;}#ca-cards .ca-kort-gor .ca-ask-btn{flex:1 1 260px;width:auto;}.ca-kort-gor .ca-market-links{display:flex;gap:10px;align-items:stretch;}.ca-kort-gor .ca-market-links a{display:flex;align-items:center;}.ca-kort-gor .ca-fb{flex:1 1 230px;gap:10px;}',
+    // Omdömet: rubriker som i sifferrutorna, grön kant för fördelar och gul för det man ska tänka på.
+    '#ca-wrap #ca-cards .ca-platt-rub{display:flex;align-items:center;gap:9px;margin:0 0 9px;padding:0;font-size:.9rem;font-weight:700;line-height:1.3;letter-spacing:0;text-transform:none;color:#ddd6fe;}' +
+      '.ca-platt-rub .ca-spec-ikon{box-sizing:border-box;width:30px!important;height:30px!important;padding:6px;border-radius:9px;background:color-mix(in srgb,var(--ca-ik) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ca-ik) 38%,transparent);}',
+    '#ca-cards .ca-why{padding:0;border:0;font-size:1.05rem;font-style:normal;font-weight:600;line-height:1.5;color:#fff;}',
+    '#ca-cards .ca-platta-plus{background:linear-gradient(165deg,#1d5a56,#1b1544 72%);border-color:rgba(52,211,153,.34);}#ca-cards .ca-platta-minus .ca-spec-ikon{--ca-ik:#fbbf24!important;}#ca-cards .ca-platta-minus{background:linear-gradient(165deg,#5d4424,#1f1640 72%);border-color:rgba(251,191,36,.34);}',
+    '#ca-cards .ca-pros li{align-items:flex-start;gap:10px;font-size:.93rem;color:#fff;}#ca-cards .ca-pros li::before{display:grid;place-items:center;box-sizing:border-box;width:20px;height:20px;margin-top:1px;border-radius:50%;font-size:.72rem;line-height:1;color:#06281d;background:#34d399;}',
+    '#ca-cards .ca-platta .ca-con{padding:0;border:0;background:none;font-size:.93rem;color:#fde9b8;}#ca-cards .ca-platta .ca-fit,#ca-cards .ca-platta .ca-expert-text{padding:0;font-size:.93rem;font-style:normal;line-height:1.55;}',
+    '.ca-ncap-topp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;}.ca-ncap-topp svg{flex:none;width:124px!important;height:23px!important;overflow:visible;}.ca-ncap-topp b{font-size:.95rem;color:#fff;}.ca-ncap-topp small{margin-left:auto;font-size:.78rem;color:#bdb3e6;}',
+    '.ca-ncap-st{fill:#3b2f78;}.ca-ncap-pa{fill:#fbbf24;}.ca-ncap-rad{display:grid;grid-template-columns:86px minmax(0,1fr) 42px;align-items:center;gap:10px;margin-top:9px;font-size:.84rem;color:#ddd6fe;}.ca-ncap-rad i{display:block;height:8px;border-radius:4px;overflow:hidden;background:rgba(8,5,26,.55);}.ca-ncap-rad u{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#0ea5e9,#7dd3fc);}.ca-ncap-rad b{text-align:right;color:#fff;font-variant-numeric:tabular-nums;}',
+    // Vägen vidare: annonserna är det man ska trycka på och ser ut så.
+    '#ca-cards .ca-kort-gor .ca-market-links{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}#ca-cards .ca-kort-gor .ca-market-links a{justify-content:space-between;gap:10px;min-height:60px;padding:9px 17px;border:0;border-radius:15px;font-size:1.12rem;font-weight:800;line-height:1.2;color:#fff;text-decoration:none;' +
+      'background:linear-gradient(180deg,#a855f7,#6d4be8);box-shadow:inset 0 2px 0 rgba(255,255,255,.32),0 6px 0 #3d1b80,0 18px 26px -12px rgba(139,92,246,.8);transition:transform .18s,box-shadow .18s,filter .18s;}#ca-cards .ca-kort-gor .ca-market-links .ca-bytbil-btn{background:linear-gradient(180deg,#2f7fe0,#2456b8);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 6px 0 #14316e,0 18px 26px -12px rgba(56,130,246,.75);}',
+    '.ca-market-links a small{display:block;margin-bottom:1px;font-size:.78rem;font-weight:600;color:rgba(255,255,255,.88);}.ca-market-links a i{font-style:normal;font-size:1.25rem;}#ca-cards .ca-market-links a:hover{filter:brightness(1.1);transform:translateY(-2px);}#ca-cards .ca-market-links a:active{transform:translateY(4px);}#ca-cards .ca-kort-gor a:focus-visible,#ca-cards .ca-kort-gor button:focus-visible{outline:3px solid #fff;outline-offset:3px;}',
+    '#ca-cards .ca-kort-gor .ca-ask-btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;font-size:.92rem;color:#fff;border-color:rgba(196,181,253,.4);background:linear-gradient(165deg,rgba(76,58,150,.8),rgba(30,21,70,.9));}.ca-ask-btn .ca-spec-ikon{width:20px!important;height:20px!important;}',
+    '@media(prefers-reduced-motion:no-preference){.ca-har-scen .ca-ncap-pa{animation:ca-ncap-in .5s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:calc(.35s + var(--c)*80ms);}@keyframes ca-ncap-in{from{opacity:0}}.ca-har-scen .ca-ncap-rad u{transform-origin:0 50%;animation:ca-ncap-vax .8s .5s cubic-bezier(.22,1,.36,1) backwards;}@keyframes ca-ncap-vax{from{transform:scaleX(0)}}}',
     // Detaljkorten: ett i taget, i två spalter där det finns plats.
     '#ca-cards .ca-kort-dold{display:none;}',
     '#ca-cards.ca-har-scen .ca-card{margin-bottom:22px!important;}',
@@ -3754,6 +3770,33 @@ function caKopplaScen(container) {
   valj(0, false);
 }
 
+/** Rubriken på en textplatta: samma ikon och storlek som i bilens sifferrutor. */
+function caPlattRubrik(ikon, text) {
+  return '<h4 class="ca-platt-rub">' + caSpecIkon(ikon) + text + '</h4>';
+}
+
+/**
+ * Euro NCAP-raden ("★★★★☆ · 91% vuxna · 85% barn · Euro NCAP 2020") som stjärnor och staplar.
+ * En text utan stjärnor visas som den är.
+ */
+function caSakerhetHtml(rating) {
+  var delar = String(rating).split(' · '), stjarnor = (delar[0].match(/[★☆]+/) || [''])[0];
+  if (!stjarnor) return '<div class="ca-platta ca-ncap">' + caPlattRubrik('Säkerhet', 'Krocktest') + '<div class="ca-fit">' + caEsc(rating) + '</div></div>';
+  var antal = (stjarnor.match(/★/g) || []).length, svg = '', staplar = '', ovrigt = [];
+  for (var k = 0; k < 5; k++) {
+    svg += '<path class="ca-ncap-st' + (k < antal ? ' ca-ncap-pa' : '') + '" style="--c:' + k + '" transform="translate(' + k * 26 + ' 0)" d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9z"/>';
+  }
+  delar.slice(1).forEach(function(d) {
+    var m = d.match(/^(\d{1,3})% (.+)$/);
+    if (!m) { ovrigt.push(d); return; }
+    var namn = m[2].charAt(0).toUpperCase() + m[2].slice(1), n = Math.min(100, +m[1]);
+    staplar += '<div class="ca-ncap-rad"><span>' + caEsc(namn) + '</span><i><u style="width:' + n + '%"></u></i><b>' + m[1] + ' %</b></div>';
+  });
+  return '<div class="ca-platta ca-ncap">' + caPlattRubrik('Säkerhet', 'Krocktest') +
+    '<div class="ca-ncap-topp"><svg viewBox="0 0 128 23" aria-hidden="true" focusable="false">' + svg + '</svg><b>' + antal + ' av 5</b><small>' + caEsc(ovrigt.join(' · ') || 'Euro NCAP') + '</small></div>' +
+    staplar + '</div>';
+}
+
 function caRenderCards(recommendations) {
   recommendations.forEach(caRecIMil);
   caRestoreResults();
@@ -3803,22 +3846,21 @@ function caRenderCards(recommendations) {
         '<div class="ca-card-body">' +
           '<div class="ca-why">' + caEsc(r.whyRecommended) + '</div>' +
           '<div class="ca-kort-spalter"><div>' +
-          '<div class="ca-platta"><span class="ca-section-label">Fördelar</span><ul class="ca-pros">' + prosHtml + '</ul></div>' +
-          '<div class="ca-platta"><span class="ca-section-label">Nackdel</span><div class="ca-con">&#x26A0; ' + caEsc(r.con) + '</div></div>' +
-          '<div class="ca-platta"><span class="ca-section-label">Passar dig</span><div class="ca-fit">' + caEsc(r.fitSummary) + '</div></div>' +
-          (r.expertOpinion ? '<div class="ca-platta ca-expert"><span class="ca-expert-name">&#x1F3AF; Bilexpert</span><span class="ca-expert-text">'+caEsc(r.expertOpinion)+'</span></div>' : '') +
-          (r.safetyRating ? '<div class="ca-platta ca-safety"><span class="ca-safety-badge">Euro NCAP</span><span class="ca-safety-text">'+caEsc(r.safetyRating)+'</span></div>' : '') +
-          caSpecHtml(r, spec.vanster, true) + '</div><div>' + caSpecHtml(r, spec.hoger) + '</div></div>' +
+          '<div class="ca-platta ca-platta-plus">' + caPlattRubrik('Fördelar', 'Fördelar') + '<ul class="ca-pros">' + prosHtml + '</ul></div>' +
+          '<div class="ca-platta ca-platta-minus">' + caPlattRubrik('Nackdel', 'Tänk på') + '<div class="ca-con">' + caEsc(r.con) + '</div></div>' +
+          '<div class="ca-platta">' + caPlattRubrik('Passar dig', 'Passar dig') + '<div class="ca-fit">' + caEsc(r.fitSummary) + '</div></div>' +
+          (r.expertOpinion ? '<div class="ca-platta ca-expert">' + caPlattRubrik('Expert', 'Bilexpertens omdöme') + '<span class="ca-expert-text">'+caEsc(r.expertOpinion)+'</span></div>' : '') +
+          caSpecHtml(r, spec.vanster, true) + '</div><div>' + caSpecHtml(r, spec.hoger) + (r.safetyRating ? caSakerhetHtml(r.safetyRating) : '') + '</div></div>' +
           // Full bredd under spalterna. I högerspalten blev det halva kortet tomt till vänster.
           '<div class="ca-kort-under">' + caTcoHtml(r, caCurrentKm) +
           '<div id="ca-insights-'+i+'"></div>' +
           '<div id="ca-video-' + i + '"></div>' +
           '<div class="ca-kort-gor">' +
-          '<button class="ca-ask-btn" data-idx="' + i + '" data-title="' + caEsc(r.title) + '">&#x1F4AC; Fr\xe5ga om Bil ' + (i + 1) + ' &mdash; ' + caEsc(r.title.replace(/\s*\(\d{4}\)\s*$/, '')) + '</button>' +
           '<div class="ca-market-links">' +
-            '<a class="ca-blocket-btn" href="' + caBlocketUrl(r.title) + '" target="_blank" rel="noopener">Blocket &#x2192;</a>' +
-            '<a class="ca-bytbil-btn" href="' + caBytbilUrl(r.title) + '" target="_blank" rel="noopener">Bytbil &#x2192;</a>' +
+            '<a class="ca-blocket-btn" href="' + caBlocketUrl(r.title) + '" target="_blank" rel="noopener"><span><small>Annonser på</small>Blocket</span><i>&#x2197;</i></a>' +
+            '<a class="ca-bytbil-btn" href="' + caBytbilUrl(r.title) + '" target="_blank" rel="noopener"><span><small>Annonser på</small>Bytbil</span><i>&#x2197;</i></a>' +
           '</div>' +
+          '<button class="ca-ask-btn" data-idx="' + i + '" data-title="' + caEsc(r.title) + '">' + caSpecIkon('Expert') + 'Fr\xe5ga om ' + caEsc(r.title.replace(/\s*\(\d{4}\)\s*$/, '')) + '</button>' +
           '<div class="ca-fb" data-title="' + caEsc(r.title) + '" style="margin-top:12px;padding:10px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
             '<span style="font-size:.8rem;font-weight:600;color:rgba(255,255,255,.7)">Var f\xf6rslaget bra?</span>' +
             '<div style="display:flex;gap:8px">' +
@@ -3857,7 +3899,7 @@ function caRenderCards(recommendations) {
         container.querySelectorAll('.ca-card').forEach(function(c) { c.classList.remove('ca-card-selected'); });
         container.querySelectorAll('.ca-ask-btn').forEach(function(b) {
           b.classList.remove('ca-ask-btn-active');
-          b.innerHTML = '&#x1F4AC; Fr\xe5ga om ' + caEsc(b.dataset.title.replace(/\s*\(\d{4}\)\s*$/, ''));
+          b.innerHTML = caSpecIkon('Expert') + 'Fr\xe5ga om ' + caEsc(b.dataset.title.replace(/\s*\(\d{4}\)\s*$/, ''));
         });
         btn.closest('.ca-card').classList.add('ca-card-selected');
         btn.classList.add('ca-ask-btn-active');
@@ -5157,7 +5199,7 @@ function caCopyResult() {
     var pros = Array.from(card.querySelectorAll('.ca-pros li')).map(function(li) {
       return '  ✓ ' + li.textContent.trim();
     }).join('\n');
-    var con = card.querySelector('.ca-con') ? card.querySelector('.ca-con').textContent.trim() : '';
+    var con = card.querySelector('.ca-con') ? '⚠ ' + card.querySelector('.ca-con').textContent.trim() : '';
     lines.push((i + 1) + '. ' + title + '\n' + price + '\n' + pros + '\n' + con);
   });
   var text = lines.join('\n\n');
@@ -6983,6 +7025,9 @@ function caLyftFormular() {
     // Bilkortets huvud: fotot tonar in från höger i stället för en tom yta
     '#ca-hero .ca-har-scen .ca-card-head{position:relative;min-height:128px;}#ca-hero .ca-har-scen .ca-card-head>*{position:relative;z-index:1;}#ca-hero .ca-har-scen .ca-card-head::after{content:"";position:absolute;z-index:0;top:0;right:0;bottom:0;width:56%;background:var(--ca-foto) 50% 62%/cover no-repeat;-webkit-mask:linear-gradient(90deg,transparent,#000 55%);mask:linear-gradient(90deg,transparent,#000 55%);border-top-right-radius:inherit;}',
     '@media(max-width:560px){.ca-duell-plats{height:104px;}#ca-hero .ca-fc-pickers{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);}#ca-hero .ca-fc-vs{width:44px;height:44px;font-size:.92rem;}#ca-wrap #ca-hero .ca-fc-input{font-size:.86rem;padding-left:11px;padding-right:26px;background-position:calc(100% - 9px) 45%;}#ca-hero .ca-duell-namn{margin-left:11px;}#ca-hero #ca-freecompare{padding:14px 12px;}#ca-hero .ca-har-scen .ca-card-head::after{width:62%;opacity:.38;}}',
+    // Telefon: fotot är ett band ovanför namnet, så att priset inte ligger på bilen.
+    '@media(max-width:560px){#ca-hero .ca-har-scen .ca-card-head{padding-top:104px;}#ca-hero .ca-har-scen .ca-card-head .ca-card-num{position:absolute;left:14px;top:14px;}#ca-hero .ca-har-scen .ca-card-head::after{bottom:auto;width:100%;height:128px;opacity:1;-webkit-mask:linear-gradient(180deg,#000 45%,transparent);mask:linear-gradient(180deg,#000 45%,transparent);border-top-left-radius:inherit;}' +
+      '#ca-hero .ca-har-scen .ca-price{font-size:1.02rem;}#ca-hero .ca-tavla-rad>span:last-child{font-size:.74rem!important;}#ca-hero .ca-rum-bil .ca-tavla-rad{padding-left:7px!important;padding-right:5px!important;}#ca-hero .ca-tco-kr{white-space:nowrap;font-size:.8rem;}#ca-hero .ca-rum-kub figcaption{padding-left:6px;padding-right:6px;}}',
     // Måttbandet: staplarna växer ut från mitten åt var sitt håll
     '#ca-hero #ca-fc-specs{display:block;margin:6px 0 16px;padding:6px 14px 12px;border-radius:14px;background:rgba(13,9,36,.55);}#ca-hero #ca-fc-specs:empty{display:none;}',
     '.ca-tejp-rad{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;padding:10px 0;}.ca-tejp-rad+.ca-tejp-rad{border-top:1px solid rgba(196,181,253,.12);}.ca-tejp-namn{grid-column:1/-1;text-align:center;font-size:.8rem;font-weight:600;color:#cfc6f7;}',

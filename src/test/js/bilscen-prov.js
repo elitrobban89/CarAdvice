@@ -24,10 +24,10 @@ function klippUt(namn) {
   throw new Error("hittade inte slutet på " + namn);
 }
 
-const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caMyntVarde, caMyntRulle } = new Function(
-  "var caFigurNr = 0, caIsLeasing = false, caCurrentKm = 15000;\nfunction caScenTco(r) { return r.tco ? { perMonth: r.tco } : null; }\n" +
-  ["caVerkligKm", "caMyntVarde", "caMyntRulle", "caEsc", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLaddKalender", "caLevandeFigur"].map(klippUt).join("\n") +
-  "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caMyntVarde, caMyntRulle };")();
+const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caMyntVarde, caMyntRulle, caSakerhetHtml } = new Function(
+  "function caPlattRubrik(i, t) { return t; }\nvar caFigurNr = 0, caIsLeasing = false, caCurrentKm = 15000;\nfunction caScenTco(r) { return r.tco ? { perMonth: r.tco } : null; }\n" +
+  ["caVerkligKm", "caMyntVarde", "caMyntRulle", "caEsc", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLaddKalender", "caLevandeFigur", "caSakerhetHtml"].map(klippUt).join("\n") +
+  "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caMyntVarde, caMyntRulle, caSakerhetHtml };")();
 
 let fel = 0;
 function prov(namn, fn) {
@@ -47,6 +47,13 @@ prov("bäst märks på rätt bil: lägst kostnad, störst bagage", () => {
   const f = caScenFakta([diesel, bensin, el]);
   assert.deepStrictEqual(f.map((x) => rad(x, "Totalkostnad").bast), [false, false, true]);
   assert.strictEqual(rad(f[1], "Bagage").bast, true);
+});
+
+prov("krocktestet: tända stjärnor och staplar följer texten från backend", () => {
+  const h = caSakerhetHtml("★★★★☆ · 91% vuxna · 85% barn · Euro NCAP 2020");
+  assert.strictEqual((h.match(/ca-ncap-pa/g) || []).length, 4);
+  assert.ok(h.includes("4 av 5") && h.includes("width:91%") && h.includes("width:85%") && h.includes("Euro NCAP 2020"));
+  assert.ok(caSakerhetHtml("Ej <b>testad").includes("Ej &lt;b&gt;testad"), "text utan stjärnor visas som den är");
 });
 
 prov("en ensam elbil får ingen stjärna för räckvidd", () => {
