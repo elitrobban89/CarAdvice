@@ -919,6 +919,7 @@ function caBurnout(ram) {
     }
 
     visare.setAttribute('transform', 'rotate(' + (-120 + 240 * Math.min(1, l.varv)).toFixed(1) + ' 40 40)');
+    visare.parentNode.style.setProperty('--v', Math.min(1, l.varv).toFixed(3));
     var kmh = Math.round(l.fart * 36);
     if (kmh !== sistaHastighet) { sistaHastighet = kmh; tal.textContent = kmh; }
   }
@@ -931,7 +932,8 @@ function caVarvraknare() {
   var streck = '';
   for (var i = 0; i <= 8; i++) streck += '<path d="M40 9v' + (i % 2 ? 4 : 7) + '" stroke="' + (i > 6 ? '#ff5470' : '#e9e4ff') + '" stroke-width="2" transform="rotate(' + (-120 + i * 30) + ' 40 40)"/>';
   return '<svg class="ca-varv" viewBox="0 0 80 80"><circle cx="40" cy="40" r="38" fill="rgba(18,11,42,.78)" stroke="rgba(255,214,170,.5)" stroke-width="1.5"/>' +
-    '<path d="M69.5 57A34 34 0 0 0 72.3 29.5" fill="none" stroke="#ff5470" stroke-width="3" opacity=".8"/>' + streck +
+    '<path d="M69.5 57A34 34 0 0 0 72.3 29.5" fill="none" stroke="#ff5470" stroke-width="3" opacity=".45"/>' + streck +
+    '<path class="ca-varv-bage" d="M10.56 57A34 34 0 1 1 69.44 57" pathLength="1" fill="none" stroke="color-mix(in srgb,#ff3d5e calc(var(--v,0)*var(--v,0)*100%),#ffb45c)" stroke-width="3.5"/>' +
     '<path class="ca-varv-visare" d="M38.4 46L40 13l1.6 33z" fill="#ff8a5c"/><circle cx="40" cy="40" r="4.5" fill="#fff"/>' +
     '<text class="ca-varv-tal" x="40" y="62" text-anchor="middle">0</text><text class="ca-varv-enhet" x="40" y="70" text-anchor="middle">km/h</text></svg>';
 }
@@ -3006,6 +3008,7 @@ CA_SPEC_IKON['Fördelar'] = ['#7dffc6', '<circle cx="12" cy="12" r="9"/><path cl
 CA_SPEC_IKON['Nackdel'] = ['#fca5a5', '<path d="M12 3.5L2.5 20h19z"/><path class="ca-lev-blink" d="M12 10v4.5M12 17v.3"/>'];
 CA_SPEC_IKON['Expert'] = ['#c4b5fd', '<path d="M4 5h16v11h-9l-4 4v-4H4z"/><path class="ca-lev-blink" d="M8 9h8"/><path class="ca-lev-blink ca-lev-blink2" d="M8 12h5"/>'];
 CA_SPEC_IKON['Passar dig'] = ['#f0abfc', '<circle cx="12" cy="7.5" r="4"/><path d="M4 21c.6-4.600 3.800-7 8-7s7.400 2.400 8 7"/><path class="ca-lev-blink" d="M17.500 4.500l1.500 1.500 2.800-3"/>'];
+CA_SPEC_IKON['Provkör'] = ['#3b1a5a', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M3.400 10.500l6-.3M20.600 10.500l-6-.3M12 14.600V21"/>'];
 CA_SPEC_IKON['Säkerhet'] = ['#7dd3fc', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9.5C7.5 20 4 17 4 12V6z"/><path class="ca-lev-blink" d="M8.5 12l2.5 2.5 4.5-5"/>'];
 CA_SPEC_IKON['Kostnad'] = ['#fbbf24', '<ellipse class="ca-lev-hopp" cx="12" cy="6" rx="7.5" ry="3" fill="#fbbf24" fill-opacity=".45"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>'];
 CA_SPEC_IKON['Värdeminskning'] = ['#a78bfa', '<path d="M3 4v16h18"/><g class="ca-lev-hopp"><path d="M7 7l4 4 3-2.500 5 5.500M19 10v4h-4"/></g>'];
@@ -3546,6 +3549,7 @@ function caEmblemHtml(title) {
     '#ca-cards .ca-platta .ca-con{padding:0;border:0;background:none;font-size:.93rem;color:#fde9b8;}#ca-cards .ca-platta .ca-fit,#ca-cards .ca-platta .ca-expert-text{padding:0;font-size:.93rem;font-style:normal;line-height:1.55;}',
     '.ca-ncap-topp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;}.ca-ncap-topp svg{flex:none;width:124px!important;height:23px!important;overflow:visible;}.ca-ncap-topp b{font-size:.95rem;color:#fff;}.ca-ncap-topp small{margin-left:auto;font-size:.78rem;color:#bdb3e6;}',
     '.ca-ncap-st{fill:#3b2f78;}.ca-ncap-pa{fill:#fbbf24;}.ca-ncap-rad{display:grid;grid-template-columns:86px minmax(0,1fr) 42px;align-items:center;gap:10px;margin-top:9px;font-size:.84rem;color:#ddd6fe;}.ca-ncap-rad i{display:block;height:8px;border-radius:4px;overflow:hidden;background:rgba(8,5,26,.55);}.ca-ncap-rad u{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#0ea5e9,#7dd3fc);}.ca-ncap-rad b{text-align:right;color:#fff;font-variant-numeric:tabular-nums;}',
+    '#ca-cards .ca-kor-bil{display:flex;align-items:center;gap:12px;min-height:58px;margin:16px 0 0;padding:8px 20px 8px 14px;border:0;border-radius:15px;text-align:left;font-family:inherit;font-size:1.02rem;font-weight:800;line-height:1.25;color:#3b1a5a;cursor:pointer;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 5px 0 #a8573f,0 16px 24px -10px rgba(10,4,30,.7);transition:transform .15s;}#ca-cards .ca-kor-bil:hover{transform:translateY(-2px);}#ca-cards .ca-kor-bil:active{transform:translateY(4px);}.ca-kor-bil small{display:block;font-size:.8rem;font-weight:600;color:#6b3a5e;}.ca-kor-bil .ca-spec-ikon{width:30px!important;height:30px!important;}@media(max-width:520px){#ca-cards .ca-kor-bil{width:100%;}}',
     // Vägen vidare: annonserna är det man ska trycka på och ser ut så.
     '#ca-cards .ca-kort-gor .ca-market-links{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}#ca-cards .ca-kort-gor .ca-market-links a{justify-content:space-between;gap:10px;min-height:60px;padding:9px 17px;border:0;border-radius:15px;font-size:1.12rem;font-weight:800;line-height:1.2;color:#fff;text-decoration:none;' +
       'background:linear-gradient(180deg,#a855f7,#6d4be8);box-shadow:inset 0 2px 0 rgba(255,255,255,.32),0 6px 0 #3d1b80,0 18px 26px -12px rgba(139,92,246,.8);transition:transform .18s,box-shadow .18s,filter .18s;}#ca-cards .ca-kort-gor .ca-market-links .ca-bytbil-btn{background:linear-gradient(180deg,#2f7fe0,#2456b8);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 6px 0 #14316e,0 18px 26px -12px rgba(56,130,246,.75);}',
@@ -3770,6 +3774,8 @@ function caKopplaScen(container) {
   valj(0, false);
 }
 
+function caStillaRorelse() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+
 /** Rubriken på en textplatta: samma ikon och storlek som i bilens sifferrutor. */
 function caPlattRubrik(ikon, text) {
   return '<h4 class="ca-platt-rub">' + caSpecIkon(ikon) + text + '</h4>';
@@ -3845,6 +3851,7 @@ function caRenderCards(recommendations) {
         '</div>' +
         '<div class="ca-card-body">' +
           '<div class="ca-why">' + caEsc(r.whyRecommended) + '</div>' +
+          (window.caDrom3d && window.caDrom3d.klar && !caStillaRorelse() ? '<button type="button" class="ca-kor-bil" data-idx="' + i + '">' + caSpecIkon('Provkör') + '<span>Provkör ' + caEsc(r.title.replace(/\s*\(\d{4}\)\s*$/, '')) + '<small>Gasa iväg i bilden högst upp</small></span></button>' : '') +
           '<div class="ca-kort-spalter"><div>' +
           '<div class="ca-platta ca-platta-plus">' + caPlattRubrik('Fördelar', 'Fördelar') + '<ul class="ca-pros">' + prosHtml + '</ul></div>' +
           '<div class="ca-platta ca-platta-minus">' + caPlattRubrik('Nackdel', 'Tänk på') + '<div class="ca-con">' + caEsc(r.con) + '</div></div>' +
@@ -3892,6 +3899,14 @@ function caRenderCards(recommendations) {
     caRenderCompare(recommendations);
     caIkonVila(container.querySelectorAll('.ca-spec-del, .ca-kost'));
     caWireFeedback(container);
+    // Provkörningen: samma kaross som i sökningen, förslagets egen färg och bilens riktiga hästkrafter
+    var provKat = document.getElementById('ca-category').value;
+    container.querySelectorAll('.ca-kor-bil').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var i = +btn.dataset.idx, r = recommendations[i], ice = caIceSpec(r);
+        window.caDrom3d.kor({ kat: provKat, namn: r.title.replace(/\s*\(\d{4}\)\s*$/, ''), hk: r.horsepower || (ice && ice.horsepower) || 0, lack: ['#a894ff', '#2f9df2', '#1fd08a'][i % 3], tillbaka: document.getElementById('ca-kort-' + i) });
+      });
+    });
     container.querySelectorAll('.ca-ask-btn').forEach(function(btn) {
       btn.addEventListener('click', function() {
         var title = btn.dataset.title;
@@ -6485,7 +6500,7 @@ function caFcRenderResult(recs, omrakning) {
     '@keyframes ca-vag-omkorning{0%,30%{transform:translateX(-260px)}62%,100%{transform:translateX(1500px)}}',
     '.ca-vag-stjarnfall{left:82%;top:-6px;width:70px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,#fff,transparent);opacity:0;animation:ca-vag-stjarnfall 19s ease-in 4s infinite;}@keyframes ca-vag-stjarnfall{0%{opacity:0;transform:rotate(-24deg) translateX(0)}1%{opacity:1}5%,100%{opacity:0;transform:rotate(-24deg) translateX(-330px)}}',
     // Sökningen: allt går fortare, och de andra bilarna ligger i filen bortom och blir omkörda
-    '#ca-sok-scen{margin:4px 0 0;text-align:left;}.ca-vag-fort .ca-vag-kaross{animation-duration:.16s;}.ca-vag-rok{left:0;top:0;width:100%;height:190px;}.ca-varv{position:absolute;right:14px;top:12px;width:78px;height:78px;filter:drop-shadow(0 6px 10px rgba(10,4,30,.5));}.ca-varv-tal{fill:#fff;font:800 13px system-ui,sans-serif;}.ca-varv-enhet{fill:#cfc6f7;font:600 7px system-ui,sans-serif;}#ca-wrap #ca-loader-text{margin:16px 0 4px;font-size:1.05rem;font-weight:700;color:#fff;}',
+    '#ca-sok-scen{margin:4px 0 0;text-align:left;}.ca-vag-fort .ca-vag-kaross{animation-duration:.16s;}.ca-vag-rok{left:0;top:0;width:100%;height:190px;}.ca-varv{position:absolute;right:14px;top:12px;width:78px;height:78px;filter:drop-shadow(0 6px 10px rgba(10,4,30,.5));}.ca-varv-bage{stroke-dasharray:var(--v,0) 2;}.ca-varv-tal{fill:#fff;font:800 13px system-ui,sans-serif;}.ca-varv-enhet{fill:#cfc6f7;font:600 7px system-ui,sans-serif;}#ca-wrap #ca-loader-text{margin:16px 0 4px;font-size:1.05rem;font-weight:700;color:#fff;}',
     '.ca-vag-omkord{left:0;top:110px;width:122px;height:40px;transform:translateX(1500px);animation:ca-vag-omkord 4.4s linear infinite;}.ca-vag-omkord svg{display:block;width:100%;height:100%;overflow:visible;}@keyframes ca-vag-omkord{from{transform:translateX(1000px)}to{transform:translateX(-240px)}}',
     '#ca-sok-scen .ca-vag-bil{left:38%;top:118px;width:198px;height:64px;transform-origin:22% 95%;}',
     '@media(max-width:560px){.ca-vag{--vs:.74;}#ca-sok-scen .ca-vag-bil{left:24%;}.ca-varv{width:62px;height:62px;right:9px;top:8px;}.ca-vag-bil{left:12%;}.ca-rubrikrad{gap:9px;margin-bottom:11px;}}',
@@ -6716,6 +6731,7 @@ function caLaddaDrom3d() {
   document.head.appendChild(s);
 }
 window.caBurnLage = caBurnLage;
+window.caVarvraknare = caVarvraknare;
 window.caUpdateSliderFill = caUpdateSliderFill;
 /** Tillbaka till SVG-bilarna när 3D-ytan försvunnit. */
 window.caDromSvg = function() {

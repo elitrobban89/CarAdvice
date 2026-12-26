@@ -11,7 +11,7 @@ const STATIC = path.join(__dirname, '../../main/resources/static/');
 const kod = fs.readFileSync(STATIC + 'drombil-3d.js', 'utf8'), huvud = fs.readFileSync(STATIC + 'car-advice-main.js', 'utf8');
 const fonster = { addEventListener() {} };
 new Function('window', 'document', kod)(fonster, { createElement: () => ({}), readyState: 'loading' });
-const { BILAR, byggBil, kamera, byt, sok } = fonster.caDrom3d;
+const { BILAR, byggBil, kamera, byt, sok, korStart, korSteg } = fonster.caDrom3d;
 
 let fel = 0;
 function prov(namn, f) { try { f(); console.log('  ok    ' + namn); } catch (e) { fel++; console.log('  FEL   ' + namn + '\n          ' + e.message); } }
@@ -51,6 +51,34 @@ prov('innan grafikkortet svarat rör modulen ingenting', () => {
   assert.strictEqual(fonster.caDrom3d.klar, false);
   assert.strictEqual(byt.call(fonster.caDrom3d, 'suv'), undefined);
   assert.strictEqual(sok.call(fonster.caDrom3d, {}), null);
+});
+
+/** Kör ett helt varv. forare får läget och bestämmer gas, broms och fil. */
+function varv(hk, forare) {
+  const g = korStart(hk); let topp = 0;
+  for (let t = 0; t < 70 && !g.slut; t += 1 / 60) { const styr = { gas: true, broms: false }; forare(g, styr); korSteg(g, styr, 1 / 60, 4.8); topp = Math.max(topp, g.v); }
+  return { g, topp };
+}
+const ledig = (g, fil) => Math.min(...g.trafik.filter(t => t.fil === fil && t.x > -7).map(t => t.x), 999);
+/** Byter fil när bilen framför är nära och den andra filen är fri. Annars bromsar den. */
+function forsiktig(g, styr) {
+  const fram = ledig(g, g.fil), bredvid = ledig(g, 1 - g.fil), fart = Math.max(0, g.v - 19);
+  if (Math.abs(g.z - [0, -3.5][g.fil]) < .3 && fram < 30 + fart && bredvid > fram + 6) g.fil = 1 - g.fil;
+  if (ledig(g, g.fil) < 9 + fart * fart / 14) { styr.gas = false; styr.broms = true; }
+}
+
+prov('provkörningen går att köra utan krock, och den som tittar kör om många', () => {
+  let krockar = 0, omkorda = 0;
+  for (let i = 0; i < 40; i++) { const { g } = varv(204, forsiktig); krockar += g.krockar; omkorda += g.omkorda; assert.ok(g.slut && g.kvar === 0); }
+  assert.ok(krockar / 40 < .5, 'krockar per varv ' + krockar / 40);
+  assert.ok(omkorda / 40 > 10, 'omkörda per varv ' + omkorda / 40);
+});
+
+prov('fler hästkrafter ger snabbare bil, och den som bara gasar krockar men fastnar inte', () => {
+  const tid = hk => { const g = korStart(hk); g.trafik = []; let t = 0; while (g.v < 100 / 3.6 && t < 60) { korSteg(g, { gas: true }, 1 / 60, 4.8); if (g.start <= 0) t += 1 / 60; } return t; };
+  assert.ok(tid(300) < tid(150) && tid(150) < tid(75) && tid(204) > 5 && tid(204) < 12, [75, 150, 204, 300].map(tid).map(x => x.toFixed(1)).join(' '));
+  const { g } = varv(150, () => {});
+  assert.ok(g.krockar > 0 && g.stracka > 600 && Number.isFinite(g.v), g.krockar + ' ' + g.stracka);
 });
 
 if (fel) process.exit(1);
