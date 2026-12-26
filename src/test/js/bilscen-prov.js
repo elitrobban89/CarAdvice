@@ -24,10 +24,10 @@ function klippUt(namn) {
   throw new Error("hittade inte slutet på " + namn);
 }
 
-const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur } = new Function(
+const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caMyntVarde, caMyntRulle } = new Function(
   "var caFigurNr = 0, caIsLeasing = false, caCurrentKm = 15000;\nfunction caScenTco(r) { return r.tco ? { perMonth: r.tco } : null; }\n" +
-  ["caVerkligKm", "caEsc", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLaddKalender", "caLevandeFigur"].map(klippUt).join("\n") +
-  "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur };")();
+  ["caVerkligKm", "caMyntVarde", "caMyntRulle", "caEsc", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLaddKalender", "caLevandeFigur"].map(klippUt).join("\n") +
+  "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caMyntVarde, caMyntRulle };")();
 
 let fel = 0;
 function prov(namn, fn) {
@@ -72,6 +72,19 @@ prov("motorns hk används när bilens egna saknas", () => {
 
 prov("förbrukningen skrivs per mil med decimalkomma", () => {
   assert.strictEqual(rad(caScenFakta([diesel, bensin])[0], "Förbrukning").varde, "0,51 l/mil");
+});
+
+prov("strecket mäts mot det största värdet, och ett ensamt värde får inget streck", () => {
+  const f = caScenFakta([diesel, bensin, el]);
+  assert.strictEqual(rad(f[1], "Bagage").andel, 1);
+  assert.strictEqual(rad(f[0], "Bagage").andel, 529 / 640);
+  assert.strictEqual(rad(f[2], "Verklig räckvidd").andel, 0);
+});
+
+prov("myntrullen har ett mynt per påbörjad skiva och ryms på 40 mynt", () => {
+  const antal = (n) => (caMyntRulle(n, "#fff").match(/ca-lf-mynt/g) || []).length;
+  assert.deepStrictEqual([33.6, 3, 0.4, 0].map(antal), [34, 3, 1, 0]);
+  assert.deepStrictEqual([168000, 200000, 201000, 600000].map(caMyntVarde), [5000, 5000, 10000, 25000]);
 });
 
 const stapel = (bilar, etikett) => rad(caStapelData(bilar), etikett);
