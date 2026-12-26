@@ -37,6 +37,77 @@
   };
   var KORT_TON = { smaabil: [1, .42, .3], familjebil: [.72, .5, 1], suv: [.2, .62, 1], elbil: [.1, 1, .6], laddhybrid: [1, .68, .16] };
 
+  // ── Riktiga modeller ──────────────────────────────────────────────────────
+  // De vanligaste bilarna i Sverige: [namn, längd, bredd, höjd, hjulbas (meter), form, front, grill, bakljus, tillägg].
+  // Måtten är tillverkarnas, avrundade till centimeter. Resten är drag man känner igen bilen på, inga kopior och inga märken.
+  // form:    h halvkombi, k kombi, s sedan, f sluttande bak, u suv, c suv-kupé, v skåpform
+  // front:   0 smal, 1 liggande T, 2 ljuslist, 3 rund, 4 delad, 5 fyrkantig, 6 svept
+  // grill:   0 stängd, 1 bred, 2 hög, 3 två njurar, 4 smal, 5 stående med snedstreck
+  // bakljus: 0 två liggande, 1 stående upp längs rutan, 2 list tvärs över, 3 två block, 4 fyrkantiga, 5 runda
+  // tillägg: r takräcke, t svart tak, p svart plast runt hjulen
+  // Första träffen gäller, så den längre modellbeteckningen står före den kortare.
+  var MODELLER = [
+    ['volvo ex30', 4.23, 1.84, 1.55, 2.65, 'u', 1, 0, 1, 't'], ['volvo ex90', 5.04, 1.96, 1.74, 2.99, 'u', 1, 0, 1, 'r'], ['volvo ex60', 4.80, 1.90, 1.64, 2.97, 'u', 1, 0, 1, ''],
+    ['volvo (ex|xc)40|volvo ec40|volvo c40', 4.44, 1.87, 1.65, 2.70, 'u', 1, 5, 1, 'rtp'], ['volvo xc60', 4.71, 1.90, 1.66, 2.87, 'u', 1, 5, 1, 'rp'], ['volvo xc90', 4.95, 1.92, 1.77, 2.98, 'u', 1, 5, 1, 'rp'], ['volvo xc70', 4.84, 1.87, 1.60, 2.81, 'k', 6, 5, 1, 'rp'],
+    ['volvo v90', 4.94, 1.88, 1.48, 2.94, 'k', 1, 5, 1, 'r'], ['volvo v70', 4.81, 1.86, 1.55, 2.82, 'k', 6, 5, 1, 'r'], ['volvo v60', 4.76, 1.85, 1.43, 2.87, 'k', 1, 5, 1, 'r'], ['volvo v[45]0', 4.37, 1.80, 1.44, 2.65, 'h', 6, 5, 1, ''], ['volvo s[69]0', 4.76, 1.85, 1.43, 2.87, 's', 1, 5, 3, ''],
+    ['volkswagen id\\.? ?3', 4.26, 1.81, 1.56, 2.77, 'h', 2, 0, 0, 't'], ['volkswagen id\\.? ?4', 4.58, 1.85, 1.64, 2.77, 'u', 2, 0, 2, 'rtp'], ['volkswagen id\\.? ?5', 4.60, 1.85, 1.61, 2.77, 'c', 2, 0, 2, 'tp'], ['volkswagen id\\.? ?7', 4.96, 1.86, 1.54, 2.97, 'f', 2, 0, 2, ''], ['volkswagen id\\.? ?buzz', 4.71, 1.99, 1.92, 2.99, 'v', 2, 0, 2, 't'],
+    ['volkswagen e-?up|volkswagen up', 3.60, 1.65, 1.49, 2.42, 'h', 5, 4, 3, ''], ['volkswagen polo', 4.07, 1.75, 1.45, 2.55, 'h', 6, 4, 3, ''], ['volkswagen (e-?)?golf (variant|sportscombi|kombi)', 4.63, 1.79, 1.48, 2.69, 'k', 6, 4, 0, 'r'], ['volkswagen (e-?)?golf', 4.28, 1.79, 1.48, 2.63, 'h', 6, 4, 0, ''],
+    ['volkswagen passat', 4.77, 1.83, 1.48, 2.79, 'k', 6, 1, 0, 'r'], ['volkswagen arteon', 4.87, 1.87, 1.44, 2.84, 'f', 2, 1, 0, ''], ['volkswagen (t-roc|taigo)', 4.24, 1.82, 1.57, 2.60, 'u', 0, 1, 0, 'tp'], ['volkswagen t-cross', 4.11, 1.76, 1.58, 2.55, 'u', 0, 1, 2, 'rp'], ['volkswagen tiguan', 4.51, 1.84, 1.68, 2.68, 'u', 0, 1, 0, 'rp'], ['volkswagen touareg', 4.88, 1.98, 1.72, 2.90, 'u', 0, 2, 0, 'r'], ['volkswagen (touran|sharan|caddy|multivan)', 4.53, 1.83, 1.66, 2.79, 'v', 6, 4, 0, 'r'],
+    ['tesla model 3', 4.69, 1.85, 1.44, 2.88, 'f', 6, 0, 0, 't'], ['tesla model y', 4.75, 1.92, 1.62, 2.89, 'c', 6, 0, 0, 't'], ['tesla model s', 4.98, 1.96, 1.44, 2.96, 'f', 6, 0, 0, ''], ['tesla model x', 5.04, 2.00, 1.68, 2.97, 'c', 6, 0, 0, ''],
+    ['polestar 2', 4.61, 1.86, 1.48, 2.74, 'f', 1, 4, 2, ''], ['polestar [34]', 4.87, 1.97, 1.60, 2.98, 'c', 1, 0, 2, ''],
+    ['kia (e-)?niro', 4.42, 1.83, 1.57, 2.72, 'u', 4, 4, 1, 'rtp'], ['kia ev6', 4.68, 1.88, 1.55, 2.90, 'c', 0, 0, 2, 'p'], ['kia ev9', 5.01, 1.98, 1.76, 3.10, 'u', 4, 0, 1, 'rp'], ['kia ev[345]', 4.30, 1.85, 1.56, 2.68, 'u', 4, 0, 1, 'tp'], ['kia (e-)?soul', 4.20, 1.80, 1.61, 2.60, 'u', 0, 4, 1, 'tp'],
+    ['kia picanto', 3.60, 1.60, 1.49, 2.40, 'h', 6, 4, 3, ''], ['kia (rio|stonic)', 4.07, 1.73, 1.45, 2.58, 'h', 6, 4, 0, ''], ['kia (ceed|cee.?d|proceed).*(sw|kombi|sportswagon)', 4.60, 1.80, 1.47, 2.65, 'k', 6, 4, 0, 'r'], ['kia (xceed|ceed|cee.?d|proceed)', 4.33, 1.80, 1.45, 2.65, 'h', 6, 4, 0, ''], ['kia optima', 4.86, 1.86, 1.47, 2.81, 'k', 6, 4, 0, 'r'], ['kia sportage', 4.52, 1.87, 1.65, 2.68, 'u', 4, 2, 2, 'rp'], ['kia sorento', 4.81, 1.90, 1.70, 2.82, 'u', 5, 2, 3, 'rp'],
+    ['hyundai ioniq 5', 4.64, 1.89, 1.61, 3.00, 'h', 5, 0, 4, 'p'], ['hyundai ioniq 6', 4.86, 1.88, 1.50, 2.95, 'f', 5, 0, 4, ''], ['hyundai ioniq 9', 5.06, 1.98, 1.79, 3.13, 'u', 5, 0, 4, ''], ['hyundai ioniq', 4.47, 1.82, 1.45, 2.70, 'f', 6, 4, 0, ''], ['hyundai kona', 4.21, 1.80, 1.57, 2.60, 'u', 4, 0, 4, 'rtp'], ['hyundai (tucson|santa)', 4.51, 1.87, 1.65, 2.68, 'u', 4, 2, 2, 'rp'], ['hyundai i10', 3.67, 1.68, 1.48, 2.43, 'h', 6, 1, 3, ''], ['hyundai (i20|bayon|inster)', 4.04, 1.78, 1.45, 2.58, 'h', 6, 1, 2, 't'], ['hyundai i30.*(kombi|wagon)', 4.59, 1.80, 1.47, 2.65, 'k', 6, 1, 0, 'r'], ['hyundai i30', 4.34, 1.80, 1.46, 2.65, 'h', 6, 1, 0, ''],
+    ['skoda enyaq.*(coupe|cupe)', 4.65, 1.88, 1.62, 2.77, 'c', 6, 2, 0, 'p'], ['skoda enyaq', 4.65, 1.88, 1.62, 2.77, 'u', 6, 2, 0, 'r'], ['skoda elroq', 4.49, 1.88, 1.63, 2.77, 'u', 4, 0, 0, 'r'], ['skoda (superb)', 4.86, 1.86, 1.48, 2.84, 'k', 6, 2, 0, 'r'], ['skoda octavia', 4.69, 1.83, 1.47, 2.69, 'k', 6, 2, 0, 'r'], ['skoda fabia', 4.00, 1.73, 1.47, 2.47, 'h', 6, 2, 3, ''], ['skoda (scala|rapid)', 4.36, 1.79, 1.47, 2.65, 'h', 6, 2, 0, ''], ['skoda citigo', 3.60, 1.65, 1.48, 2.42, 'h', 5, 2, 3, ''], ['skoda (kamiq|karoq|yeti)', 4.38, 1.84, 1.60, 2.64, 'u', 4, 2, 0, 'rp'], ['skoda kodiaq', 4.70, 1.88, 1.68, 2.79, 'u', 4, 2, 0, 'rp'],
+    ['bmw i3', 4.00, 1.78, 1.58, 2.57, 'h', 5, 3, 3, 't'], ['bmw (i4|4-?serie|4[2-4]\\d)', 4.78, 1.85, 1.45, 2.86, 'f', 0, 3, 0, ''], ['bmw (ix3|x3)', 4.71, 1.89, 1.68, 2.86, 'u', 0, 3, 0, 'r'], ['bmw (ix1|x1|ix2|x2)', 4.50, 1.85, 1.64, 2.69, 'u', 0, 3, 0, 'rp'], ['bmw (ix|x5|x6|x7)', 4.93, 1.98, 1.72, 2.98, 'u', 0, 3, 0, ''], ['bmw (1-?serie|1[1-4]\\d)', 4.32, 1.79, 1.43, 2.67, 'h', 0, 3, 0, ''], ['bmw (2-?serie|2[1-3]\\d)', 4.38, 1.82, 1.58, 2.67, 'v', 0, 3, 0, ''], ['bmw (i5|5-?serie|5[2-5]\\d)', 4.97, 1.87, 1.49, 2.98, 'k', 0, 3, 0, 'r'], ['bmw', 4.71, 1.83, 1.44, 2.85, 'k', 0, 3, 0, 'r'],
+    ['mercedes.*(eqa|gla)', 4.46, 1.83, 1.62, 2.73, 'u', 0, 2, 2, 'p'], ['mercedes.*(eqb|glb)', 4.68, 1.83, 1.67, 2.83, 'u', 5, 2, 2, 'rp'], ['mercedes.*(eqc|glc|gle|gl)', 4.72, 1.89, 1.64, 2.87, 'u', 0, 2, 0, 'r'], ['mercedes.*(eqe|eqs|cla)', 4.95, 1.91, 1.50, 3.12, 'f', 6, 2, 2, ''], ['mercedes.*\\ba ?\\d*', 4.42, 1.80, 1.44, 2.73, 'h', 6, 2, 0, ''], ['mercedes.*\\bb ?\\d', 4.42, 1.80, 1.56, 2.73, 'v', 6, 2, 0, ''], ['mercedes', 4.75, 1.82, 1.46, 2.86, 'k', 6, 2, 0, 'r'],
+    ['audi q4', 4.59, 1.87, 1.63, 2.76, 'u', 0, 2, 2, 'r'], ['audi (q8 )?e-tron(?! gt)|audi q[78]', 4.90, 1.94, 1.63, 2.93, 'u', 0, 2, 2, 'r'], ['audi (e-tron gt|a[57])', 4.90, 1.93, 1.41, 2.90, 'f', 0, 2, 2, ''], ['audi q[23]', 4.48, 1.85, 1.62, 2.68, 'u', 0, 2, 0, 'rp'], ['audi s?q[56]', 4.68, 1.89, 1.66, 2.82, 'u', 0, 2, 0, 'r'], ['audi a1', 4.03, 1.74, 1.41, 2.56, 'h', 0, 2, 3, ''], ['audi (a|s|rs) ?3', 4.34, 1.82, 1.43, 2.64, 'h', 0, 2, 0, ''], ['audi a6', 4.94, 1.89, 1.47, 2.92, 'k', 0, 2, 2, 'r'], ['audi', 4.76, 1.85, 1.44, 2.82, 'k', 0, 2, 0, 'r'],
+    ['toyota aygo x', 3.70, 1.74, 1.53, 2.43, 'u', 6, 2, 3, 'tp'], ['toyota aygo', 3.46, 1.62, 1.46, 2.34, 'h', 6, 1, 1, ''], ['toyota yaris cross', 4.18, 1.77, 1.60, 2.56, 'u', 6, 2, 2, 'rp'], ['toyota yaris', 3.94, 1.75, 1.50, 2.56, 'h', 6, 2, 2, ''], ['toyota corolla (touring|kombi|sports)|toyota corolla$|toyota auris', 4.65, 1.79, 1.46, 2.70, 'k', 6, 2, 0, 'r'], ['toyota corolla cross', 4.46, 1.83, 1.62, 2.64, 'u', 6, 2, 0, 'rp'], ['toyota corolla', 4.37, 1.79, 1.44, 2.64, 'h', 6, 2, 0, ''], ['toyota c-?hr', 4.38, 1.80, 1.56, 2.64, 'c', 6, 1, 2, 'tp'], ['toyota rav ?4', 4.60, 1.86, 1.69, 2.69, 'u', 0, 2, 0, 'rp'], ['toyota (bz4x|bz)', 4.69, 1.86, 1.65, 2.85, 'u', 0, 0, 2, 'rtp'], ['toyota prius', 4.60, 1.78, 1.42, 2.75, 'f', 6, 4, 2, ''],
+    ['subaru solterra', 4.69, 1.86, 1.65, 2.85, 'u', 0, 0, 2, 'rtp'], ['subaru (outback|legacy|levorg)', 4.87, 1.88, 1.68, 2.75, 'k', 6, 1, 3, 'rp'], ['subaru', 4.64, 1.82, 1.71, 2.67, 'u', 6, 1, 3, 'rp'],
+    ['nissan leaf', 4.49, 1.79, 1.54, 2.70, 'h', 6, 1, 1, 't'], ['nissan ariya', 4.60, 1.85, 1.66, 2.78, 'c', 0, 0, 2, 'tp'], ['nissan qashqai', 4.43, 1.84, 1.63, 2.67, 'u', 6, 2, 0, 'rp'], ['nissan (juke|micra)', 4.21, 1.80, 1.60, 2.64, 'c', 3, 1, 0, 'tp'], ['nissan', 4.68, 1.84, 1.73, 2.71, 'u', 4, 2, 0, 'rp'],
+    ['renault megane e', 4.20, 1.77, 1.50, 2.69, 'h', 0, 0, 2, 'tp'], ['renault zoe', 4.09, 1.73, 1.56, 2.59, 'h', 6, 4, 3, ''], ['renault (scenic)', 4.47, 1.86, 1.57, 2.78, 'u', 0, 0, 2, 'tp'], ['renault 5', 3.92, 1.77, 1.50, 2.54, 'h', 5, 0, 1, 't'], ['renault clio', 4.05, 1.80, 1.44, 2.58, 'h', 6, 1, 0, ''], ['renault (captur|kadjar|austral|arkana)', 4.23, 1.80, 1.58, 2.64, 'u', 6, 1, 0, 'rtp'], ['renault megane', 4.63, 1.81, 1.45, 2.71, 'k', 6, 1, 2, 'r'],
+    ['mg ?4|mg mg4', 4.29, 1.84, 1.50, 2.71, 'h', 0, 0, 2, 't'], ['mg ?5|mg mg5', 4.60, 1.82, 1.54, 2.67, 'k', 6, 0, 0, 'r'], ['mg.*zs', 4.32, 1.81, 1.65, 2.59, 'u', 6, 0, 0, 'rp'], ['mg', 4.67, 1.92, 1.66, 2.77, 'u', 0, 1, 2, 'rp'],
+    ['byd dolphin', 4.29, 1.77, 1.57, 2.70, 'h', 6, 0, 2, 't'], ['byd (seal u|sealion|tang)', 4.79, 1.89, 1.67, 2.77, 'u', 6, 0, 2, 'r'], ['byd (seal|han)', 4.80, 1.88, 1.46, 2.92, 'f', 6, 0, 2, ''], ['byd', 4.46, 1.88, 1.62, 2.72, 'u', 0, 0, 2, 'rp'],
+    ['peugeot 10[78]', 3.48, 1.62, 1.46, 2.34, 'h', 6, 1, 3, ''], ['peugeot (e-)?208', 4.06, 1.75, 1.43, 2.54, 'h', 0, 1, 2, 't'], ['peugeot (e-)?308.*(sw|kombi)', 4.64, 1.85, 1.44, 2.73, 'k', 0, 2, 0, 'r'], ['peugeot (e-)?308', 4.37, 1.85, 1.44, 2.68, 'h', 0, 2, 0, ''], ['peugeot (e-)?508', 4.78, 1.86, 1.42, 2.79, 'k', 0, 2, 2, 'r'], ['peugeot (e-)?[2345]00[68]', 4.45, 1.84, 1.62, 2.67, 'u', 0, 2, 2, 'rtp'],
+    ['citroen (e-?)?c1', 3.47, 1.62, 1.46, 2.34, 'h', 3, 1, 3, 't'], ['citroen (e-?)?c3', 4.01, 1.75, 1.57, 2.54, 'h', 4, 1, 3, 'tp'], ['citroen (e-?)?c4', 4.36, 1.80, 1.52, 2.67, 'c', 4, 4, 3, 'p'], ['citroen (e-?)?c5', 4.50, 1.84, 1.67, 2.73, 'u', 4, 1, 4, 'rp'], ['citroen.*berlingo|peugeot.*(rifter|partner)|opel combo|renault kangoo|toyota proace city', 4.40, 1.85, 1.80, 2.79, 'v', 4, 1, 1, 'rp'],
+    ['opel (corsa|adam|karl)', 4.06, 1.77, 1.43, 2.54, 'h', 0, 4, 0, 't'], ['opel (mokka)', 4.15, 1.79, 1.53, 2.56, 'u', 0, 0, 0, 'tp'], ['opel (ampera)', 4.16, 1.77, 1.60, 2.60, 'h', 4, 0, 2, 't'], ['opel (astra|insignia)', 4.64, 1.86, 1.48, 2.73, 'k', 6, 4, 0, 'r'], ['opel', 4.48, 1.86, 1.61, 2.68, 'u', 6, 1, 0, 'rp'],
+    ['ford fiesta', 4.04, 1.74, 1.48, 2.49, 'h', 6, 2, 3, ''], ['ford focus.*(kombi|estate)|ford focus$', 4.67, 1.83, 1.48, 2.70, 'k', 6, 2, 0, 'r'], ['ford focus', 4.38, 1.83, 1.45, 2.70, 'h', 6, 2, 0, ''], ['ford mondeo', 4.87, 1.85, 1.50, 2.85, 'k', 6, 2, 0, 'r'], ['ford mustang mach', 4.71, 1.88, 1.62, 2.98, 'c', 6, 0, 3, 'tp'], ['ford (puma|ecosport)', 4.19, 1.81, 1.54, 2.59, 'u', 3, 2, 0, 'p'], ['ford (kuga|explorer|capri)', 4.61, 1.88, 1.66, 2.71, 'u', 0, 2, 0, 'rp'],
+    ['mini', 3.86, 1.73, 1.45, 2.53, 'h', 3, 2, 3, 't'], ['fiat (500e?$|500[ec ]|600)', 3.63, 1.68, 1.53, 2.32, 'h', 3, 0, 3, ''], ['fiat', 4.36, 1.79, 1.50, 2.64, 'h', 6, 1, 0, ''], ['abarth', 3.67, 1.68, 1.52, 2.32, 'h', 3, 1, 3, ''],
+    ['dacia spring', 3.70, 1.62, 1.52, 2.42, 'u', 4, 0, 3, 'rp'], ['dacia (sandero|logan)', 4.09, 1.85, 1.50, 2.60, 'h', 0, 1, 3, 'rp'], ['dacia (jogger|lodgy)', 4.55, 1.78, 1.63, 2.90, 'k', 0, 1, 1, 'rp'], ['dacia', 4.34, 1.81, 1.66, 2.66, 'u', 0, 1, 3, 'rp'],
+    ['suzuki swift', 3.86, 1.74, 1.49, 2.45, 'h', 6, 2, 3, 't'], ['suzuki (ignis|celerio)', 3.70, 1.66, 1.60, 2.44, 'h', 3, 4, 3, 'tp'], ['suzuki', 4.30, 1.79, 1.59, 2.60, 'u', 0, 2, 0, 'rp'],
+    ['mazda ?2', 4.07, 1.70, 1.50, 2.57, 'h', 6, 2, 0, ''], ['mazda ?3', 4.46, 1.80, 1.44, 2.73, 'h', 0, 2, 5, ''], ['mazda ?6', 4.81, 1.84, 1.48, 2.75, 'k', 6, 2, 0, 'r'], ['mazda mx-?30', 4.40, 1.80, 1.56, 2.66, 'c', 6, 4, 5, 'tp'], ['mazda', 4.55, 1.84, 1.68, 2.70, 'u', 6, 2, 0, 'p'],
+    ['honda e$|honda e ', 3.89, 1.75, 1.51, 2.53, 'h', 3, 0, 5, ''], ['honda jazz', 4.04, 1.69, 1.53, 2.52, 'v', 6, 1, 1, ''], ['honda civic', 4.55, 1.80, 1.41, 2.73, 'h', 6, 4, 0, ''], ['honda', 4.61, 1.86, 1.68, 2.66, 'u', 6, 2, 1, 'rp'],
+    ['cupra born', 4.32, 1.81, 1.54, 2.77, 'h', 6, 0, 2, 't'], ['cupra (leon)|seat leon', 4.64, 1.80, 1.45, 2.69, 'k', 6, 2, 2, 'r'], ['(cupra|seat) (formentor|tavascan|ateca|terramar|arona|tarraco)', 4.45, 1.84, 1.51, 2.68, 'c', 6, 2, 2, 'p'], ['seat (ibiza|mii)', 4.06, 1.78, 1.44, 2.56, 'h', 6, 2, 0, ''],
+    ['mitsubishi (outlander|eclipse)', 4.70, 1.80, 1.71, 2.67, 'u', 6, 1, 0, 'rp'], ['jaguar i-?pace', 4.68, 1.90, 1.57, 2.99, 'c', 0, 2, 0, ''], ['porsche taycan', 4.96, 1.97, 1.38, 2.90, 'f', 5, 0, 2, ''], ['porsche (macan|cayenne)', 4.78, 1.94, 1.62, 2.89, 'c', 5, 1, 2, ''], ['lexus', 4.50, 1.84, 1.55, 2.64, 'u', 6, 2, 2, 'p'], ['xpeng|zeekr|nio|lynk', 4.70, 1.90, 1.60, 2.89, 'c', 4, 0, 2, 't'], ['smart', 4.27, 1.82, 1.64, 2.75, 'h', 6, 0, 2, 't']
+  ];
+  // Rutornas läge som andel av längden, och midjans höjd som andel av bilens höjd
+  var FORMER = {
+    h: { k: [-.475, -.315, .055, .295], t: [[-1, .64], [-.8, .67], [.1, .635], [.5, .625], [.8, .58], [1, .51]] },
+    k: { k: [-.484, -.405, .045, .25], t: [[-1, .635], [-.8, .66], [.1, .645], [.48, .635], [.76, .59], [1, .505]] },
+    s: { k: [-.375, -.17, .04, .25], t: [[-1, .66], [-.8, .7], [.1, .65], [.48, .635], [.76, .59], [1, .505]] },
+    f: { k: [-.455, -.15, .05, .3], t: [[-1, .64], [-.8, .675], [.1, .635], [.5, .605], [.78, .555], [1, .47]] },
+    u: { k: [-.48, -.385, .02, .2], t: [[-1, .655], [-.8, .685], [.1, .665], [.44, .66], [.82, .635], [1, .575]] },
+    c: { k: [-.47, -.2, .04, .25], t: [[-1, .65], [-.8, .685], [.1, .645], [.48, .63], [.8, .595], [1, .525]] },
+    v: { k: [-.488, -.455, .19, .405], t: [[-1, .55], [-.8, .56], [.1, .555], [.6, .55], [.85, .535], [1, .47]] }
+  };
+  function platta(namn) { return String(namn || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s*\(.*$/, '').replace(/\s+/g, ' ').trim(); }
+  /** Nyckeln i BILAR för en riktig bil, eller null när modellen inte finns i listan. */
+  function modell(namn) {
+    var s = platta(namn);
+    for (var i = 0; i < MODELLER.length; i++) if (new RegExp('^(?:' + MODELLER[i][0] + ')').test(s)) {
+      var nyckel = 'modell' + i; if (!BILAR[nyckel]) BILAR[nyckel] = franMatt(MODELLER[i]);
+      return nyckel;
+    }
+    return null;
+  }
+  function franMatt(r) {
+    var L = r[1], H = r[3], form = FORMER[r[5]], hog = r[5] === 'u' || r[9].indexOf('p') >= 0, r0 = Math.min(.395, .2 + H * .062 + L * .012);
+    var fram = L / 2 - (L - r[4]) * .47, bak = fram - r[4], bas = r[5] === 'u' ? .26 : r[5] === 'c' || hog ? .205 : .165;
+    return { lack: '#a894ff', L: L, B: r[2] / 2, bas: bas, hjul: [bak, fram, r0], tak: H, kupe: form.k.map(function (k) { return k * L; }),
+      topp: form.t.map(function (t) { return [t[0], t[1] * H]; }), dorr: [bak + .52, (bak + fram) / 2 + .1, fram - .36],
+      reling: r[9].indexOf('r') >= 0, hajfena: r[9].indexOf('r') < 0, plast: r[9].indexOf('p') >= 0, kantig: { v: .17, u: .12, h: .05, c: .05 }[r[5]] || 0, stil: [r[6], r[7], r[8], r[9].indexOf('t') >= 0 ? 1 : 0] };
+  }
+
   function potens(v, p) { return (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), p); }
   function mjuk(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
   function kurva(pkt, s) {
@@ -91,12 +162,12 @@
   };
 
   function byggBil(m) {
-    var n = new Nat(), H = m.L / 2, W = m.B, k = m.kupe;
+    var n = new Nat(), H = m.L / 2, W = m.B, k = m.kupe, ka = m.kantig || 0;
     function midja(x) { return kurva(m.topp, x / H); }
     // Kroppen
     n.yta(60, 44, function (u, v) {
       var t = (u - .5) * Math.PI, fram = t > 0;
-      var s = potens(Math.sin(t), fram ? .5 : .46), bredd = Math.pow(Math.max(0, Math.cos(t)), fram ? .36 : .32);
+      var s = potens(Math.sin(t), (fram ? .5 : .46) - ka), bredd = Math.pow(Math.max(0, Math.cos(t)), (fram ? .36 : .32) - ka * .6);
       var x = s * H, topp = midja(x), bas = m.bas + .05 * mjuk(.8, 1, Math.abs(s));
       var a = v * Math.PI * 2, cy = (topp + bas) / 2, hh = (topp - bas) / 2 * Math.pow(Math.max(.0001, Math.cos(t)), .07);
       var c = Math.cos(a), si = Math.sin(a), y = cy - hh * potens(c, .42), h = (y - cy) / hh;
@@ -115,7 +186,7 @@
       var tak = m.tak - .035 * Math.pow((x - (k[1] + k[2]) / 2) / 1.2, 2), h = Math.max(0, tak - fot) * f;
       var a = v * Math.PI, s = Math.pow(Math.max(0, Math.sin(a)), .5), c = potens(Math.cos(a), .42);
       // Kupén följer kroppens rundning i hörnen, annars sticker foten ut som en vinge
-      var run = Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(x / H)), 2 / (x > 0 ? .5 : .46))), .16);
+      var run = Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(x / H)), 2 / ((x > 0 ? .5 : .46) - ka))), .16);
       var z = c * (W * .925 - W * .2 * s * f) * run;
       var bojd = .2 * Math.pow(z / W, 2);
       x += x > k[2] ? -bojd * mjuk(k[2], k[3], x) * 1.1 : x < k[1] ? bojd * mjuk(k[1], k[0], x) * .7 : 0;
@@ -207,7 +278,7 @@
     'p+=uPlats.xyz;p.y*=uSpegel;n.y*=uSpegel;vP=p;vN=n;gl_Position=uVP*vec4(p,1);}';
 
   var BIL_FS = GEMENSAMT + 'in vec3 vO,vP,vN;in vec4 vE;out vec4 ut;\n' +
-    'uniform vec3 uLack,uTon;uniform vec4 uHjul,uMatt,uDorr;uniform float uSnurr,uFart,uSpegel,uPod,uBroms,uGlod;\n' +
+    'uniform vec3 uLack,uTon;uniform vec4 uHjul,uMatt,uDorr,uStil;uniform float uSnurr,uFart,uSpegel,uPod,uBroms,uGlod;\n' +
     'vec3 miljo(vec3 d,float r){float y=d.y;\n' +
     'vec3 c=mix(vec3(1.55,.7,.42),vec3(.95,.3,.5),smoothstep(0.,.2+r*.2,y));c=mix(c,vec3(.36,.18,.66),smoothstep(.12,.5,y));c=mix(c,vec3(.12,.09,.36),smoothstep(.45,1.,y));\n' +
     'vec3 m=mix(vec3(.17,.09,.2),vec3(.035,.025,.07),smoothstep(0.,-.55,y));c=mix(m,c,smoothstep(-.03-r*.35,.03+r*.35,y));\n' +
@@ -244,19 +315,37 @@
     // Fronten
     ' float yf=hojd-.12;vec2 q=vec2(abs(o.z),o.y);float ly=0.;\n' +
     ' if(o.x>uMatt.x*.62){\n' +
-    '  float el=step(.5,uMatt.w)*step(uMatt.w,1.5);float ylj=uDorr.w;\n' +
-    '  float gr=ruta(vec2(o.z,o.y-ylj+.21),vec2(uMatt.y*.6,mix(.105,.035,el)),.05);gr=max(gr,ruta(vec2(o.z,o.y-ylj+.35),vec2(uMatt.y*.78,.045),.04));\n' +
-    '  float g=kant(gr)*fram;farg=mix(farg,vec3(.012)+.05*step(.5,fract(o.y*42.)),g);metall*=1.-g;glans*=1.-.5*g;\n' +
-    '  float li=ruta(vec2(q.x-uMatt.y*.74,o.y-ylj-.06*(q.x/uMatt.y-.74)),vec2(uMatt.y*.27,.052),.04);float lk=kant(li)*smoothstep(.02,.2,N.x);\n' +
-    '  farg=mix(farg,vec3(.03,.03,.05),lk);float led=kant(ruta(vec2(q.x-uMatt.y*.74,o.y-ylj-.022-.06*(q.x/uMatt.y-.74)),vec2(uMatt.y*.25,.013),.01));\n' +
-    '  float pr=kant(.03-length(vec2(q.x-uMatt.y*.68,o.y-ylj+.018)))+kant(.03-length(vec2(q.x-uMatt.y*.82,o.y-ylj+.012)));\n' +
-    '  glod+=lk*(led*vec3(3.4,3.5,4.2)+pr*vec3(3.,2.7,2.2));\n' +
-    '  glod+=el*fram*linje(o.y-ylj-.02,.008)*vec3(1.8,2.2,2.8)*step(q.x,uMatt.y*.5);\n' +
+    '  float ylj=uDorr.w,B=uMatt.y,gi=uStil.y,nd=ruta(vec2(o.z,o.y-ylj+.35),vec2(B*.78,.045),.04),gr=nd;\n' +
+    '  if(gi>.5&&gi<1.5)gr=ruta(vec2(o.z,o.y-ylj+.21),vec2(B*.6,.105),.05);else if(gi>1.5&&gi<2.5)gr=ruta(vec2(o.z,o.y-ylj+.15-.05*abs(o.z)),vec2(B*.46,.15),.05);\n' +
+    '  else if(gi>2.5&&gi<3.5)gr=ruta(vec2(q.x-.15,o.y-ylj+.045),vec2(.125,.085),.04);else if(gi>3.5&&gi<4.5)gr=ruta(vec2(o.z,o.y-ylj-.005),vec2(B*.5,.034),.02);else if(gi>4.5)gr=ruta(vec2(o.z,o.y-ylj+.075),vec2(.36,.115),.03);\n' +
+    '  float g=kant(gr)*fram,kr=(kant(gr+.014)-kant(gr))*fram*step(1.5,gi)*step(.5,abs(gi-4.));farg=mix(farg,vec3(.012)+.05*step(.5,fract(gi>2.5&&gi<3.5?o.z*46.:o.y*42.)),max(g,kant(nd)*fram));metall*=1.-g;glans*=1.-.5*g;\n' +
+    '  if(gi>4.5)kr=max(kr,g*linje(o.y-ylj+.075-o.z*.3,.009));farg=mix(farg,vec3(.72,.72,.8),kr);\n' +
+    '  float fs=uStil.x,li,led,pr=0.;vec2 a=vec2(q.x-B*.74,o.y-ylj);\n' +
+    // 0 smal och 2 ljuslist
+    '  if(fs<.5||(fs>1.5&&fs<2.5)){a.y-=.06*(q.x/B-.74);li=ruta(a,vec2(B*.27,.052),.04);led=kant(ruta(a-vec2(0,.022),vec2(B*.25,.013),.01));pr=kant(.03-length(a+vec2(B*.06,.018)))+kant(.03-length(a-vec2(B*.08,-.012)));}\n' +
+    // 1 liggande T
+    '  else if(fs<1.5){li=ruta(a,vec2(B*.25,.072),.03);led=max(kant(ruta(a,vec2(B*.25,.012),.006)),kant(ruta(a+vec2(.01,0),vec2(.016,.056),.008)));}\n' +
+    // 3 rund
+    '  else if(fs<3.5){float r=length(vec2(q.x-B*.67,a.y+.02));li=.125-r;led=kant(.012-abs(r-.103));pr=kant(.05-r);}\n' +
+    // 4 delad: smal list högt upp, lampan under
+    '  else if(fs<4.5){float n=ruta(a+vec2(-B*.03,.17),vec2(.125,.06),.03);li=max(ruta(a-vec2(0,.03),vec2(B*.25,.02),.014),n);led=kant(ruta(a-vec2(0,.03),vec2(B*.24,.012),.008));pr=kant(.034-length(a+vec2(-B*.03-.05,.17)))+kant(.034-length(a+vec2(-B*.03+.05,.17)));}\n' +
+    // 5 fyrkantig
+    '  else if(fs<5.5){li=ruta(a,vec2(B*.24,.066),.012);vec2 p=vec2(abs(a.x)-.075,a.y);float r=ruta(p,vec2(.058,.05),.01);led=kant(r)*(1.-kant(r-.014));pr=kant(ruta(p,vec2(.02,.018),.004));}\n' +
+    // 6 svept
+    '  else{a.y-=.2*(q.x/B-.74);li=ruta(a,vec2(B*.22,.06),.05);led=kant(ruta(a+vec2(0,.036),vec2(B*.19,.009),.006));pr=kant(.034-length(a+vec2(.06,-.008)))+kant(.034-length(a-vec2(.05,.014)));}\n' +
+    '  float lk=kant(li)*smoothstep(.02,.2,N.x);farg=mix(farg,vec3(.03,.03,.05),lk);glod+=lk*(led*vec3(3.4,3.5,4.2)+pr*vec3(3.,2.7,2.2));\n' +
+    '  if(fs>1.5&&fs<2.5)glod+=fram*linje(o.y-ylj-.02,.008)*vec3(1.8,2.2,2.8)*step(q.x,B*.5);\n' +
     '  float sk=kant(ruta(vec2(o.z,o.y-ylj+.235),vec2(.25,.052),.012))*fram;farg=mix(farg,vec3(.8),sk);farg=mix(farg,vec3(.03,.1,.6),sk*step(o.z*-1.,-.215));farg*=1.-.8*sk*step(abs(o.z+.02),.18)*step(abs(o.y-ylj+.235),.024)*step(.35,fract(o.z*17.));metall*=1.-sk;\n' +
     ' }\n' +
     ' if(o.x<-uMatt.x*.8){\n' +
-    '  float yb=hojd-.17;float bl=kant(ruta(vec2(q.x-uMatt.y*.55,o.y-yb),vec2(uMatt.y*.62,.042),.03))*smoothstep(0.05,.25,-N.x);\n' +
-    '  farg=mix(farg,vec3(.22,.004,.012),bl);float bd=kant(ruta(vec2(o.z,o.y-yb),vec2(uMatt.y*1.1,.013),.01))*bl;glod+=bd*vec3(3.6,.16,.22)*(1.+uBroms*1.6)+bl*vec3(.5,.01,.03)*(1.+uBroms*3.);\n' +
+    '  float yb=hojd-.17,bs=uStil.z,B=uMatt.y,b0,bd;vec2 a=vec2(q.x-B*.8,o.y-yb);\n' +
+    '  if(bs<.5){b0=ruta(a,vec2(B*.27,.055),.03);bd=kant(ruta(a,vec2(B*.25,.014),.01));}\n' +
+    '  else if(bs<1.5){b0=max(ruta(a-vec2(B*.06,.06),vec2(B*.12,.2),.03),ruta(a-vec2(-B*.02,-.1),vec2(B*.2,.035),.02));bd=kant(ruta(a-vec2(B*.06,.06),vec2(.014,.2),.01))+kant(ruta(a-vec2(-B*.02,-.1),vec2(B*.19,.011),.008));}\n' +
+    '  else if(bs<2.5){b0=ruta(vec2(o.z,a.y),vec2(B*1.17,.042),.03);bd=kant(ruta(vec2(o.z,a.y),vec2(B*1.1,.013),.01));}\n' +
+    '  else if(bs<3.5){b0=ruta(a,vec2(B*.18,.1),.04);bd=kant(.014-abs(ruta(a,vec2(B*.15,.075),.03)));}\n' +
+    '  else if(bs<4.5){b0=ruta(a,vec2(B*.27,.06),.01);vec2 p=abs(fract(a/vec2(.062,.055)+.5)-.5);bd=kant(.33-max(p.x,p.y));}\n' +
+    '  else{float r=length(vec2(q.x-B*.66,a.y));b0=.1-r;bd=kant(.013-abs(r-.07));}\n' +
+    '  float bl=kant(b0)*smoothstep(.05,.25,-N.x);farg=mix(farg,vec3(.22,.004,.012),bl);bd*=bl;glod+=bd*vec3(3.6,.16,.22)*(1.+uBroms*1.6)+bl*vec3(.5,.01,.03)*(1.+uBroms*3.);\n' +
     '  float sk=kant(ruta(vec2(o.z,o.y-yb+.19),vec2(.25,.052),.012))*bak;farg=mix(farg,vec3(.8),sk);farg*=1.-.8*sk*step(abs(o.z),.18)*step(abs(o.y-yb+.19),.024)*step(.35,fract(o.z*17.));\n' +
     '  float df=kant(ruta(vec2(o.z,o.y-uMatt.z-.17),vec2(uMatt.y*.7,.06),.04))*bak;farg=mix(farg,vec3(.015),df);metall*=1.-max(max(sk,df),bl);f=max(f,0.);\n' +
     ' }\n' +
@@ -268,6 +357,8 @@
     ' float g2=kant(vE.y-.03)*kant(.955-k)*(1.-sida)*kant(uMatt.y*.8-abs(o.z))*kant(k-.03);\n' +
     ' float gl=max(g1,g2);float st=max(max(linje(o.x-uDorr.y-.03,.04),linje(o.x-uDorr.x+.02,.028)),0.)*g1;\n' +
     ' float list=linje(vE.y-.02,.006)*sida;\n' +
+    ' if(uStil.w>.5)farg=mix(farg,vec3(.012,.011,.018),smoothstep(.1,.085,vE.z)*smoothstep(.86,.92,k));\n' +
+    ' if(uStil.z>.5&&uStil.z<1.5&&vE.w<0.){float bp=kant(abs(o.z)-uMatt.y*.67)*smoothstep(.12,.3,-N.x)*kant(.86-k);gl*=1.-bp;farg=mix(farg,vec3(.22,.004,.012),bp);glod+=bp*vec3(1.5,.05,.09)*(1.+uBroms*1.4);}\n' +
     ' if(gl>.001){vec3 in_=mix(vec3(.055,.035,.09),vec3(.012,.01,.03),smoothstep(0.,.3,vE.y));in_+=vec3(.16,.07,.05)*exp(-vE.y*14.)*(1.-st);farg=mix(farg,in_*(1.-.75*st),gl);metall*=1.-gl;skrov*=1.-gl;glans=mix(glans,1.7-.5*st,gl);}\n' +
     ' else farg*=1.-.7*0.;farg=mix(farg,vec3(.6),list*.9);\n' +
     '}else if(id==2){farg=vec3(.012,.011,.018);metall=0.;glans=.08;skrov=.9;if(vE.y>5.5){float r=length(o.xy);farg*=1.+.9*linje(r-.86,.008);}\n' +
@@ -442,7 +533,7 @@
     var m = BILAR[kat], h = m.hjul;
     gl.uniform1f(u.uSpegel, spegel ? -1 : 1);
     gl.uniform3fv(u.uLack, l.rgb || m.rgb || (m.rgb = lin(m.lack)));
-    gl.uniform4f(u.uHjul, h[0], h[1], h[2], 0); gl.uniform4f(u.uMatt, m.L / 2, m.B, m.bas, m.suv ? 2 : m.el ? 1 : 0);
+    gl.uniform4f(u.uHjul, h[0], h[1], h[2], 0); gl.uniform4f(u.uMatt, m.L / 2, m.B, m.bas, m.suv || m.plast ? 2 : m.el ? 1 : 0); gl.uniform4fv(u.uStil, m.stil || [m.el ? 2 : 0, m.el ? 0 : 1, 2, 0]);
     gl.uniform4f(u.uDorr, m.dorr[0], m.dorr[1], m.dorr[2], kurva(m.topp, .97) - .1);
     gl.uniform1f(u.uFart, l.fart || 0); gl.uniform1f(u.uBroms, l.broms || 0); gl.uniform1f(u.uGir, l.gir || 0);
     gl.uniform4f(u.uNav, 0, 0, 0, 0); gl.uniform4f(u.uPlats, l.x || 0, l.y || 0, l.z || 0, l.nig || 0);
@@ -932,9 +1023,9 @@
     if (!rubrik || dod || stilla()) return false;
     if (rubrik.kor) rubrik.kor.sluta();
     if (val) valdBil = val;
-    var kat = val && BILAR[val.kat] ? val.kat : valdKat(), txt = document.querySelector('.ca-kat-panel .ca-chip-aktiv .ca-chip-txt');
+    var grund = val && BILAR[val.kat] ? val.kat : valdKat(), kat = (val && modell(val.namn)) || grund, txt = document.querySelector('.ca-kat-panel .ca-chip-aktiv .ca-chip-txt');
     rubrik.ut = null; rubrik.puffar = []; rubrik.spar = null;
-    rubrik.kor = korRam(rubrik, { kat: kat, namn: val ? val.namn : txt ? txt.textContent : 'Provkörning', hk: Math.round((val && val.hk) || HK[kat] || 150), visaHk: !!(val && val.hk), rgb: val && val.lack ? lin(val.lack) : null, tillbaka: val && val.tillbaka });
+    rubrik.kor = korRam(rubrik, { kat: kat, namn: val ? val.namn : txt ? txt.textContent : 'Provkörning', hk: Math.round((val && val.hk) || HK[grund] || 150), visaHk: !!(val && val.hk), rgb: val && val.lack ? lin(val.lack) : null, tillbaka: val && val.tillbaka });
     var r = rubrik.c.parentNode.getBoundingClientRect(), h = window.innerHeight;
     if (r.top < 0 || r.bottom > h) window.scrollTo({ top: Math.max(0, r.top + window.scrollY - Math.max(12, (h - r.height) / 2)), behavior: 'smooth' });
     vack(); return true;
@@ -966,6 +1057,15 @@
 
   window.caDrom3d = {
     klar: false, BILAR: BILAR, byggBil: byggBil, kamera: kamera, korStart: korStart, korSteg: korSteg,
+    modell: modell, MODELLER: MODELLER,
+    /** Bilen som bild, snett framifrån. Till provkörknappen på bilkortet. */
+    bild: function (namn, kat, lack) {
+      if (!this.klar || dod) return '';
+      var c = document.createElement('canvas'), k = modell(namn) || (BILAR[kat] ? kat : valdKat()); borja(300, 132);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+      var m = BILAR[k]; ritaBil(anvandBil(kamera(.72, .13, 24, [0, m.tak * .5, 0], Math.max(.0096 * m.L, .0262 * m.tak), 300 / 132)), k, { snurr: .3, bak: .8, rgb: lack ? lin(lack) : null }, false);
+      kopiera(c, 300, 132); return c.toDataURL();
+    },
     kor: function (val) { return !!this.klar && kor(val); },
     byt: function (kat) { if (!this.klar || !BILAR[kat]) return; if (rubrik) rubrik.byt(kat); sidbild(kat); vack(); },
     sok: function (ram) { if (!this.klar) return null; if (rubrik && rubrik.kor) rubrik.kor.sluta(); ram.classList.add('ca-3d'); return sokscen(ram); }

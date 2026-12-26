@@ -11,7 +11,7 @@ const STATIC = path.join(__dirname, '../../main/resources/static/');
 const kod = fs.readFileSync(STATIC + 'drombil-3d.js', 'utf8'), huvud = fs.readFileSync(STATIC + 'car-advice-main.js', 'utf8');
 const fonster = { addEventListener() {} };
 new Function('window', 'document', kod)(fonster, { createElement: () => ({}), readyState: 'loading' });
-const { BILAR, byggBil, kamera, byt, sok, korStart, korSteg } = fonster.caDrom3d;
+const { BILAR, byggBil, kamera, byt, sok, korStart, korSteg, modell, MODELLER } = fonster.caDrom3d;
 
 let fel = 0;
 function prov(namn, f) { try { f(); console.log('  ok    ' + namn); } catch (e) { fel++; console.log('  FEL   ' + namn + '\n          ' + e.message); } }
@@ -24,6 +24,7 @@ prov('varje kategori i formuläret har en 3D-bil', () => {
 });
 
 prov('karosserna är hela, vänder normalerna rätt och står på marken', () => {
+  MODELLER.forEach(r => modell(r[0].replace(/\(\?!.*?\)/g, '')));
   for (const [namn, m] of Object.entries(BILAR)) {
     const n = byggBil(m);
     assert.ok(n.v.length / 10 < 65536, namn + ' ryms i 16 bitar');
@@ -40,6 +41,14 @@ prov('karosserna är hela, vänder normalerna rätt och står på marken', () =>
     assert.ok(ut / antal > .97, namn + ' sidorna pekar utåt: ' + ut + '/' + antal);
     assert.ok(Math.abs(hog - m.tak) < .06 && lag > .1, namn + ' höjd ' + hog + ' lägst ' + lag);
   }
+});
+
+prov('förslagens namn hittar rätt kaross', () => {
+  const L = n => { const k = modell(n); return k && BILAR[k].L; };
+  assert.strictEqual(L('Volkswagen ID.4 (2022)'), 4.58); assert.strictEqual(L('Volvo XC60 T8 (2020)'), 4.71); assert.strictEqual(L('Škoda Enyaq iV 80'), 4.65);
+  assert.strictEqual(L('Citroën ë-C4'), 4.36); assert.strictEqual(L('Hyundai Ioniq 5 (2023)'), 4.64); assert.strictEqual(L('Hyundai Ioniq Electric'), 4.47); assert.strictEqual(L('Tesla Model Y'), 4.75);
+  assert.strictEqual(L('MG MG4'), 4.29); assert.strictEqual(L('MG4 Electric'), 4.29); assert.strictEqual(L('Renault Megane E-Tech'), 4.20); assert.strictEqual(L('BMW 330e'), 4.71); assert.strictEqual(L('BMW iX3'), 4.71); assert.strictEqual(L('Toyota Yaris Cross'), 4.18);
+  assert.strictEqual(modell('Ferrari 296'), null);
 });
 
 prov('kameran ser målet mitt i bild', () => {
