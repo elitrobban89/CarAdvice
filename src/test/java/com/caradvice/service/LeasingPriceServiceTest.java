@@ -259,6 +259,12 @@ class LeasingPriceServiceTest {
         assertThat(service.offerForTitle(null)).isNull();
     }
 
+    @Test
+    void idMedMellanslagArSammaBil() {
+        var s = medFil(rad("ID.4", 4995, java.time.LocalDate.now().toString(), ""));
+        assertThat(s.offerForTitle("Tesla ID. 4 (2026)").monthlyKr()).isEqualTo(4_995);
+    }
+
     // ── Nattrutinens fil: märken utan egen hämtning ──
 
     private static final java.time.LocalDate IDAG = java.time.LocalDate.of(2026, 12, 26);

@@ -404,6 +404,7 @@ public class LeasingPriceService {
     private static List<String> words(String s) {
         String rensad = CarTitle.stripYear(s).toLowerCase(new Locale("sv", "SE"))
                 .replaceAll("[*/]", " ")
+                .replaceAll("\\bid\\.?\\s+(?=\\d)", "id.")   // AI:n skriver ibland "ID. 4"
                 .replaceAll("\\s+", " ")
                 .trim();
         return rensad.isEmpty() ? List.of() : new ArrayList<>(List.of(rensad.split(" ")));
