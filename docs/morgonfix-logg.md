@@ -1,5 +1,244 @@
 # Morgonfix-logg
 
+## 2026-12-27
+
+**DOM: LARM** - sjätte natten i rad med evSpecs/cargo/models-fallet
+(olöst sedan 12-23), men i natt för första gången tecken på rörelse:
+evSpecs 672→**673**, cargo-coverage `total` 1892→**1893**, `/api/stats`
+`models` 2380→**2381** (alla tre +1 i samma natt, efter fem nätter helt
+stilla). Fortfarande långt under gällande baslinje (677/1896/2384 från
+12-22) - enligt baslinjereglerna (ramar rad 15) skrivs ingen ny baslinje
+ännu en natt. Render-loggen (uptimeSeconds 12630-12774, omstart igår
+21:05 UTC, täcker hela nattkedjan) innehöll bara 4 WARN/ERROR-rader totalt
+och ingen nämner `ev_spec`/`cargo_spec`/radering - samma avsaknad av
+entydig orsak som natten innan, så ingen gissning gjord och ingen kodfix.
+Kontrollräkningen går ihop (cargo 1893+evSpecs 673+ice 960=3526=variants),
+så det är inte ett nytt räknarglapp ovanpå det kända.
+
+**Grundkollen:** status OK (databasen inte DEGRADED). `lastScrapeFinishedAt`
+2026-12-27 00:25:42 - inom vintertidsfönstret 00:15-00:50. Deployad commit
+603487b matchar `origin/main` HEAD. uptimeSeconds 12630 (~3,5 h) - ingen
+färsk omstart under kedjans fönster, oproblematisk.
+
+**Nattens körning:** `scrape-status` status OK, newInsights 15 (Teknikens
+Värld 0/1, Vi Bilägare 0/1, M Sverige 0/0, M3 0/3, Auto Motor & Sport 0/0,
+CarUp 15/12, Folksam 0). **MATFALLA (avsnitt 8):** detta tal stämmer INTE
+med id-intervallet - högsta insikts-id gick från 2643 (gårdagens högsta)
+till **2667**, alltså 24 nya rader (18 CarUp 2650-2667, 3 M3 2647-2649, 3
+Teknikens Värld 2644-2646), trots att scrape-status bara redovisar 15 och
+säger 0 för både M3 och Teknikens Värld. `/api/stats` insights steg 2118→
+2175 (+57 sedan baslinjen 12-22), vilket exakt matchar summan av nätternas
+id-tillskott (5+20+8+0+24=57) - så det är scrape-status-talet som är
+missvisande (troligen samma jobbkörnings-kvarleva som avsnitt 8 varnar
+för), inte ett tapp. ev-specs: uppdaterade 7 (0-25 väntat), kollisioner
+171 (fortsatt förhöjt mot normala ~100, men oförändrat mot senaste
+nätterna - ingen ny rad föll bort i natt). cargo-specs: 0 nya bilnamn,
+bagagevolymer 0 av 0 kvar, generationsår 0 av 0 kvar - listan är helt
+avbetad (UNDANTAGET i 3f), så stillestånd här är OK, inte avvikelse.
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensens tre modeller
+(openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** medVolym **1065** (+1 mot igår 1064) - UPPÅT är bra
+oavsett bagageMissar (domregeln 3f). bagageMissar 873 (oförändrat).
+utanVolym 828 (oförändrat). iceGenerations 291, missar 19 (310, stämmer).
+evPowers 568 (oförändrat). Kö 80 rader/44 bilar (oförändrat). apiCars
+2168 (baslinjen 2171, samma fall som evSpecs/cargo/models).
+
+**Generationsåren:** total 291→291, missar 19→19 (310, väntat - nästa
+fönster öppnar ~2026-12-20+30=2027-01-19... dvs ingen rörelse väntad förrän
+dess).
+
+**vPIC-vakten:** kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, AVVIKER 0 - exakt referensen.
+
+**Drivmedelsräknaren:** total 532, el 445, ice 87, manuella 16 - exakt
+baslinjen. Kontrollerade `manuellaRader`: alla elva elbils-raderna
+(Aiways U5, Alpine A290/A390, Audi e-tron GT/S, Audi SQ6/SQ8 e-tron, BMW
+i7, BMW iX2, BYD Atto 2, BYD Sealion 7) är `el`, alla fem handsatta
+ice-rader (Audi A6, Volvo XC40, Porsche Macan, Toyota Hilux, Opel Astra)
+är `ice`. Inga flippar.
+
+**Kategorivakten:** totalt 0, iBufferten 0 - inga utslag sedan senaste
+omstarten (uptime ~3,5 h), inte att vakten är trasig.
+
+**Nattens nya rader (24 st, id 2644-2667):** 21 av 24 utan anmärkning
+(kamremsbyte/rost/motorfel-fakta i svenska kronor för Renault Clio,
+Peugeot 208, Ford Focus, Volvo V70/XC60/S60/V60, Škoda Octavia, Alfa
+Romeo Brera, Volkswagen Golf/Passat CC/A3, Lexus LS 600h, Saab 9000,
+Teknikens Värld-raderna om Ford Fiesta/Fiat Panda/Smart Forfour, samt
+M3:s Hyundai Inster-recension). Tre fynd:
+- **2648 (M3, Ford Puma Gen-E):** "räckvidd på 364 km (WLTP)" - men
+  `/api/ev-spec?car=Ford Puma Gen-E` (enda varianten i systemet) ger
+  **419 km** WLTP. 46,8 kWh / 13,7 kWh/100km ≈ 342 km, vilket inte heller
+  matchar 364. MATFALLA 11-06: ANVÄNDAREN BESLUTAR - raden är inte
+  ändrad eller dold, bara flaggad här.
+- **2655 (CarUp, Volvo C70) kategoriserad `smaabil`:** C70 är en
+  2+2-coupé/cab på S70/V70-plattformen, inte en liten stadsbil - ser ut
+  som ett hål i `InsightTaxonomy.LAGA_MODELLER`-listan. Namnges här så
+  listan kan utökas (avsnitt 6, KATEGORIFELET).
+- **2656 (CarUp, Peugeot 406 Coupé) kategoriserad `familjebil`:** en
+  V6-GT-coupé på 406-plattformen - gränsfall, lägre säkerhet än C70-
+  fyndet, men värt att notera samma mönster.
+- Lägre säkerhet: **2647 (M3, Citroën e-C3)** "32 mil i kyla utan
+  värmepump" (320 km) mot ev_spec `winterKm` 280 km - riktningen är ovanlig
+  (ingen värmepump borde ge SÄMRE, inte bättre, vinterräckvidd än
+  modellens generella vinterestimat), men för osäkert för att kalla fynd;
+  `maxDcKw` 100 matchar exakt. Noterat, ingen åtgärd.
+- **2666 (CarUp, Audi A3 1996-2003, rost)** övervägd mot veteranvakten
+  (årtal i modellårsposition, 30-årsgränsen är precis nådd) - men texten
+  saknar samlarord och beskriver ett känt rostmönster över flera
+  årsmodeller, inte en enskild veteranbils historia. Bedömd som
+  tillförlitlighetsinnehåll, inte en vakt-lucka.
+
+**Övriga rader i fönstret (2618-2643, 26 st):** oförändrat sedan
+tidigare nätters granskning (Kia Seltos-klungan från M3, Vi Bilägares
+och Teknikens Världs elbilsrecensioner) - inga nya fynd.
+
+**Tre regler (skatter, renoveringsobjekt, avvecklade modeller):** inga
+skatterader eller renoveringsobjekt i natt. Avvecklade modeller: Saab
+9000 (2651, avvecklad 1998) behöll sin kategori (familjebil) korrekt -
+inget tecken på överblockering.
+
+**Värdeminskning:** 0 rader uttryckligen om värdeminskning/restvärde,
+men ~11 rader om tillförlitlighet/reparationskostnad (kamremsbyte,
+rost, motorfel) - samtliga i svenska kronor från CarUp, ingen
+marknadsangivelse krävs (gäller bilens egna mätvärden/kostnader).
+
+**Kommandevakten:** `ad-check` 80 rader/44 bilar (oförändrat, inga nya
+könrader i natt). perStatus: LARM 0, GRANSKA 12, ANNAN_DRIVLINA 0,
+INGA_ANNONSER 32, hoppade 0. Inga nya köbeslut att fatta -
+`atgarder.json` lämnad tom (var redan tom).
+
+**Marknadsregeln:** inget ovanligt märke bland nattens rader.
+
+**Splashvakten:** `node scripts/splash-vakt.js` kört, skriptets egen dom
+LARM - men samma kända sessionsbegränsning som 12-22/12-26: VARNING
+"kunde inte läsa pom.xml/package.json" (404 från raw.githubusercontent.com
+mot CarAdvice/Elbilsladdning/Bränslekostnad, privata repon, ingen
+autentiserad läsning i den här sessionen) och "git ls-remote ...
+terminal prompts disabled"; Databaser/Dokumentläsaren/Fångdjupet/
+Java-labbar "fetch failed" (känt Allowed domains-gap, avsnitt 14, inte
+apphaveri). CarAdvice självt: Java 27.0.1.1, PostgreSQL 18.7, autodeploy
+603487b, bilmodeller på plats - allt OK där jag kunde läsa det.
+
+**Bilvideorna:** gick igenom samtliga 8 kanalers flöden. Inget nytt klipp
+senaste 7 dygnen kvalificerar som "viktigast för en elbilsägare": BilTVs
+tre nya (12-26, "Veckans bilnyheter", "Bilen som får ny grill efter 50
+år", "Missad service kan betyda katastrof") är allmänna nyheter/historia/
+service, inte laddning/batteri/elbilsmarknad; Autogefühls två nya
+(Citroën C3 - ICE-versionen, inte e-C3; Dacia Striker - redan avgjord
+12-25 som icke-elbil) är inte elbilsvideor. Lade till 1 rad i `dolda`:
+Alriks Bilars "God Jul!" (WcFitX6G97g, 12-24) - julhälsning, inget
+bilinnehåll. Filens `videor`-lista (8/8, vid taket) orörd i övrigt.
+
+**Elbilsnyheterna:** nyaste 2026-12-26 (igår - inom "idag eller igår").
+Alla tre källor svarar: CarUp igår, M3 2 dagar, Auto Motor & Sport 5
+dagar (gränsfall, inte "äldre än 5 dagar"). Kunde inte verifiera 3
+rubriker ("Fick byta motorn fyra gånger på tre år", "Nytt förslag: Höjd
+skatt för 5,3 miljoner svenska bilar", "Svenska muskelbilen som lurar
+alla") - carup.se oåtkomlig även i natt (bekräftat på nytt med WebFetch:
+DNS-fel/Allowed domains), döljer därför ingen av dem på en gissning.
+Städade bort 1 rad äldre än 14 dagar ur `dolda` (automotorsport.se BMW
+M350 xDrive, 12-11). Inget nytt doljt i natt.
+
+**Bästa elbilarna:** www.m3.se oåtkomlig, nu femte natten i rad (curl:
+anslutning nekad; WebFetch: DNS-fel). Filen lämnad orörd (uppdaterad
+2026-12-19).
+
+**Laddtips:** nyaste tips 2026-12-24 - inom 7 dagar, ingen
+färskhetsvarning. Kandidatlistan (`ev-fact-candidates`) toppades av
+Citroën e-C3 (2647, poäng 5) och Ford Puma Gen-E (2648, poäng 4), men
+båda har belägg-problem (se fynd ovan under "Nattens nya rader") och
+skrevs INTE som tips. Tredje kandidaten, **Hyundai Inster (2649, poäng
+4)**, höll måttet: `maxDcKw` 85 matchar exakt, batteriet 49 kWh stämmer
+med ev_specs 46 kWh netto inom samma brutto/netto-mönster (6,5 %) som
+tidigare bilar (jfr Kia EV2, avgjort 11-09). Skrev tipset. Prov
+`LaddtipsServiceTest` grönt efter.
+
+**Leasingpriserna:** www.kia.com och leasabil.com oåtkomliga i natt -
+filen lämnad orörd (20 rader, ifylld av Robert 12-26, fortsatt aktuell).
+
+**Elprisremsan (13b):** `/api/elkostnad` 200, energiskattOre 36,0,
+elnatRorligOre 28,0. Bilresa `_source` "elprisetjustnu", `updated` inom
+2 timmar - OK, inte fallback. `kontrollerad` i elkostnad.json är
+fortfarande 2026-12-13 - nu **14 dagar gammalt** (tredje missade
+måndagen: 12-15, 12-22, och 12-29 ännu inte inträffad). Försökte läsa om
+de tre källorna i natt ändå: www.skatteverket.se, vattenfalleldistribution.se
+och www.ellevio.se är alla tre oåtkomliga (agent-proxy: connect_rejected,
+Allowed domains). Talen lämnade orörda.
+
+### Morgonfixen
+- **Kodfix:** ingen. evSpecs/cargo/models-fallet saknar fortfarande en
+  entydig, bevisbar orsak (Render-loggen tom på relevanta rader) - ingen
+  gissning gjord. Första tecknet på rörelse (+1 på alla tre tal) noterat
+  ovan under DOM.
+- **Baslinjen: SKRIVS INTE** (ramar rad 15, LARM, sjätte natten i rad) -
+  `docs/baslinje.json` oförändrad, 677/1896/2384/2118 ligger kvar.
+- **Kö-beslut (atgarder.json):** inga nya i natt - oförändrad tom lista.
+- **Nytt laddtips:** Hyundai Inster (id 2649) - se ovan.
+- **Bilvideorna:** 1 ny rad i `dolda` (Alriks Bilars "God Jul!") - se
+  ovan.
+- **Elbilsnyheter:** 1 rad städad bort (äldre än 14 dagar) - se ovan.
+  Inget nytt doljt (carup.se oåtkomlig för de tre oklara rubrikerna).
+- **Bästa elbilarna:** orörd (m3.se onåbart, femte natten).
+- **Leasingpriserna:** orörd (kia.com/leasabil.com onåbara).
+- **Elkostnaden:** kunde inte uppdateras - alla tre källor oåtkomliga,
+  se "Väntar på dig".
+- Bygg och prov: `mvn -q -DskipTests package` grönt, hela testsviten
+  (`mvn test`, 1407 prov) grön, 0 fel. Ändrade filer: 3
+  (laddtips.json, bilvideor.json, elbilsnyheter.json) - väl inom taket
+  på 5, 0 kodrader ändrade.
+- **Väntar på dig:** evSpecs/cargo/models-fallet, nu sjätte natten,
+  kräver Render-loggens fulla nivå (bortom vad `/api/admin/logg` visar) -
+  första tecknet på rörelse i natt (+1 på alla tre) kan vara värt att
+  hålla ögonen på kommande nätter; Ford Puma Gen-E (insikt 2648) har en
+  räckviddssiffra (364 km) som inte matchar ev_spec (419 km) eller egen
+  beräkning (~342 km) - du avgör om insikten eller ev_spec-raden är fel;
+  Volvo C70 (insikt 2655) kategoriserad `smaabil` - troligt hål i
+  `LAGA_MODELLER`; Peugeot 406 Coupé (insikt 2656) kategoriserad
+  `familjebil` - svagare gränsfall, samma mönster; elkostnadens tre
+  källor (www.skatteverket.se, vattenfalleldistribution.se,
+  www.ellevio.se) ej nåbara, kontrollerad-datumet nu 14 dagar gammalt -
+  tredje missade måndagen; carup.se fortsatt onåbart (3 oklara
+  elbilsnyheter kunde inte verifieras); www.m3.se fortsatt onåbart
+  (femte natten, bästa-elbilar-kontrollen); www.kia.com/leasabil.com
+  onåbara (leasingpriser-kontrollen, första gången dessa behövdes);
+  splash-vaktens VARNINGAR om pom.xml/package.json/git-klon (samma
+  session-begränsning som tidigare, inte apparnas fel).
+
+**Veckan (söndag 2026-12-27):**
+- Nätternas domar (senaste 7 kalendernätterna, 12-21 t.o.m. 12-27):
+  12-21 **ingen granskning gjordes** (natten 12-20→21 hoppades över av
+  okänd anledning - nattkedjan kördes dock som vanligt), 12-22 **KOLLA**
+  (baslinjen skriven, täckte båda nätterna; Mercedes GLB/EQB-fyndet
+  avgjordes av dig samma dag - se nattrutin.md avsnitt 6), 12-23 **LARM**
+  (evSpecs/cargo/models föll första gången), 12-24 **LARM** (samma,
+  olöst), 12-25 **LARM** (samma, olöst), 12-26 **LARM** (samma + nattkedjan
+  avbruten av en direktpush kl 01:11), 12-27 (i natt) **LARM** (samma,
+  men första tecknet på rörelse). **Inga reverter** i `git log
+  origin/main` - ingen deploy har fallerat.
+- Morgonfixar: minst 5 PR:er denna vecka (#131 t.o.m. #135 enligt
+  GitHub), alla mergade samma dygn de skapades (ingen äldre än ett
+  dygn). Enligt regeln i avsnitt BASLINJEN slås inte commit-hashar upp
+  här.
+- Regeländringar i docs/nattrutin.md: inga gjorda AV RUTINEN denna
+  vecka. Två commits som rörde filen (89cc5d3, bb03c2d) var del av dina
+  egna feature-PR:er (bl.a. avsnitt 25, leasingpriser, tillagt 12-26).
+- Databasbeslut (GET /api/admin/morgonfix-atgarder, senaste 7 dagarna):
+  **2 parkerade** (Micro Microverdi, id 2595/2596, 12-22) - 0 släppta, 0
+  dolda, 0 raderade. Inga "FEL" eller "ej raderad" i perioden.
+- **Väntar på dig:** evSpecs/cargo/models-fallet (nu 6 nätter, se DOM
+  och Morgonfixen ovan); elkostnadens tre källor onåbara, kontrollerad-
+  datumet 14 dagar gammalt (tredje missade måndagen i rad); Ford Puma
+  Gen-E räckviddsfyndet och Volvo C70/Peugeot 406 Coupé-kategorifynden
+  (se ovan, alla nya i natt); www.m3.se (Bästa elbilarna, 5 nätter),
+  carup.se (3 oklara elbilsnyheter) och www.kia.com/leasabil.com
+  (leasingpriser) onåbara från molnsessionen - samtliga Allowed
+  domains-frågor; splash-vaktens session-begränsning (pom.xml/package.json
+  via raw.githubusercontent.com, git-klon) värd att dubbelkolla mot en
+  session med annan GitHub-autentisering.
+
 ## 2026-12-26
 
 **DOM: LARM** - två samtidiga fynd. (1) **Nattkedjan blev inte klar**:
