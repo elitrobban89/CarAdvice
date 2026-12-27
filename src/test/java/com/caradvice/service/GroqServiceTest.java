@@ -4045,6 +4045,20 @@ class GroqServiceTest {
     }
 
     @Test
+    void billigElbilGerFemForslagBadeSomSmabilOchFamiljebil() {
+        // Skarpt 2026-12-27: småbil på el för 131 000 kr gav tre förslag, familjebil för 121 000 kr gav fyra
+        when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new BlocketPriceService.PriceRange(100_000, 145_000, 12, "", 122_000));
+        for (String kategori : List.of("smaabil", "familjebil")) {
+            var prefs = new CarPreferences(131_000, kategori, false, 5_000, "pendling", 4, false, "el", "automat", "köp", 5, null);
+            var titlar = service().alltidFem(List.of(), prefs, System.currentTimeMillis()).stream().map(CarRecommendation::title).toList();
+            assertThat(titlar).as(kategori).hasSize(5);
+            if (kategori.equals("familjebil")) assertThat(titlar).noneMatch(t -> t.contains("208") || t.contains("Corsa") || t.contains("i3") || t.contains("500e"));
+            else assertThat(titlar).noneMatch(t -> t.contains("MG5") || t.contains("e-Golf"));
+        }
+    }
+
+    @Test
     void paFylldaBilarSomArAldreAnValtSagerDet() {
         int iAr = java.time.Year.now().getValue();
         when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))

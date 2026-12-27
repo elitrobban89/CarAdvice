@@ -1624,6 +1624,11 @@ public class GroqService {
     /** Elbilar som är småbilar. Den som valt småbil ska inte få en kombi. */
     private static final Set<String> SMA_ELBILAR = Set.of("Renault Zoe", "Fiat 500e", "Mini Cooper SE", "BMW i3", "Peugeot e-208",
             "Opel Corsa-e", "Renault 5", "Hyundai Kona Electric", "Nissan Leaf", "Opel Mokka-e", "Peugeot e-2008");
+    /** Billiga små elbilar att fylla på med: begagnatgolven täcker bara Zoe, Leaf och Kona. Priset avgör vilka som ryms. */
+    private static final List<String> FLER_SMA_ELBILAR = List.of("Peugeot e-208", "Opel Corsa-e", "BMW i3", "Fiat 500e",
+            "Peugeot e-2008", "Mini Cooper SE", "Opel Mokka-e");
+    /** De två av dem som har baksäte och bagage nog för en familj. */
+    private static final List<String> FLER_ELBILAR = List.of("Peugeot e-2008", "Opel Mokka-e");
 
     /** Fördel och nackdel för de bilar som oftast fylls på. Övriga får en allmän text. */
     private static final Map<String, List<String>> RESERV_TEXT = Map.ofEntries(
@@ -1642,7 +1647,7 @@ public class GroqService {
     /** Allt som någonsin kan fyllas på, oavsett budget. Provet kräver ett omdöme för var och en. */
     static Set<String> allaReservmodeller() {
         Set<String> alla = new java.util.TreeSet<>();
-        List.of(FAMILJE_ELBILAR, RESERV_FAMILJ, RESERV_SUV, RESERV_SMABIL, FLER_FAMILJ, FLER_SUV, FLER_SMABIL).forEach(alla::addAll);
+        List.of(FAMILJE_ELBILAR, RESERV_FAMILJ, RESERV_SUV, RESERV_SMABIL, FLER_FAMILJ, FLER_SUV, FLER_SMABIL, FLER_SMA_ELBILAR).forEach(alla::addAll);
         List.of(EV_PRICE_FLOOR_KR, SUV_EV_PRICE_FLOOR_KR, PHEV_PRICE_FLOOR_KR, SUV_PHEV_PRICE_FLOOR_KR)
                 .forEach(golv -> alla.addAll(golv.keySet()));
         return alla;
@@ -1891,6 +1896,7 @@ public class GroqService {
             List<String> namn = new ArrayList<>(reservmodeller(prefs));
             if (!avsikt.pureEv() && !avsikt.phev())
                 namn.addAll(requiresSuvShapedCar(prefs) ? FLER_SUV : arSmabil(prefs) ? FLER_SMABIL : FLER_FAMILJ);
+            if (avsikt.pureEv() && arSmabil(prefs)) namn.removeIf(m -> !SMA_ELBILAR.contains(m));
             for (String m : namn)
                 if (!redanVisad(m, prefs)) ovriga.add(new Kandidat(m, m, (aldst + iAr) / 2, aldst, iAr, aldst, iAr, avsikt.pureEv(), false));
         }
@@ -1910,7 +1916,9 @@ public class GroqService {
         List<Kandidat> ut = new ArrayList<>(kandidater(prefs));
         boolean pureEv = fuelIntent(prefs.fuelType(), prefs.carCategory()).pureEv();
         int iAr = java.time.Year.now().getValue(), aldst = iAr - (prefs.maxAgeYears() != null ? prefs.maxAgeYears() : 10);
-        for (String m : reservmodeller(prefs)) {
+        List<String> namn = new ArrayList<>(reservmodeller(prefs));
+        if (pureEv && !requiresSuvShapedCar(prefs)) namn.addAll(arSmabil(prefs) ? FLER_SMA_ELBILAR : FLER_ELBILAR);
+        for (String m : namn) {
             if (redanVisad(m, prefs) || (pureEv && arSmabil(prefs) && !SMA_ELBILAR.contains(m))
                     || ut.stream().anyMatch(k -> sammaModell(k.namn(), m))) continue;
             ut.add(new Kandidat(m, m, Math.min(aldst + 1, iAr), aldst, iAr, aldst, iAr, pureEv, false));
