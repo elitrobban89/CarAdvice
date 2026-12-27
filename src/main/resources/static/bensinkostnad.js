@@ -74,8 +74,7 @@ var BC_CAR_DB = {
     "156 1.8":0.78, "156 2.5 V6":1.00, "159 1.9 TDI (diesel)":0.60
   },
   "Alpine": {
-    "A110 1.8 T 252 hk":0.82, "A110 S 1.8 T 292 hk":0.90, "A110 GT 1.8 T 300 hk":0.90, "A110 R 300 hk":0.95,
-    "A290 (el)":1.60
+    "A110 1.8 T 252 hk":0.82, "A110 S 1.8 T 292 hk":0.90, "A110 GT 1.8 T 300 hk":0.90, "A110 R 300 hk":0.95
   },
   "Audi": {
     "A1 25 TFSI 95 hk":0.58, "A1 30 TFSI 116 hk":0.62, "A1 35 TFSI 150 hk":0.68, "A1 40 TFSI 200 hk":0.78,
@@ -106,7 +105,7 @@ var BC_CAR_DB = {
     "Q7 60 TFSI e PHEV 462 hk":0.68, "SQ7 4.0 TFSI 507 hk":1.28,
     "Q8 55 TFSI 340 hk":1.15, "Q8 50 TDI 286 hk (diesel)":0.80, "SQ8 4.0 TFSI 507 hk":1.30, "RS Q8 4.0 TFSI 600 hk":1.42,
     "TT 45 TFSI 245 hk":0.80, "TTS 2.0 TFSI 320 hk":0.90, "TT RS 2.5 TFSI 400 hk":1.05,
-    "e-tron 50 quattro (el)":2.10, "e-tron 55 quattro (el)":2.20, "e-tron GT (el)":1.95, "RS e-tron GT (el)":2.10,
+    "e-tron 50 quattro (el)":2.10, "e-tron 55 quattro (el)":2.20, "e-tron GT quattro (el)":1.95, "RS e-tron GT (el)":2.10,
     "Q4 e-tron 35 (el)":1.65, "Q4 e-tron 40 (el)":1.75, "Q4 e-tron 50 quattro (el)":1.85,
     "Q8 e-tron 50 (el)":2.00, "Q8 e-tron 55 (el)":2.10, "Q8 e-tron S (el)":2.30
   },
@@ -129,7 +128,7 @@ var BC_CAR_DB = {
     "745e PHEV 394 hk":0.68, "M760i xDrive 6.6 V12 585 hk":1.45,
     "X1 sDrive18i 140 hk":0.70, "X1 xDrive20i 192 hk":0.78, "X1 xDrive25i 231 hk":0.85,
     "X1 sDrive18d 150 hk (diesel)":0.55, "X1 xDrive18d 150 hk (diesel)":0.58, "X1 xDrive25d 231 hk (diesel)":0.64, "X1 xDrive25e PHEV":0.50,
-    "X1 xDrive30 (el)":1.75,
+    "iX1 xDrive30 (el)":1.75,
     "X2 sDrive18i 140 hk":0.72, "X2 xDrive25i 192 hk":0.82, "X2 M35i xDrive 306 hk":0.95,
     "X2 sDrive18d 150 hk (diesel)":0.55, "X2 xDrive18d 150 hk (diesel)":0.58,
     "X3 xDrive20i 184 hk":0.82, "X3 xDrive30i 252 hk":0.90, "X3 M40i 360 hk":1.05,
@@ -144,19 +143,19 @@ var BC_CAR_DB = {
     "X7 xDrive40i 340 hk":1.12, "X7 xDrive30d 286 hk (diesel)":0.85, "X7 xDrive40d 340 hk (diesel)":0.92, "X7 M60i 4.4 V8 585 hk":1.42,
     "iX xDrive40 (el)":1.90, "iX xDrive50 (el)":2.00, "iX M60 (el)":2.20,
     "i4 eDrive35 (el)":1.55, "i4 eDrive40 (el)":1.65, "i4 xDrive40 (el)":1.75, "i4 M50 (el)":1.90,
-    "i5 eDrive40 (el)":1.75, "i5 xDrive40 (el)":1.85, "i5 M60 (el)":2.00,
-    "iX3 (el)":1.90, "i7 xDrive60 (el)":2.10, "i7 M70 (el)":2.30
+    "i5 eDrive40 (el)":1.75,
+    "iX3 (el)":1.90, "i7 60 xDrive (el)":2.10, "i7 M70 xDrive (el)":2.30
   },
   "BYD": {
     "Dolphin Standard 45 kWh (el)":1.35, "Dolphin 60 kWh (el)":1.45,
     "Seal 82 kWh RWD (el)":1.60, "Seal 82 kWh AWD (el)":1.72,
     "Atto 3 Standard Range (el)":1.65, "Atto 3 Extended Range (el)":1.80,
     "Han 85 kWh RWD (el)":1.75, "Han AWD 100 kWh (el)":1.90,
-    "Seal U (el)":1.85, "Tang (el)":2.05
+    "Seal U (el)":1.85, "TANG Flagship (el)":2.05
   },
   "Cadillac": {
     "CT5 2.0 Turbo 237 hk":0.98, "CT5-V 3.0 TT 360 hk":1.12, "CT5-V Blackwing 6.2 V8 668 hk":1.55,
-    "Escalade 6.2 V8 426 hk":1.55, "Lyriq (el)":2.00
+    "Escalade 6.2 V8 426 hk":1.55, "LYRIQ 600 E4 (el)":2.00
   },
   "Citroën": {
     "C1 1.0 VTi 68 hk":0.48, "C1 1.2 VTi 82 hk":0.52,
@@ -166,15 +165,14 @@ var BC_CAR_DB = {
     "C5 Aircross 1.2 PureTech 130 hk":0.78, "C5 Aircross 1.2 PureTech 130 hk EAT8":0.81,
     "C5 Aircross 1.5 BlueHDi 130 hk (diesel)":0.60, "C5 Aircross 1.5 BlueHDi 130 hk EAT8 (diesel)":0.63, "C5 Aircross PHEV 225 hk":0.48,
     "Berlingo 1.2 PureTech 110 hk":0.72, "Berlingo 1.2 PureTech 110 hk EAT8":0.75, "Berlingo 1.5 BlueHDi 130 hk (diesel)":0.58,
-    "ë-C4 (el)":1.60, "ë-C3 (el)":1.45
+    "ë-C4 (el)":1.60
   },
   "Cupra": {
     "Born 58 kWh (el)":1.60, "Born 77 kWh (el)":1.65, "Born 82 kWh (el)":1.68,
     "Formentor 1.5 TSI 150 hk":0.78, "Formentor 2.0 TSI 190 hk":0.85, "Formentor 2.0 TSI 300 hk":0.95, "Formentor VZ 2.5 TFSI 390 hk":1.12,
     "Formentor 1.4 e-Hybrid 204 hk":0.48, "Formentor 1.4 e-Hybrid 245 hk":0.50,
     "Leon 1.5 TSI 150 hk":0.65, "Leon 2.0 TSI 190 hk":0.75, "Leon VZ 2.0 TSI 300 hk":0.92,
-    "Ateca 1.5 TSI 150 hk":0.75, "Ateca 2.0 TSI 190 hk":0.85, "Ateca 2.0 TSI 300 hk":0.98,
-    "Tavascan (el)":1.75
+    "Ateca 1.5 TSI 150 hk":0.75, "Ateca 2.0 TSI 190 hk":0.85, "Ateca 2.0 TSI 300 hk":0.98
   },
   "Dacia": {
     "Sandero 1.0 SCe 65 hk":0.55, "Sandero 1.0 TCe 90 hk":0.58, "Sandero 1.0 TCe 90 hk CVT":0.61,
@@ -194,7 +192,7 @@ var BC_CAR_DB = {
   },
   "Fiat": {
     "500 1.0 MHEV 70 hk":0.52, "500 1.4 100 hk":0.60, "500 Abarth 1.4 T-Jet 135 hk":0.72,
-    "500e 42 kWh (el)":1.40, "500e 87 kWh (el)":1.48,
+    "500e 42 kWh (el)":1.40,
     "Punto 1.2 69 hk":0.58, "Tipo 1.4 95 hk":0.65, "Tipo 1.6 MultiJet 120 hk (diesel)":0.52,
     "500X 1.0 120 hk":0.70, "Panda 1.0 MHEV 70 hk":0.48, "600e (el)":1.55
   },
@@ -213,11 +211,11 @@ var BC_CAR_DB = {
     "Explorer 2.3 EcoBoost 249 hk":1.15, "Explorer PHEV 457 hk":0.75,
     "Puma 1.0 EcoBoost 125 hk":0.60, "Puma 1.0 EcoBoost 125 hk Auto":0.63,
     "Puma 1.0 EcoBoost 155 hk":0.62, "Puma ST 1.5 EcoBoost 200 hk":0.85,
-    "EcoSport 1.0 EcoBoost 125 hk":0.68, "Capri (el)":1.80
+    "EcoSport 1.0 EcoBoost 125 hk":0.68
   },
   "Genesis": {
     "G70 2.0 T 252 hk":0.80, "G70 3.3 Twin Turbo 370 hk":1.08, "G70 2.2 D 202 hk (diesel)":0.60,
-    "G80 2.5 T 304 hk":0.88, "G80 3.5 T 380 hk":1.05, "G80 2.2 D 202 hk (diesel)":0.68, "G80 (el)":1.90,
+    "G80 2.5 T 304 hk":0.88, "G80 3.5 T 380 hk":1.05, "G80 2.2 D 202 hk (diesel)":0.68, "G80 Electrified (el)":1.90,
     "GV70 2.5 T 304 hk":0.92, "GV70 3.5 T 380 hk":1.10, "GV70 2.2 D 202 hk (diesel)":0.72, "GV70 Electrified (el)":1.95,
     "GV80 2.5 T 300 hk":1.02, "GV80 3.5 T 380 hk":1.18, "GV80 2.2 D 202 hk (diesel)":0.80,
     "GV60 (el)":1.85, "GV60 Performance (el)":2.00
@@ -247,8 +245,7 @@ var BC_CAR_DB = {
     "Kona 1.6 T-GDI 198 hk":0.80, "Kona N 2.0 T-GDI 280 hk":1.00,
     "Kona Electric 39 kWh (el)":1.50, "Kona Electric 65 kWh (el)":1.65,
     "IONIQ 5 58 kWh RWD (el)":1.70, "IONIQ 5 72 kWh RWD (el)":1.80, "IONIQ 5 72 kWh AWD (el)":1.90, "IONIQ 5 N (el)":2.10,
-    "IONIQ 6 53 kWh RWD (el)":1.50, "IONIQ 6 77 kWh RWD (el)":1.60, "IONIQ 6 77 kWh AWD (el)":1.72,
-    "IONIQ 9 110 kWh (el)":2.10
+    "IONIQ 6 53 kWh RWD (el)":1.50, "IONIQ 6 77 kWh RWD (el)":1.60, "IONIQ 6 77 kWh AWD (el)":1.72
   },
   "Jaguar": {
     "XE 2.0 P250 250 hk":0.80, "XE 2.0 D165 165 hk (diesel)":0.60, "XE 2.0 D204 204 hk (diesel)":0.62,
@@ -282,11 +279,11 @@ var BC_CAR_DB = {
     "Sorento 1.6 T-GDI HEV 230 hk":0.78, "Sorento 2.5 T-GDI 281 hk":1.00,
     "Sorento PHEV 291 hk":0.60, "Sorento 2.2 CRDi 202 hk (diesel)":0.78,
     "Niro 1.6 GDI HEV 141 hk":0.62, "Niro PHEV 183 hk":0.48, "Niro EV 65 kWh (el)":1.65,
-    "EV6 58 kWh RWD (el)":1.55, "EV6 77 kWh RWD (el)":1.65, "EV6 77 kWh AWD (el)":1.78, "EV6 GT (el)":2.10,
-    "EV9 76 kWh RWD (el)":2.00, "EV9 99 kWh AWD (el)":2.10, "EV3 (el)":1.55
+    "EV6 58 kWh RWD (el)":1.55, "EV6 Long Range 2WD 77.4 kWh (el)":1.65, "EV6 Long Range AWD 77.4 kWh (el)":1.78, "EV6 GT (el)":2.10,
+    "EV9 76 kWh RWD (el)":2.00, "EV9 99 kWh AWD (el)":2.10
   },
   "Lancia": {
-    "Ypsilon 1.0 Hybrid 70 hk":0.55, "Ypsilon (el)":1.55
+    "Ypsilon 1.0 Hybrid 70 hk":0.55
   },
   "Land Rover": {
     "Defender 90 2.0 P300 300 hk":1.10, "Defender 90 3.0 P400 400 hk":1.20, "Defender 90 5.0 V8 525 hk":1.55,
@@ -313,10 +310,10 @@ var BC_CAR_DB = {
   },
   "Lotus": {
     "Emira 2.0 T AMG 360 hk":1.02, "Emira V6 3.5 400 hk":1.10,
-    "Eletre S (el)":2.15, "Eletre R (el)":2.30, "Emeya (el)":2.00, "Emeya R (el)":2.20
+    "Eletre S (el)":2.15, "Eletre R (el)":2.30, "Emeya R (el)":2.20
   },
   "Lucid": {
-    "Air Pure (el)":1.55, "Air Touring (el)":1.65, "Air Grand Touring (el)":1.75, "Air Sapphire (el)":2.10
+    "Air Pure RWD (el)":1.55, "Air Touring (el)":1.65, "Air Grand Touring (el)":1.75, "Air Sapphire (el)":2.10
   },
   "Maserati": {
     "Ghibli 2.0 Mild Hybrid 330 hk":1.00, "Ghibli 3.0 V6 350 hk":1.10, "Ghibli 3.0 V6 Diesel (diesel)":0.78, "Ghibli Trofeo 3.8 V8 580 hk":1.42,
@@ -367,7 +364,7 @@ var BC_CAR_DB = {
     "EQA 250 (el)":1.75, "EQA 300 4MATIC (el)":1.88,
     "EQB 250 (el)":1.80, "EQB 300 4MATIC (el)":1.90,
     "EQC 400 4MATIC (el)":2.10,
-    "EQE 300 (el)":1.70, "EQE 350 (el)":1.75, "EQE 500 4MATIC (el)":1.85, "EQE 53 AMG (el)":2.00,
+    "EQE 300 (el)":1.70, "EQE 350 (el)":1.75, "EQE 500 4MATIC (el)":1.85, "EQE AMG 53 4MATIC+ (el)":2.00,
     "EQS 450 (el)":1.75, "EQS 580 4MATIC (el)":1.85, "EQS 53 AMG (el)":2.10
   },
   "MG": {
@@ -376,15 +373,13 @@ var BC_CAR_DB = {
     "MG ZS EV Standard Range 51 kWh från 2022 (el)":1.60, "MG ZS EV Long Range 72.6 kWh från 2022 (el)":1.72,
     "MG4 EV Standard 51 kWh (el)":1.48, "MG4 EV Long Range 64 kWh (el)":1.55, "MG4 EV Extended 77 kWh (el)":1.62, "MG4 EV XPOWER AWD (el)":1.75,
     "MG5 EV Standard Range (el)":1.58, "MG5 EV Long Range (el)":1.68,
-    "MG Marvel R (el)":1.85, "MG HS 1.5 T 162 hk":0.80, "MG HS PHEV 258 hk":0.50,
-    "MG Cyberster (el)":1.80
+    "MG Marvel R (el)":1.85, "MG HS 1.5 T 162 hk":0.80, "MG HS PHEV 258 hk":0.50
   },
   "Mini": {
     "Cooper 1.5 136 hk":0.65, "Cooper S 2.0 178 hk":0.75, "Cooper S 2.0 204 hk":0.78, "John Cooper Works 2.0 231 hk":0.92,
-    "Cooper SE (el)":1.60, "Cooper C (el)":1.55, "Cooper S (el)":1.65,
+    "Cooper SE (el)":1.60,
     "Clubman Cooper S 2.0 192 hk":0.75,
-    "Countryman Cooper S 2.0 192 hk":0.78, "Countryman Cooper SE ALL4 PHEV 224 hk":0.50, "Countryman JCW 2.0 306 hk":1.00, "Countryman (el)":1.75,
-    "Aceman (el)":1.60
+    "Countryman Cooper S 2.0 192 hk":0.78, "Countryman Cooper SE ALL4 PHEV 224 hk":0.50, "Countryman JCW 2.0 306 hk":1.00
   },
   "Mitsubishi": {
     "Colt 1.0 T 90 hk":0.58, "Colt 1.3 T 143 hk":0.65,
@@ -411,9 +406,9 @@ var BC_CAR_DB = {
   },
   "Opel": {
     "Corsa 1.2 75 hk":0.55, "Corsa 1.2 T 100 hk":0.58, "Corsa 1.2 T 100 hk AT8":0.61,
-    "Corsa 1.2 T 130 hk":0.62, "Corsa 1.2 T 130 hk AT8":0.65, "Corsa 1.5 D 102 hk (diesel)":0.50, "Corsa-e (el)":1.55,
+    "Corsa 1.2 T 130 hk":0.62, "Corsa 1.2 T 130 hk AT8":0.65, "Corsa 1.5 D 102 hk (diesel)":0.50, "Corsa Electric 50 kWh (el)":1.55,
     "Astra 1.2 T 110 hk":0.62, "Astra 1.2 T 130 hk":0.65, "Astra 1.2 T 130 hk AT8":0.68,
-    "Astra PHEV 180 hk":0.48, "Astra 1.5 D 130 hk (diesel)":0.52, "Astra-e (el)":1.65,
+    "Astra PHEV 180 hk":0.48, "Astra 1.5 D 130 hk (diesel)":0.52, "Astra Electric 54 kWh (el)":1.65,
     "Insignia 1.5 T 140 hk":0.75, "Insignia 2.0 T 200 hk":0.82, "Insignia 2.0 D 170 hk (diesel)":0.60,
     "Mokka 1.2 T 100 hk":0.68, "Mokka 1.2 T 130 hk":0.72, "Mokka 1.2 T 130 hk AT8":0.75,
     "Mokka 1.5 D 110 hk (diesel)":0.55, "Mokka-e (el)":1.65,
@@ -432,13 +427,13 @@ var BC_CAR_DB = {
     "308 1.2 PureTech 110 hk":0.62, "308 1.2 PureTech 110 hk EAT8":0.65,
     "308 1.2 PureTech 130 hk":0.65, "308 1.2 PureTech 130 hk EAT8":0.68,
     "308 1.6 PureTech 180 hk":0.78, "308 1.6 PureTech 180 hk EAT8":0.81,
-    "308 1.5 BlueHDi 130 hk (diesel)":0.52, "308 PHEV 225 hk":0.48, "e-308 (el)":1.60,
-    "408 1.2 PureTech 130 hk":0.72, "408 1.2 PureTech 130 hk EAT8":0.75, "408 PHEV 225 hk":0.50, "e-408 (el)":1.68,
+    "308 1.5 BlueHDi 130 hk (diesel)":0.52, "308 PHEV 225 hk":0.48, "e-308 54 kWh (el)":1.60,
+    "408 1.2 PureTech 130 hk":0.72, "408 1.2 PureTech 130 hk EAT8":0.75, "408 PHEV 225 hk":0.50, "e-408 58 kWh (el)":1.68,
     "508 1.6 PureTech 180 hk":0.80, "508 1.6 PureTech 225 hk":0.85, "508 2.0 BlueHDi 160 hk (diesel)":0.60, "508 PHEV 360 hk":0.55,
     "2008 1.2 PureTech 100 hk":0.62, "2008 1.2 PureTech 100 hk EAT8":0.65, "2008 1.2 PureTech 130 hk":0.65, "2008 1.2 PureTech 130 hk EAT8":0.68, "2008 1.2 PureTech 155 hk EAT8":0.72, "2008 1.5 BlueHDi 110 hk (diesel)":0.52, "2008 1.5 BlueHDi 130 hk (diesel)":0.55, "e-2008 50 kWh (el)":1.55, "e-2008 54 kWh (el)":1.60,
     "3008 1.2 PureTech 130 hk":0.78, "3008 1.2 PureTech 130 hk EAT8":0.81,
     "3008 1.6 PureTech 180 hk EAT8":0.90,
-    "3008 1.5 BlueHDi 130 hk (diesel)":0.60, "3008 PHEV 225 hk":0.50, "e-3008 73 kWh (el)":1.65, "e-3008 98 kWh (el)":1.72,
+    "3008 1.5 BlueHDi 130 hk (diesel)":0.60, "3008 PHEV 225 hk":0.50, "e-3008 73 kWh (el)":1.65, "e-3008 97 kWh Long Range (el)":1.72,
     "5008 1.2 PureTech 130 hk":0.85, "5008 1.2 PureTech 130 hk EAT8":0.88,
     "5008 1.5 BlueHDi 130 hk (diesel)":0.65, "5008 1.5 BlueHDi 130 hk EAT8 (diesel)":0.68,
     "5008 2.0 BlueHDi 180 hk (diesel)":0.72
@@ -458,10 +453,10 @@ var BC_CAR_DB = {
     "Cayenne 3.0 340 hk":1.10, "Cayenne S 2.9 V6 440 hk":1.20, "Cayenne GTS 4.0 V8 460 hk":1.30, "Cayenne Turbo 4.0 V8 550 hk":1.45,
     "Cayenne E-Hybrid PHEV 462 hk":0.65, "Cayenne 3.0 Diesel 262 hk (diesel)":0.82,
     "Taycan (el)":1.95, "Taycan 4S (el)":2.05, "Taycan GTS (el)":2.10, "Taycan Turbo (el)":2.18, "Taycan Turbo S (el)":2.30,
-    "Taycan Sport Turismo (el)":1.98, "Taycan Cross Turismo (el)":2.05
+    "Taycan Sport Turismo (el)":1.98, "Taycan 4 Cross Turismo (el)":2.05
   },
   "Renault": {
-    "Twingo 1.0 65 hk":0.50, "Twingo Electric (el)":1.35,
+    "Twingo 1.0 65 hk":0.50, "Twingo E-Tech 27.5 kWh (el)":1.35,
     "Twingo 1.0 65 hk":0.50, "Twingo Electric (el)":1.35,
     "Clio 1.0 TCe 90 hk":0.55, "Clio 1.0 TCe 90 hk EDC":0.58,
     "Clio 1.0 TCe 100 hk":0.58, "Clio 1.0 TCe 100 hk EDC":0.61,
@@ -479,10 +474,10 @@ var BC_CAR_DB = {
     "Kadjar 1.3 TCe 140 hk":0.78, "Kadjar 1.5 dCi 115 hk (diesel)":0.62,
     "Koleos 2.0 dCi 175 hk (diesel)":0.88,
     "Talisman 1.3 TCe 140 hk":0.78, "Talisman E-Tech PHEV 225 hk":0.52,
-    "Scenic E-Tech 60 kWh (el)":1.60, "Scenic E-Tech 87 kWh (el)":1.68,
+    "Scenic E-Tech EV60 170hp (TU2025) (el)":1.60,
     "Austral E-Tech Hybrid 200 hk":0.68, "Austral E-Tech PHEV 300 hk":0.52,
     "Zoe R110 52 kWh (el)":1.52,
-    "5 E-Tech 40 kWh (el)":1.35, "5 E-Tech 52 kWh (el)":1.42
+    "5 E-Tech 52kWh 150hp (el)":1.42
   },
   "Rolls-Royce": {
     "Ghost 6.75 V12 563 hk":2.00, "Ghost Extended 6.75 V12 563 hk":2.10,
@@ -528,8 +523,8 @@ var BC_CAR_DB = {
     "Kodiaq 1.5 TSI 150 hk":0.88, "Kodiaq 1.5 TSI 150 hk DSG":0.91,
     "Kodiaq 2.0 TSI 190 hk":0.95, "Kodiaq 2.0 TSI 190 hk DSG":0.98, "Kodiaq RS 2.0 TSI 245 hk":1.05,
     "Kodiaq 2.0 TDI 150 hk (diesel)":0.68, "Kodiaq 2.0 TDI 200 hk (diesel)":0.72,
-    "Enyaq 60 (el)":1.72, "Enyaq 80 (el)":1.82, "Enyaq 80x AWD (el)":1.90, "Enyaq RS (el)":2.00,
-    "Elroq 50 (el)":1.60, "Elroq 85 (el)":1.65, "Elroq 85x AWD (el)":1.75
+    "Enyaq 60 (el)":1.72, "Enyaq iV 80 (el)":1.82, "Enyaq 80x AWD (el)":1.90, "Enyaq RS (el)":2.00,
+    "Elroq 50 (el)":1.60, "Elroq 85 (el)":1.65, "Elroq 85x (el)":1.75
   },
   "Smart": {
     "#1 Pure (el)":1.65, "#1 Pro (el)":1.68, "#1 Brabus (el)":1.85,
@@ -540,7 +535,7 @@ var BC_CAR_DB = {
     "Legacy 2.5 173 hk":0.88, "Outback 2.5 173 hk":0.95, "Outback 2.0D 150 hk (diesel)":0.72,
     "Forester 2.0 e-BOXER Hybrid 150 hk":0.80, "Forester 2.5 184 hk":0.90,
     "XV 2.0 e-BOXER Hybrid 150 hk":0.75, "BRZ 2.4 234 hk":0.85,
-    "WRX 2.4 T 268 hk":1.05, "Solterra (el)":1.90
+    "WRX 2.4 T 268 hk":1.05
   },
   "Suzuki": {
     "Alto 1.0 66 hk":0.45, "Swift 1.0 Boosterjet 111 hk":0.55, "Swift 1.2 Hybrid MHEV 90 hk":0.50, "Swift Sport 1.4 Boosterjet 140 hk":0.75,
@@ -550,7 +545,7 @@ var BC_CAR_DB = {
   },
   "Tesla": {
     "Model 3 Standard Range (el)":1.45, "Model 3 Long Range AWD (el)":1.55, "Model 3 Performance (el)":1.65,
-    "Model 3 Highland Long Range (el)":1.52, "Model 3 Highland Performance (el)":1.62,
+    "Model 3 Highland Long Range (el)":1.52, "Model 3 Performance (Highland) (el)":1.62,
     "Model Y Standard Range (el)":1.60, "Model Y Long Range AWD (el)":1.70, "Model Y Performance (el)":1.80,
     "Model Y Juniper Long Range (el)":1.68,
     "Model S Long Range (el)":1.70, "Model S Plaid (el)":1.90,
@@ -599,8 +594,8 @@ var BC_CAR_DB = {
     "T-Cross 1.0 TSI 110 hk":0.72, "T-Cross 1.0 TSI 110 hk DSG":0.75,
     "Taigo 1.0 TSI 110 hk":0.70, "Taigo 1.0 TSI 110 hk DSG":0.73,
     "Touareg 3.0 V6 TSI 340 hk":1.05, "Touareg eHybrid PHEV 462 hk":0.68, "Touareg 3.0 TDI 231 hk (diesel)":0.78, "Touareg 3.0 TDI 286 hk (diesel)":0.82,
-    "ID.3 45 kWh (el)":1.55, "ID.3 58 kWh (el)":1.65, "ID.3 77 kWh (el)":1.72, "ID.3 GTX Performance (el)":1.85,
-    "ID.4 52 kWh (el)":1.72, "ID.4 77 kWh RWD (el)":1.82, "ID.4 77 kWh AWD (el)":1.92, "ID.4 GTX (el)":2.00,
+    "ID.3 45 kWh (el)":1.55, "ID.3 Pro 58 kWh (el)":1.65, "ID.3 77 kWh (el)":1.72, "ID.3 GTX Performance (el)":1.85,
+    "ID.4 52 kWh (el)":1.72, "ID.4 Pro 77 kWh (el)":1.82, "ID.4 77 kWh AWD (el)":1.92, "ID.4 GTX (el)":2.00,
     "ID.5 77 kWh (el)":1.85, "ID.5 GTX (el)":2.00,
     "ID.7 77 kWh (el)":1.68, "ID.7 Tourer 77 kWh (el)":1.72, "ID.7 GTX (el)":1.80,
     "ID.Buzz 77 kWh (el)":2.00, "ID.Buzz LWB 7-sits (el)":2.10
@@ -617,9 +612,9 @@ var BC_CAR_DB = {
     "S90 B4 197 hk":0.82, "S90 B5 AWD 250 hk":0.90, "S90 B6 AWD 300 hk":0.98, "S90 T8 PHEV 455 hk":0.58,
     "XC40 B3 163 hk":0.75, "XC40 B4 197 hk":0.80, "XC40 B5 AWD 247 hk":0.88, "XC40 T5 PHEV 262 hk":0.55,
     "XC40 B4 D (diesel)":0.60,
-    "XC40 Recharge Single Motor (el)":1.75, "XC40 Recharge Twin Motor AWD (el)":1.90,
-    "EX30 Single Motor 272 hk (el)":1.50, "EX30 Single Motor Extended Range (el)":1.55, "EX30 Twin Motor Performance (el)":1.68,
-    "EX40 Single Motor (el)":1.75, "EX40 Twin Motor AWD (el)":1.88,
+    "XC40 Recharge Single Motor (el)":1.75, "XC40 Recharge Twin (el)":1.90,
+    "EX30 Single Motor Extended Range (el)":1.55, "EX30 Twin Motor Performance (el)":1.68,
+    "EX40 Single Motor (el)":1.75, "EX40 Twin Motor (el)":1.88,
     "EC40 Single Motor (el)":1.78, "EC40 Twin Motor AWD (el)":1.90,
     "EX90 Twin Motor (el)":2.00, "EX90 Twin Motor Performance (el)":2.10,
     "XC60 B4 197 hk":0.85, "XC60 B5 AWD 250 hk":0.92, "XC60 B6 AWD 300 hk":1.00, "XC60 T6 PHEV 340 hk":0.58, "XC60 T8 PHEV 455 hk":0.60,
@@ -630,13 +625,13 @@ var BC_CAR_DB = {
     "C30 1.6 100 hk":0.62, "C30 T5 230 hk":0.98, "C70 2.0 180 hk":0.85, "EM90 (el)":2.20
   },
   "VinFast": {
-    "VF6 (el)":1.75, "VF7 (el)":1.88, "VF8 Standard Range (el)":1.95, "VF9 (el)":2.20
+    "VF7 (el)":1.88, "VF8 Standard Range (el)":1.95, "VF9 (el)":2.20
   },
   "Xpeng": {
-    "G6 RWD (el)":1.70, "G6 AWD (el)":1.80, "G9 RWD (el)":1.88, "G9 AWD (el)":2.00, "P7 (el)":1.72, "X9 (el)":2.10
+    "G6 RWD (el)":1.70, "G6 AWD (el)":1.80, "G9 AWD Performance (el)":2.00, "P7 (el)":1.72
   },
   "Zeekr": {
-    "001 WE (el)":1.68, "001 FR AWD (el)":1.85, "007 RWD (el)":1.55, "007 AWD (el)":1.65, "X (el)":1.60, "009 100 kWh (el)":2.10
+    "001 WE (el)":1.68, "001 FR AWD (el)":1.85, "007 RWD (el)":1.55, "007 AWD (el)":1.65, "009 100 kWh (el)":2.10
   }
 };
 
@@ -731,7 +726,7 @@ function bcSetFuelMode(mode) {
 
 // ── Ladda EV-förbrukning dynamiskt från CarAdvice ────────────────
 // v2 (2026-12-04): svaret bär rangeKm — en gammal cache utan räckvidd läses inte.
-var BC_EV_CACHE_KEY = 'bc_ev_cache_v2';
+var BC_EV_CACHE_KEY = 'bc_ev_cache_v3';
 // WLTP-räckvidd (km) per märke och modellnyckel ur CarAdvice. Laddstoppen planeras på den
 // valda bilens räckvidd; saknas den (statisk fallback-bil) gäller BC_STOPS_RANGE_KM.
 var BC_EV_RANGE = {};
@@ -764,18 +759,48 @@ function bcLoadEvConsumption() {
 // WLTP-värden: MG5 Long Range 1,53 -> 1,76 (uppgivet 1,75), Model 3 RWD 1,12 -> 1,29 (1,30-1,32).
 var BC_LADDFORLUST = 1.15;
 
-// Samma bil med olika namn i den statiska listan och hos CarAdvice. Bara MG4 och MG ZS behöver det här;
+// Samma bil med olika namn i den statiska listan och hos CarAdvice. Till vänster namnet som viks in,
+// till höger det gemensamma. Bara bilar med samma batteri och drivning hör hemma här;
 // övriga hittas av bcBilOrd, som bortser från "EV" ("MG5 EV Long Range" = "MG5 Long Range").
 var BC_BIL_ALIAS = {
   'mg4 long range 64 kwh': 'mg4 long range', 'mg4 standard 51 kwh': 'mg4 standard range',
   'mg4 extended 77 kwh': 'mg4 extended range', 'mg4 xpower awd': 'mg4 xpower',
   // CarAdvices "MG ZS EV" utan tillägg är Long Range (72,6 kWh, 440 km)
   'mg zs': 'mg zs long range', 'mg zs long range 72 6 kwh fran 2022': 'mg zs long range',
-  'mg zs standard range 51 kwh fran 2022': 'mg zs standard range', 'mg zs 44 5 kwh 2019 2021': 'mg zs 44 5 kwh'
+  'mg zs standard range 51 kwh fran 2022': 'mg zs standard range', 'mg zs 44 5 kwh 2019 2021': 'mg zs 44 5 kwh',
+  // Namn utan version hos CarAdvice, när batteri och räckvidd visar vilken bil det är
+  'byd dolphin': 'byd dolphin 60 kwh', 'byd seal': 'byd seal 82 kwh rwd', 'fiat 500e': 'fiat 500e 42 kwh',
+  'hyundai kona': 'hyundai kona 65 kwh', 'kia niro': 'kia niro 65 kwh', 'mercedes benz eqc': 'mercedes benz eqc 400 4matic',
+  'polestar 2': 'polestar polestar 2 long range single motor', 'polestar 4': 'polestar polestar 4 long range single motor',
+  'renault zoe': 'renault zoe r110 52 kwh', 'tesla model 3': 'tesla model 3 rwd highland', 'volvo ex60': 'volvo ex60 p12 awd',
+  // Samma version under två namn
+  'ds automobiles ds 3 e tense': 'ds ds 3 e tense',
+  'nio el6 standard range': 'nio el6 75 kwh', 'nio el6 long range': 'nio el6 100 kwh', 'nio el8 long range': 'nio el8 100 kwh',
+  'nio et5 standard range': 'nio et5 75 kwh standard range', 'nio et5 long range': 'nio et5 100 kwh long range',
+  'kia ev6 long range 2wd': 'kia ev6 long range 2wd 84 kwh', 'kia ev6 long range awd': 'kia ev6 long range awd 84 kwh',
+  'kia ev6 standard range 2wd': 'kia ev6 standard range 63 kwh', 'kia ceed sw phev': 'kia ceed sportswagon phev',
+  'toyota prius phev': 'toyota prius plug in', 'toyota rav4 phev': 'toyota rav4 plug in',
+  'volvo s60 phev': 'volvo s60 t8', 'volvo v60 phev': 'volvo v60 t6', 'volvo v90 phev': 'volvo v90 t8',
+  'volvo xc60 phev': 'volvo xc60 t8', 'volvo xc90 phev': 'volvo xc90 t8'
 };
 function bcDubblettNyckel(brand, model) {
   var n = bcBilOrd(brand, model).join(' ');
   return BC_BIL_ALIAS[n] || n;
+}
+
+// "ID.4" bredvid "ID.4 Pro 77 kWh" säger inte vilken bil det är. Sådana namn visas med batteriet
+// ur CarAdvice. Bara etiketten ändras, så sökning och sparade val hittar bilen som förut.
+var BC_EV_ETIKETT = {};
+function bcMarkBatteri(batteri) {
+  Object.keys(batteri).forEach(function(b) {
+    var rader = Object.keys(BC_CAR_DB[b] || {}).filter(function(m) { return bcModellensBransle(m) === 'electric'; });
+    Object.keys(batteri[b]).forEach(function(m) {
+      if (/kwh/i.test(m)) return;
+      var start = bcBilOrd('', m).join(' ') + ' ';
+      var fler = rader.some(function(r) { return r !== m && bcBilOrd('', r).join(' ').indexOf(start) === 0; });
+      if (fler) BC_EV_ETIKETT[m] = m.replace(/\s*\(el\)\s*$/i, '') + ' ' + Math.round(batteri[b][m] * 10) / 10 + ' kWh';
+    });
+  });
 }
 
 function bcApplyEvData(list) {
@@ -816,7 +841,7 @@ function bcApplyEvData(list) {
     });
   });
 
-  var added = 0;
+  var added = 0, batteri = {};
   list.forEach(function(entry) {
     var name = (entry.carName || '').trim();
     if (!name || !entry.kwhPerMil) return;
@@ -846,9 +871,11 @@ function bcApplyEvData(list) {
       if (!BC_EV_RANGE[brand]) BC_EV_RANGE[brand] = {};
       BC_EV_RANGE[brand][model] = entry.rangeKm;
     }
+    if (entry.batteryKwh > 0) (batteri[brand] = batteri[brand] || {})[model] = entry.batteryKwh;
     if (!BC_CAR_DB[brand]) BC_CAR_DB[brand] = {};
     if (BC_CAR_DB[brand][model] !== kwh) { BC_CAR_DB[brand][model] = kwh; added++; }
   });
+  bcMarkBatteri(batteri);
   if (added > 0) bcInitBrands();
 }
 
@@ -1083,6 +1110,7 @@ function bcModellfamilj(marke, namn) {
 // Suffixet "(el)"/"(diesel)" ar redan sagt av bransleknapparna - visa det inte igen i listan.
 // VARDET behaller suffixet: bcOnModelChange laser drivmedlet ur det.
 function bcModellEtikett(namn) {
+  if (Object.prototype.hasOwnProperty.call(BC_EV_ETIKETT, namn)) return BC_EV_ETIKETT[namn];
   return String(namn || '').replace(/\s*\((el|diesel)\)\s*$/i, '');
 }
 

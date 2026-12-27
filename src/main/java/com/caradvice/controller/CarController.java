@@ -886,7 +886,7 @@ public class CarController {
                 // rangeKm (WLTP) sedan 2026-12-04: Bränslekalkylatorn planerar laddstopp på den
                 // valda bilens räckvidd i stället för en generisk elbil med 40 mil.
                 return Map.<String, Object>of("carName", e.getCarName(), "kwhPerMil", kwhPerMil,
-                        "rangeKm", e.getRangeKm());
+                        "rangeKm", e.getRangeKm(), "batteryKwh", e.getBatteryKwh());
             })
             .collect(java.util.stream.Collectors.toList());
         return ResponseEntity.ok(result);
