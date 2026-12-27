@@ -4029,4 +4029,29 @@ class GroqServiceTest {
         assertThat(GroqService.aterstaende(1_000, 5_000).toMillis()).isEqualTo(1);
         assertThat(GroqService.aterstaende(9_000, 5_000).toMillis()).isEqualTo(4_000);
     }
+
+    @Test
+    void listanFyllsAlltidTillFemAvenNarAlltRedanVisats() {
+        var s = medPrisklasser();
+        long nu = System.currentTimeMillis();
+        var forsta = s.alltidFem(List.of(), elbil225(null), nu);
+        var titlar = forsta.stream().map(CarRecommendation::title).toList();
+        assertThat(forsta).hasSize(5);
+        var andra = s.alltidFem(List.of(bara("MG4 (2022)")), elbil225(titlar), nu);
+        assertThat(andra).hasSize(5);
+        assertThat(andra.stream().filter(b -> GroqService.sammaModell(b.title(), "MG4"))).hasSize(1);
+        assertThat(GroqService.harRedanVisade(forsta, elbil225(titlar))).isTrue();
+        assertThat(GroqService.harRedanVisade(forsta, elbil225(null))).isFalse();
+    }
+
+    @Test
+    void paFylldaBilarSomArAldreAnValtSagerDet() {
+        int iAr = java.time.Year.now().getValue();
+        when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(a -> CarTitle.year(a.getArgument(0)) >= iAr - 2 ? null
+                        : new BlocketPriceService.PriceRange(110_000, 150_000, 12, "", 130_000));
+        var prefs = new CarPreferences(200_000, "suv", true, 15_000, "pendling", 4, false, "bensin", "spelar ingen roll", "köp", 2, null);
+        var bilar = service().alltidFem(List.of(), prefs, System.currentTimeMillis());
+        assertThat(bilar).hasSize(5).allSatisfy(b -> assertThat(b.pros().get(0)).contains("äldre än du valde"));
+    }
 }

@@ -64,6 +64,12 @@ public record CarPreferences(
         return "ekonomibil".equals(c) ? "smaabil" : carCategory;
     }
 
+    /** Samma sökning med en annan åldersgräns och andra redan visade bilar. */
+    public CarPreferences med(Integer maxAr, java.util.List<String> visade) {
+        return new CarPreferences(budget, carCategory, hasCharger, kmPerYear, usage, passengers, newCar,
+                fuelType, transmission, budgetType, maxAr, minCargoLiters, visade);
+    }
+
     /** Samma preferenser, med kategorin kanoniserad. */
     public CarPreferences canonical() {
         String c = canonicalCategory();

@@ -624,7 +624,7 @@ public class CarController {
                 // En ny omgång som inte räckte till fem: användaren har snart sett allt som passar.
                 // Nybil och leasing ger tre, för där finns inga begagnatpriser att fylla på ur.
                 int fullt = prefs.newCar() || "leasing".equals(prefs.budgetType()) ? 3 : 5;
-                if (result.recommendations().size() < fullt) body.put("slutPaNya", true);
+                if (result.recommendations().size() < fullt || GroqService.harRedanVisade(result.recommendations(), prefs)) body.put("slutPaNya", true);
             } else if (result.recommendations().size() < 3) {
                 // Färre än tre kort UTAN budgetdom betyder att regelvakterna fällde bilar som
                 // inte höll kraven — korten som blev kvar är alltså rätt, men användaren ser
