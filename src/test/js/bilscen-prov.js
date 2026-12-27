@@ -24,10 +24,10 @@ function klippUt(namn) {
   throw new Error("hittade inte slutet på " + namn);
 }
 
-const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caSakerhetHtml, caScenFigur, caPrisSpann, caKortDelar } = new Function(
+const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caSakerhetHtml, caScenFigur, caPrisSpann, caKortDelar, caStortTal, caOnodig, caUtanTal } = new Function(
   "function caPlattRubrik(i, t) { return t; }\nvar caFigurNr = 0, caIsLeasing = false, caCurrentKm = 15000;\nfunction caScenTco(r) { return r.tco ? { perMonth: r.tco } : null; }\n" +
-  ["caVerkligKm", "caEsc", "caUppgiftSvg", "caSnabbladdMin", "caLaddVag", "caLaddMatare", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLevandeFigur", "caSakerhetHtml", "caScenFigur", "caPrisSpann", "caKortDelar"].map(klippUt).join("\n") +
-  "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caSakerhetHtml, caScenFigur, caPrisSpann, caKortDelar };")();
+  ["caVerkligKm", "caEsc", "caUppgiftSvg", "caSnabbladdMin", "caLaddVag", "caLaddMatare", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLevandeFigur", "caSakerhetHtml", "caScenFigur", "caPrisSpann", "caKortDelar", "caStortTal", "caOnodig", "caUtanTal"].map(klippUt).join("\n") +
+  "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caSakerhetHtml, caScenFigur, caPrisSpann, caKortDelar, caStortTal, caOnodig, caUtanTal };")();
 
 let fel = 0;
 function prov(namn, fn) {
@@ -255,7 +255,7 @@ prov("batterivalen skrivs kort och högst tre", () => {
 });
 
 prov("summeringen under fotot är kort och upprepar inte tal ur scenerna", () => {
-  const caSummering = new Function("caSpecIkon", "caEsc", klippUt("caSummering") + "\nreturn caSummering;")(() => "", String);
+  const caSummering = new Function("caSpecIkon", "caEsc", ["caSummering", "caOnodig", "caUtanTal"].map(klippUt).join("\n") + "\nreturn caSummering;")(() => "", String);
   const r = { pros: ["Finns till salu inom din budget", "578 l bagage", "snabbladdning 100 kW", "150 hk", "Tillräckligt stor för en familj", "bra sikt", "Tyst", "Snål"], con: "liten lucka", expertOpinion: "Lång text" };
   const html = caSummering(r, false);
   assert.strictEqual((html.match(/<li>/g) || []).length, 3);
@@ -339,7 +339,17 @@ prov("bilkortet upprepar inte talen från bilscenen", () => {
   assert.ok(text.includes("1415 liter") && text.includes("var 9:e dag") && text.includes("44 mil"));
   assert.strictEqual(kort.typ, "NMC");
   // Ett ensamt förslag har ingen scen: då står allt på kortet
-  assert.deepStrictEqual(caKortDelar(bil, []), { delar: caSpecSektioner(bil), typ: "" });
+  assert.deepStrictEqual(caKortDelar(bil, []), { delar: caSpecSektioner(bil), typ: "", dom: "" });
+  // Ett stort tal per ruta, och bagaget utan fällt säte först
+  const bagage = caStortTal(kort.delar.find((d) => d.rubrik === "Bagageutrymme"), bil);
+  assert.strictEqual(bagage.stor, "435 liter");
+  assert.strictEqual(bagage.text, "utan fällt säte, 1415 med");
+});
+
+prov("allmänna meningar och upprepade tal faller, men gränser och egna ord står kvar", () => {
+  ["Kostar ofta runt 240 000 kr på Blocket", "Ca 48 mil WLTP-räckvidd", "Snabbladdning 77 kW", ""].forEach((s) => assert.ok(caOnodig(s), s));
+  ["Hög sittställning till lågt pris", "Snabbladdning under 150 kW är långsammare än konkurrenter"].forEach((s) => assert.ok(!caOnodig(s), s));
+  assert.strictEqual(caUtanTal("Långsammare DC-laddning (22 kW)"), "Långsammare DC-laddning");
 });
 
 console.log(fel ? "\n" + fel + " fel" : "\nAllt grönt");
