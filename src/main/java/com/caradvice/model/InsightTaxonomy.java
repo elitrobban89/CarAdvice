@@ -129,7 +129,9 @@ public final class InsightTaxonomy {
             "mg4", "mg 4", "mg5", "mg 5", "id.3", "id3", "model 3", "polestar 2",
             "zoe", "leaf", "e-golf", "golf", "ioniq 6", "i4", "ë-c4", "e-c4",
             "niro", "kona", "corsa", "megane", "id.7", "civic", "octavia", "passat", "raval",
-            "a6 allroad", "multivan", "id.buzz", "id. buzz", "byd seal 6");
+            "a6 allroad", "multivan", "id.buzz", "id. buzz", "byd seal 6",
+            // 2026-12-27: Born föreslogs i ett SUV-sök på elbil
+            "cupra born", "renault 5", "fiat 500e", "mini cooper", "bmw i3", "ioniq electric");
 
     /**
      * Modeller som bevisligen INTE är småbilar — mellanklass och uppåt, plus SUV:ar.

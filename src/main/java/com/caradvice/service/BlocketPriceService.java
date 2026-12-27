@@ -274,14 +274,18 @@ public class BlocketPriceService {
         // sätter ett årtal som hör begagnatmarknaden till. Årsfiltret hade tömt träfflistan.
         Integer year = leasing ? null : extractYear(carTitle);
 
-        String cacheKey = (leasing ? "leasing|" : "") + (year != null ? query + "|" + year : query)
+        boolean longRange = !leasing && carTitle.toLowerCase(java.util.Locale.ROOT).contains("long range");
+        String cacheKey = (leasing ? "leasing|" : longRange ? "longrange|" : "") + (year != null ? query + "|" + year : query)
                 + filter.cacheKey();
         CacheEntry cached = cache.get(cacheKey);
         if (cached != null && System.currentTimeMillis() - cached.timestamp() < CACHE_TTL_MS)
             return cached.result();
 
         try {
-            PriceRange result = rangeFor(query, Ar.kring(year), leasing, filter);
+            // Long Range kostar klart mer än det lilla batteriet (MG ZS EV: 197 000 mot 130 000 kr), så den söks
+            // för sig. Skriver för få säljare ut namnet gäller hela modellen, som förut.
+            PriceRange result = longRange ? rangeFor(query + " Long Range", Ar.kring(year), false, filter) : null;
+            if (result == null || result.count() < 5) result = rangeFor(query, Ar.kring(year), leasing, filter);
 
             /*
              * Trappa nummer två, byggd av exakt samma skäl som milgränsens: filtret får aldrig
@@ -588,6 +592,8 @@ public class BlocketPriceService {
         s = s.replaceAll("\\s+\\d+[.,]\\d+.*$", "").trim();
         // Strip battery capacity: "26 kWh", "51 kWh", etc.
         s = s.replaceAll("(?i)\\s+\\d+\\s*kwh.*$", "").trim();
+        // "Enyaq iV 60" gav inga träffar alls på Blocket, "Enyaq" ger 35 (2026-12-27)
+        s = s.replaceAll("(?i)(\\bEnyaq( Coup[eé])?)( iV)?\\s+\\d+x?$", "$1").trim();
         // Strip EV range variants
         s = s.replaceAll("(?i)\\s+(Long Range|Short Range|Extended Range|Standard Range|Single Motor|Dual Motor|Grande Autonomie).*$", "").trim();
         return s;

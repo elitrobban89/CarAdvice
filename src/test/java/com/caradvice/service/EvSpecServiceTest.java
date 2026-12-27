@@ -956,6 +956,18 @@ class EvSpecServiceTest {
         assertThat(service().formatForTitle("MG ZS EV (2023)", 15000).wltpKm()).isEqualTo(440);
     }
 
+    /** 2026-12-27: begagnade bilar fick dagens räckvidd, 402 km för en Mini från 2021. */
+    @Test
+    void begagnadMiniOchBornFarSinEgenRackvidd() {
+        when(repo.findAll()).thenReturn(List.of(
+                new EvSpec("Mini Cooper SE", 11.0, 95.0, 49.2, 402, 0), new EvSpec("Mini Cooper SE 28.9 kWh", 11.0, 49.0, 28.9, 232, 0),
+                new EvSpec("Cupra Born", 11.0, 170.0, 79.0, 627, 0), new EvSpec("Cupra Born 58 kWh", 11.0, 120.0, 58.0, 424, 0)));
+        assertThat(service().formatForTitle("Mini Cooper SE (2021)", 15000).wltpKm()).isEqualTo(232);
+        assertThat(service().formatForTitle("Mini Cooper SE (2025)", 15000).wltpKm()).isEqualTo(402);
+        assertThat(service().formatForTitle("Cupra Born (2023)", 15000).wltpKm()).isEqualTo(424);
+        assertThat(service().formatForTitle("Cupra Born (2026)", 15000).wltpKm()).isEqualTo(627);
+    }
+
     @Test
     void enyaqIvOchFaceliftBlandasInte() {
         // Femte ingången till samma bugg: Enyaq ligger i tabellen under TVÅ namnkonventioner.

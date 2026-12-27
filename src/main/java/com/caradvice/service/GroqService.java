@@ -1452,6 +1452,7 @@ public class GroqService {
     /** Fördel och nackdel för de bilar som oftast fylls på. Övriga får en allmän text. */
     private static final Map<String, List<String>> RESERV_TEXT = Map.ofEntries(
             Map.entry("MG5", List.of("Elkombi med stort bagage för pengarna", "Laddar långsammare än många konkurrenter på långresa")),
+            Map.entry("Maxus Euniq 6", List.of("Mycket plats och utrustning för pengarna", "Räckvidden är kort för ett så stort batteri")),
             Map.entry("MG4", List.of("Bakhjulsdriven och trevlig att köra", "Mindre bagage än en kombi")),
             Map.entry("Volkswagen ID.3", List.of("Rymlig kupé för en bil i Golfklassen", "Mindre bagage än en kombi")),
             Map.entry("Volkswagen ID.4", List.of("Hög sittställning och gott om plats bak", "Drar mer ström än en lägre bil på motorväg")),
@@ -1568,6 +1569,17 @@ public class GroqService {
     static final int ANTAL_FORSLAG = 5;
     /** Så långt från budgeten får det vanliga priset ligga, i första och andra hand. */
     static final double NARA_ANDEL = 0.10, GANSKA_NARA_ANDEL = 0.15;
+    /**
+     * Den som saknar laddbox stannar vid publika laddare, och då är räckvidden det viktigaste (WLTP, km).
+     * En sådan bil får kosta lite mer än budgeten i snitt, så länge det finns exemplar inom den.
+     */
+    static final int LANG_RACKVIDD_KM = 380, KORT_RACKVIDD_KM = 350;
+    private static final double LANG_RACKVIDD_TAK = 1.20;
+    /**
+     * Blockets fritext skiljer inte Enyaq 60 från 80, så priset för hela modellen drar iväg uppåt. En version
+     * som själv är mätt nära budgeten får därför lite större marginal när den prissätts.
+     */
+    private static final double LANG_RACKVIDD_TAK_BLANDAT = 1.25;
     /** Längre bort än så fylls ingen bil på, även om det då blir färre än fem. */
     static final double LANGST_BORT_ANDEL = 0.20;
     /** Så långt bort får modellens median ligga för att prövas: en äldre eller nyare årsmodell kan ändå passa. */
@@ -1593,7 +1605,7 @@ public class GroqService {
      * @param ar     årsmodellen att börja leta på
      * @param fran   första och {@code till} sista årsmodellen som namnet är mätt på. Utanför dem visas bara modellen.
      */
-    record Kandidat(String modell, String namn, int ar, int aldst, int nyast, int fran, int till, boolean elbil) {
+    record Kandidat(String modell, String namn, int ar, int aldst, int nyast, int fran, int till, boolean elbil, boolean lang) {
         String namn(int ar) { return ar >= fran && ar <= till ? namn : modell; }
     }
 
@@ -1644,30 +1656,32 @@ public class GroqService {
         if (prisklasser == null) return List.of();
         int iAr = java.time.Year.now().getValue();
         int aldst = prefs.maxAgeYears() != null ? iAr - prefs.maxAgeYears() : 0;
-        record Rad(PrisklassService.Elbil bil, String modell, double avvik, double varde) {
-            int grupp() { return avvik <= NARA_ANDEL ? 0 : avvik <= GANSKA_NARA_ANDEL ? 1 : 2; }
-        }
+        record Rad(PrisklassService.Elbil bil, String modell, double avvik, double varde, boolean lang, int grupp) {}
         Map<String, Rad> perModell = new LinkedHashMap<>();
-        Map<String, int[]> spann = new java.util.HashMap<>();
         for (PrisklassService.Elbil b : prisklasser.elbilar()) {
             double avvik = avvikelse(b.medianKr(), prefs.budget());
             if (ANNAN_MODELL.matcher(b.namn()).find()) continue;
             String modell = grundmodell(b.namn());
             if (modell == null) continue;
-            spann.merge(modell, new int[]{b.arsFran(), b.arsTill()}, (x, y) -> new int[]{Math.min(x[0], y[0]), Math.max(x[1], y[1])});
             if (avvik > PROVAS_ANDEL || b.arsTill() < aldst || redanVisad(b.namn(), prefs) || (arSmabil(prefs) && !SMA_ELBILAR.contains(modell))
                     || (requiresFamilySizedCar(prefs) && SMA_ELBILAR.contains(modell))) continue;
             double km = 0;
             try {
-                var spec = evSpecService.formatForTitle(b.namn(), prefs.kmPerYear());
+                var spec = evSpecService.formatForTitle(b.namn() + " (" + (b.arsFran() + b.arsTill()) / 2 + ")", prefs.kmPerYear());
                 if (spec != null) km = spec.wltpKm();
             } catch (Exception ignored) { }
             double varde = km > 0 ? b.medianKr() / km : Double.MAX_VALUE;
             if (bastaElbilar != null && bastaElbilar.lista().bilar().stream().anyMatch(x -> sammaModell(x.bil(), b.namn())))
                 varde *= 0.8;
-            Rad rad = new Rad(b, modell, avvik, varde), forra = perModell.get(modell);
+            boolean lang = !prefs.hasCharger() && km >= LANG_RACKVIDD_KM;
+            if (lang) varde *= 0.5;
+            varde *= bagagevikt(b.namn(), prefs);
+            boolean inomRackhall = lang && b.medianKr() >= prefs.budget() && b.medianKr() <= prefs.budget() * LANG_RACKVIDD_TAK;
+            int grupp = inomRackhall || avvik <= NARA_ANDEL ? 0 : avvik <= GANSKA_NARA_ANDEL ? 1 : 2;
+            Rad rad = new Rad(b, modell, avvik, varde, lang, grupp), forra = perModell.get(modell);
             // Den version som säljs mest säger mest, bland dem som ligger lika nära
-            if (forra == null || rad.grupp() < forra.grupp() || (rad.grupp() == forra.grupp() && b.antal() > forra.bil().antal()))
+            if (forra == null || rad.grupp() < forra.grupp() || (rad.grupp() == forra.grupp()
+                    && (rad.lang() != forra.lang() ? rad.lang() : b.antal() > forra.bil().antal())))
                 perModell.put(modell, rad);
         }
         return perModell.values().stream()
@@ -1675,10 +1689,18 @@ public class GroqService {
                 .map(r -> {
                     int fran = Math.max(r.bil().arsFran(), aldst), till = Math.min(r.bil().arsTill(), iAr);
                     int mitten = Math.max(fran, Math.min(till, (r.bil().arsFran() + r.bil().arsTill()) / 2));
-                    String namn = r.bil().namn().replaceAll("(?i)\\s+\\d+([.,]\\d+)?\\s*kWh.*$", "").trim();
-                    int[] sp = spann.get(r.modell());
-                    return new Kandidat(r.modell(), namn, mitten, Math.max(sp[0], aldst), Math.min(sp[1], iAr), fran, till, true);
+                    return new Kandidat(r.modell(), r.bil().namn(), mitten, fran, till, fran, till, true, r.lang());
                 }).toList();
+    }
+
+    /** En familj har nytta av bagage: Enyaq (585 l) går före Born (385 l) när priset och räckvidden är lika. */
+    private double bagagevikt(String namn, CarPreferences prefs) {
+        if (!requiresFamilySizedCar(prefs)) return 1;
+        try {
+            var bagage = cargoSpecService.formatForTitle(namn);
+            if (bagage != null && bagage.cargoLiters() > 0) return Math.pow(430.0 / Math.min(600, bagage.cargoLiters()), 2);
+        } catch (Exception ignored) { }
+        return 1;
     }
 
     /** Alla modeller som kan fylla på sökningen, i den ordning de ska prövas. */
@@ -1694,7 +1716,7 @@ public class GroqService {
             if (!avsikt.pureEv() && !avsikt.phev())
                 namn.addAll(requiresSuvShapedCar(prefs) ? FLER_SUV : arSmabil(prefs) ? FLER_SMABIL : FLER_FAMILJ);
             for (String m : namn)
-                if (!redanVisad(m, prefs)) ovriga.add(new Kandidat(m, m, (aldst + iAr) / 2, aldst, iAr, aldst, iAr, avsikt.pureEv()));
+                if (!redanVisad(m, prefs)) ovriga.add(new Kandidat(m, m, (aldst + iAr) / 2, aldst, iAr, aldst, iAr, avsikt.pureEv(), false));
         }
         if (el.isEmpty()) return ovriga;
         if (ovriga.isEmpty()) return el;
@@ -1719,9 +1741,13 @@ public class GroqService {
             BlocketPriceService.PriceRange pris = blocketPriceService.fetchPriceRange(k.namn(ar) + " (" + ar + ")", filter);
             if (pris == null || pris.count() < 2) break;
             double avvik = avvikelse(pris.typisktKr(), prefs.budget());
+            if (k.lang() && k.namn(ar).equals(k.namn()) && pris.minKr() <= prefs.budget() * 1.03
+                    && pris.typisktKr() >= prefs.budget() && pris.typisktKr() <= prefs.budget() * LANG_RACKVIDD_TAK_BLANDAT)
+                avvik = Math.min(avvik, NARA_ANDEL);
             if (!exceedsBudgetCeiling(pris, prefs.budget()) && (bast == null || avvik < bast.avvikelse()))
                 bast = new Prissatt(k, ar, pris, avvik);
-            if (avvik <= 0.04 || steg == 0) break;
+            // Hellre den långa räckvidden än en äldre årsmodell med litet batteri
+            if (avvik <= 0.04 || steg == 0 || (k.lang() && avvik <= NARA_ANDEL)) break;
             ar = Math.max(k.aldst(), Math.min(k.nyast(), pris.typisktKr() > prefs.budget() ? ar - steg : ar + steg));
         }
         return bast;
@@ -1737,14 +1763,16 @@ public class GroqService {
     List<CarRecommendation> narmastBudgeten(List<CarRecommendation> bilar, CarPreferences prefs) {
         if (!harGolvvakt(prefs)) return bilar;
         var filter = adFilterFor(prefs.fuelType(), prefs.carCategory(), prefs.transmission());
+        boolean pureEv = fuelIntent(prefs.fuelType(), prefs.carCategory()).pureEv();
         List<CarRecommendation> ut = new ArrayList<>(), langre = new ArrayList<>();
         for (CarRecommendation b : bilar) {
             BlocketPriceService.PriceRange pris = blocketPriceService.fetchPriceRange(b.title(), filter);
             boolean nara = pris != null && pris.count() >= 2 && avvikelse(pris.typisktKr(), prefs.budget()) <= GANSKA_NARA_ANDEL;
-            (nara ? ut : langre).add(b);
+            boolean kort = pureEv && !prefs.hasCharger() && b.evSpec() != null && b.evSpec().wltpKm() > 0
+                    && b.evSpec().wltpKm() < KORT_RACKVIDD_KM;
+            (nara && !kort ? ut : langre).add(b);
         }
         // Utan laddbox får högst två av fem vara elbilar när drivmedlet är öppet
-        boolean pureEv = fuelIntent(prefs.fuelType(), prefs.carCategory()).pureEv();
         int maxEl = pureEv ? ANTAL_FORSLAG : prefs.hasCharger() ? 3 : 2;
         int el = (int) ut.stream().filter(b -> b.evSpec() != null && !"PHEV".equals(b.evSpec().carType())).count();
 
@@ -1781,7 +1809,9 @@ public class GroqService {
             CarRecommendation r = reservkort(p.bil().modell(), p.bil().namn(p.ar()), p.ar(), pris, prefs, p.bil().elbil());
             List<String> plus = new ArrayList<>(r.pros());
             plus.remove("Finns till salu inom din budget");
-            plus.add("Kostar ofta runt " + formatSekSpace(Math.round(p.pris().typisktKr() / 1000f) * 1000) + " kr på Blocket");
+            if (p.bil().lang() && p.bil().namn(p.ar()).equals(p.bil().namn())) plus.add("Lång räckvidd, så det blir färre stopp vid publika laddare");
+            plus.add("Kostar ofta runt " + formatSekSpace(Math.round(p.pris().typisktKr() / 1000f) * 1000) + " kr på Blocket"
+                    + (p.pris().typisktKr() > prefs.budget() * 1.05 ? ", billigaste " + formatSekSpace(p.pris().minKr()) + " kr" : ""));
             return new CarRecommendation(r.title(), r.price(), r.whyRecommended(), plus, r.con(), r.fitSummary(), r.expertOpinion(),
                     r.safetyRating(), r.evSpec(), r.cargoSpec(), r.fuelSpec(), r.blocketPrice(), r.horsepower(), r.engineOptions());
         }).toList();
@@ -1795,7 +1825,8 @@ public class GroqService {
         FuelIntent avsikt = fuelIntent(prefs.fuelType(), prefs.carCategory());
         if (!harGolvvakt(prefs) || !(avsikt.pureEv() || (oppetDrivmedel(prefs) && !avsikt.phev()))) return "";
         List<String> namn = elbilarNaraBudgeten(prefs).stream().limit(5).map(k -> k.namn() + " (" + k.ar() + ")").toList();
-        return namn.isEmpty() ? "" : " ELBILAR SOM BRUKAR KOSTA NÄRA BUDGETEN på Blocket: " + String.join(", ", namn) + ".";
+        return namn.isEmpty() ? "" : " ELBILAR SOM BRUKAR KOSTA NÄRA BUDGETEN på Blocket: " + String.join(", ", namn) + "."
+                + (prefs.hasCharger() ? "" : " Laddbox saknas, så välj elbilar med lång räckvidd (Long Range) före små batterier.");
     }
 
     static String redanVisadeLine(CarPreferences prefs) {

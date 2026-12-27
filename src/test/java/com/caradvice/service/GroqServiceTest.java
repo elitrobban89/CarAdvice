@@ -3903,4 +3903,21 @@ class GroqServiceTest {
                 "Mini Cooper JCW":{"medianKr":249500,"antal":3,"arsFran":2023,"arsTill":2024,"niva":"version"}}}""");
         assertThat(PrisklassService.tolka(rot)).extracting(PrisklassService.Elbil::namn).containsExactly("MG5 Long Range");
     }
+
+    /** Användarens fall 2026-12-27: 200 000 kr och bara publik laddning ska ge Long Range, inte det lilla batteriet. */
+    @Test
+    void utanLaddboxGarLangRackviddFore() {
+        PrisklassService p = org.mockito.Mockito.mock(PrisklassService.class);
+        when(p.elbilar()).thenReturn(List.of(elbil("Nissan Leaf 40 kWh", 199_000, 2018, 2023), elbil("MG ZS EV 44.5 kWh", 149_900, 2020, 2021),
+                elbil("MG ZS EV Long Range", 239_800, 2021, 2023), elbil("MG5 Long Range", 229_700, 2022, 2024)));
+        when(evSpecService.formatForTitle(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyInt()))
+                .thenAnswer(a -> new com.caradvice.model.EvSpecDto(a.getArgument(0, String.class).contains("Long Range") ? 420 : 265,
+                        0, 0, 0, null, 50, 0, 0, 0, null, "BEV", null));
+        var s = service();
+        s.setPrisklasser(p);
+        assertThat(s.elbilarNaraBudgeten(new CarPreferences(200_000, "elbil", false, 15_000, "pendling", 4, false, "el", null, "köp", null, null)))
+                .extracting(GroqService.Kandidat::namn).containsExactly("MG5 Long Range", "MG ZS EV Long Range", "Nissan Leaf 40 kWh");
+        assertThat(s.elbilarNaraBudgeten(new CarPreferences(150_000, "elbil", false, 15_000, "pendling", 4, false, "el", null, "köp", null, null)))
+                .extracting(GroqService.Kandidat::namn).startsWith("MG ZS EV 44.5 kWh");
+    }
 }

@@ -1074,6 +1074,11 @@ public class EvSpecService {
      * skapas i {@code DataLoader.UTGANGNA_GENERATIONER}.
      */
     private static final Generation ZS_GEN1 = new Generation("ZS EV pre-facelift", 2019, "mg zs ev");
+    /** Mini Cooper SE och Cupra Born: den otaggade raden är dagens bil, som ZS EV (2026-12-27). */
+    private static final Generation MINI_GEN1 = new Generation("Cooper SE 29 kWh", 2020, "mini cooper se");
+    private static final Generation MINI_GEN2 = new Generation("Cooper SE 49 kWh", 2024, "mini cooper se");
+    private static final Generation BORN_GEN1 = new Generation("Born 58 kWh", 2021, "cupra born");
+    private static final Generation BORN_GEN2 = new Generation("Born 79 kWh", 2025, "cupra born");
     private static final Generation ZS_GEN2 = new Generation("ZS EV facelift", 2022, "mg zs ev");
 
     /** e-Golf: 24,2 kWh 2014–2016, 35,8 kWh från facelift 2017. Ingen otaggad rad att ta hänsyn till. */
@@ -1269,6 +1274,10 @@ public class EvSpecService {
             Map.entry("nissan leaf 40 kwh",           LEAF_GEN2),
             Map.entry("nissan leaf e+ 62 kwh",        LEAF_GEN2),
             Map.entry("nissan leaf",                  LEAF_GEN3),
+            Map.entry("mini cooper se 28.9 kwh",      MINI_GEN1),
+            Map.entry("mini cooper se",               MINI_GEN2),
+            Map.entry("cupra born 58 kwh",            BORN_GEN1),
+            Map.entry("cupra born",                   BORN_GEN2),
             Map.entry("mg zs ev 44.5 kwh",            ZS_GEN1),
             Map.entry("mg zs ev",                     ZS_GEN2),
             Map.entry("volkswagen e-golf 24.2 kwh",   EGOLF_GEN1),

@@ -399,6 +399,9 @@ public class DataLoader implements CommandLineRunner {
             // — se DataLoader-kommentaren vid raderna nedan.
             java.util.Map.entry("Volkswagen ID.3 Pro 58 kWh",        new double[]{58.0, 409}),
             java.util.Map.entry("BMW i3 120 Ah 37.9 kWh",            new double[]{37.9, 308}),
+            java.util.Map.entry("Mini Cooper SE 28.9 kWh",           new double[]{28.9, 232}),
+            java.util.Map.entry("Cupra Born 58 kWh",                 new double[]{58.0, 424}),
+            java.util.Map.entry("Maxus Euniq 6",                     new double[]{70.0, 354}),
             java.util.Map.entry("Hyundai Ioniq Electric",            new double[]{38.3, 311}));
 
     /**
@@ -1019,6 +1022,17 @@ public class DataLoader implements CommandLineRunner {
             extras.add(new EvSpec("Volkswagen ID.3 Pro 58 kWh",      11.0, 120.0, 58.0, 409, 0));
         if (!existing.contains("BMW i3 120 Ah 37.9 kWh"))
             extras.add(new EvSpec("BMW i3 120 Ah 37.9 kWh",          11.0,  50.0, 37.9, 308, 0));
+
+        // Tillagda 2026-12-27. Första eldrivna Minin (2020–2023) och Born med 58 kWh (2022–2024) saknades, så
+        // begagnade bilar fick dagens räckvidd: 402 i stället för 232 km, och 627 i stället för 424.
+        // Källor: BMW:s pressblad och ev-database 1409, evkx.net och ev-database 1516.
+        if (!existing.contains("Mini Cooper SE 28.9 kWh"))
+            extras.add(new EvSpec("Mini Cooper SE 28.9 kWh",         11.0,  49.0, 28.9, 232, 0));
+        if (!existing.contains("Cupra Born 58 kWh"))
+            extras.add(new EvSpec("Cupra Born 58 kWh",               11.0, 120.0, 58.0, 424, 0));
+        // Säljs begagnad runt 220 000 kr. 354 km WLTP, laddar 6,6 kW hemma och 70 kW snabbt (goingelectric, ADAC).
+        if (!existing.contains("Maxus Euniq 6"))
+            extras.add(new EvSpec("Maxus Euniq 6",                    6.6,  70.0, 70.0, 354, 0));
 
         // Första Ioniq med större batteri, i Sverige årsmodell 2020–2022 (2026-12-26). Saknades, så "Hyundai Ioniq Electric" fick Ioniq 9:s
         // 106 kWh och 620 km. Siffrorna från ev-database.org/car/1165. Den äldre med 28 kWh
