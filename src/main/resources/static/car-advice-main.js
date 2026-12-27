@@ -3126,9 +3126,9 @@ function caLevandeFigur(rubrik, r) {
 }
 
 /** Rutor i vänsterspalten under omdömena, så att spalterna blir ungefär lika höga på dator. */
-function caSpecDelad(r) {
-  var alla = caSpecSektioner(r), sma = alla.filter(function(d) { return !d.bred; }).length;
-  var flytta = sma >= 5 ? 2 : 0;
+function caSpecDelad(alla) {
+  var sma = alla.filter(function(d) { return !d.bred; }).length;
+  var flytta = sma >= 4 ? 2 : 0;
   return { hoger: alla.slice(0, alla.length - flytta), vanster: alla.slice(alla.length - flytta) };
 }
 
@@ -3419,9 +3419,7 @@ function caEmblemHtml(title) {
     '.ca-scen-fakta{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:auto;padding-top:11px;}',
     '.ca-scen-rad{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:.78rem;color:rgba(226,232,240,.74);}',
     '.ca-scen-rad b{font-weight:700;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;}',
-    // Strecket under talet är bilens andel av det största värdet, i samma skala för alla bilar.
-    '.ca-scen-rad{flex-wrap:wrap;row-gap:3px;}.ca-scen-rad i{flex:0 0 100%;height:4px;border-radius:4px;overflow:hidden;background:rgba(196,181,253,.16);}.ca-scen-rad i::before{content:"";display:block;width:calc(var(--n)*100%);height:100%;border-radius:4px;background:var(--ca-ton);transform-origin:0 50%;}.ca-scen-bast i::before{background:#fcd34d;}',
-    '.ca-scenkort[aria-selected="true"] .ca-scen-rad i::before{animation:ca-scen-streck .8s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i)*90ms);}@keyframes ca-scen-streck{from{transform:scaleX(0)}}',
+    '.ca-scen-rad{flex-wrap:wrap;row-gap:3px;}@keyframes ca-scen-streck{from{transform:scaleX(0)}}',
     '.ca-scen-bast b{color:#fcd34d;}.ca-scen-bast b::before{content:"\\2605\\00a0";font-size:.85em;}',
     '.ca-scen-val{display:block;margin-top:11px;padding:8px 6px;border-radius:9px;text-align:center;font-size:.8rem;font-weight:700;',
       'color:#fff;background:rgba(255,255,255,.08);transition:background .25s,color .25s;}',
@@ -3462,7 +3460,7 @@ function caEmblemHtml(title) {
     // minmax(0,1fr): en grid utan den blir så bred som videons rubrik, och på mobil hamnade halva kostnaden utanför kortet.
     '.ca-kort-under{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:22px;}.ca-kort-under>div:empty{display:none;}.ca-kort-under>div>div{margin-top:0!important;margin-bottom:0!important;}',
     '#ca-cards .ca-tco{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 20px;font-size:.88rem;color:rgba(237,233,254,.9);}.ca-tco-text strong{display:flex;align-items:center;margin:1px 0 3px;font-size:1.5rem;color:#a5f3fc;white-space:nowrap;}.ca-tco-rad{font-variant-numeric:tabular-nums;}',
-    '.ca-tco-delar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;}#ca-cards .ca-tco-delar button{display:inline-flex;align-items:center;gap:7px;min-height:36px;margin:0;padding:5px 11px;border:0;border-radius:9px;background:#33276d;box-shadow:0 2px 0 #0d0826;color:#ece8ff;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;}.ca-tco-delar button::before{content:"";width:11px;height:11px;border-radius:3px;background:var(--s);}#ca-cards .ca-tco-delar button[aria-pressed=true]{background:#5a47ab;color:#fff;}#ca-cards .ca-tco-delar button:focus-visible{outline:3px solid #a5f3fc;outline-offset:2px;}',
+    '.ca-tco-delar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;}#ca-cards .ca-tco-delar button{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:0;padding:5px 13px;border:0;border-radius:9px;background:#33276d;box-shadow:0 2px 0 #0d0826;color:#ece8ff;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;}.ca-tco-delar button::before{content:"";width:11px;height:11px;border-radius:3px;background:var(--s);}#ca-cards .ca-tco-delar button[aria-pressed=true]{background:#5a47ab;color:#fff;}#ca-cards .ca-tco-delar button:focus-visible{outline:3px solid #a5f3fc;outline-offset:2px;}',
     '.ca-tco-delar small{flex-basis:100%;font-size:.76rem;color:#bdb3e6;}.ca-tco .ca-ring-bit{cursor:pointer;transition:opacity .2s;}.ca-tco .ca-ring-bit.ca-tco-dov{opacity:.3;}',
     '.ca-tco-ring{display:block;width:150px!important;height:auto!important;overflow:visible;}',
     // Kostnadens delar som myntrullar, alla i samma skala.
@@ -3526,7 +3524,24 @@ function caEmblemHtml(title) {
     '}',
     '.ca-scen-vantar .ca-scenkort{cursor:default;}.ca-scen-vantar .ca-scen-skal{padding-bottom:14px;}',
     '@media(prefers-reduced-motion:reduce){.ca-scen-skal,.ca-platta,.ca-spec-del,.ca-kort-spalter>div{transition:none!important;animation:none!important;}',
-      '.ca-scenkort .ca-scen-skal::after,.ca-scenkort .ca-scen-rad i::before{animation:none!important;}.ca-film-bild img{transition:none!important;}}'
+      '.ca-scenkort .ca-scen-skal::after{animation:none!important;}.ca-film-bild img{transition:none!important;}}',
+    // Kvällssolen bakom korten, och en figur till varje tal.
+    '.ca-scen{overflow:hidden;background:radial-gradient(46% 42% at 50% 104%,rgba(255,196,110,.62),rgba(249,115,82,.36) 45%,transparent 100%),radial-gradient(90% 60% at 50% 100%,rgba(190,60,140,.42),transparent 75%),linear-gradient(180deg,#171040,#2b1a63 62%,#4a2268);}',
+    '.ca-scen-info{padding:14px 14px 14px;}.ca-scen-pris b{display:block;font-size:1rem;font-weight:800;color:#fff;}.ca-scen-pris small{display:block;font-size:.76rem;font-weight:600;color:#c9c0ee;}.ca-scen-pris{min-height:62px;}',
+    '.ca-pris-spann{position:relative;display:block;height:8px;margin:11px 9px 5px;border-radius:8px;background:#33286b;}.ca-pris-spann u{position:absolute;left:var(--a);width:var(--b);top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#fbbf24,#f97316);box-shadow:0 0 12px rgba(251,191,36,.65);transform-origin:0 50%;}.ca-pris-spann s{position:absolute;left:var(--a);top:50%;width:20px;height:20px;margin:-10px 0 0 -9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#fbbf24 55%,#b7791f);box-shadow:0 2px 0 #7a4a0c,0 0 12px rgba(251,191,36,.6);font-size:.62rem;font-weight:800;line-height:20px;text-align:center;text-decoration:none;color:#5b3408;}',
+    '.ca-scen-fakta{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:0;padding-top:9px;}.ca-scen-val{margin-top:auto;}.ca-scen-fakta{padding-bottom:11px;}.ca-scen-rad{grid-column:1/-1;box-sizing:border-box;min-width:0;padding:8px 10px;border-radius:12px;background:rgba(8,5,26,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:#cfc7f0;}.ca-scen-rad.ca-scen-halv{grid-column:auto;}.ca-scen-halv b{font-size:.94rem;}.ca-scen-bred b{font-size:1rem;}',
+    '.ca-scen-stor b{font-size:1.3rem;font-weight:800;}.ca-scen-batteri{background:radial-gradient(90% 120% at 40% 80%,rgba(34,197,94,.3),rgba(8,5,26,.55) 75%);box-shadow:inset 0 0 0 1px rgba(110,231,168,.34),0 0 22px -4px rgba(74,222,128,.5);}.ca-scen-batteri b{color:#b9ffd5;text-shadow:0 0 14px rgba(74,222,128,.75);}.ca-scen-batteri.ca-scen-bast b{color:#fcd34d;text-shadow:0 0 14px rgba(252,211,77,.6);}',
+    '.ca-scen-rad .ca-sf{flex:0 0 100%;display:block;width:100%!important;max-width:none;height:auto!important;margin:2px 0 0;overflow:visible;}.ca-scen-val{min-height:44px;display:grid;place-items:center;box-sizing:border-box;}',
+    // Det som läses vid behov ligger bakom ett tryck.
+    '#ca-cards .ca-mer{padding:0;}.ca-kort-spalter>div:first-child>.ca-platta.ca-mer{flex:0 0 auto;}.ca-mer summary,.ca-roster summary{display:flex;align-items:center;gap:9px;min-height:48px;box-sizing:border-box;padding:8px 15px;font-size:.9rem;font-weight:700;color:#ddd6fe;cursor:pointer;list-style:none;border-radius:13px;}.ca-mer summary::-webkit-details-marker,.ca-roster summary::-webkit-details-marker{display:none;}.ca-mer summary::after,.ca-roster summary::after{content:"";width:8px;height:8px;margin:-4px 4px 0 auto;border:solid #c4b5fd;border-width:0 2.500px 2.500px 0;transform:rotate(45deg);transition:transform .2s;}.ca-mer[open] summary::after,.ca-roster[open] summary::after{transform:translateY(4px) rotate(225deg);}.ca-mer summary:focus-visible,.ca-roster summary:focus-visible{outline:3px solid #fff;outline-offset:-3px;}.ca-mer .ca-spec-ikon{width:22px!important;height:22px!important;}',
+    '#ca-cards .ca-platta.ca-mer>div{display:block;padding:0 15px 13px;}.ca-mer>div b{display:block;font-size:.8rem;color:#c4b5fd;}.ca-roster{margin-top:12px!important;}.ca-roster summary{background:rgba(255,255,255,.07);}.ca-roster[open] summary{margin-bottom:12px;}.ca-citat-rad>.ca-citat:only-child{grid-column:1/-1;}',
+    // En ensam uppgift i en ruta: rubriken säger redan vad det är, så värdet får stå stort.
+    '.ca-spec-del dl>div:only-child{display:block;text-align:center;}.ca-spec-del dl>div:only-child dd{font-size:1.12rem;font-weight:800;}.ca-spec-del:not([data-del=Bagageutrymme]) dl>div:only-child dt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}.ca-spec-bred dl{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));}',
+    '#ca-cards:not(.ca-har-scen) .ca-kor-rad{margin-bottom:18px;}.ca-spec-del .ca-lf-ruta{background:radial-gradient(closest-side,color-mix(in srgb,var(--b) 30%,transparent),transparent);}',
+    '@media(max-width:799px){.ca-kort-spalter .ca-ncap{order:3;}.ca-kort-spalter .ca-mer{order:4;}}@media(max-width:520px){#ca-cards .ca-kor-rad{flex-wrap:nowrap;gap:10px;}#ca-cards .ca-kor-bil{flex:1 1 0;width:auto;min-width:0;padding:8px 10px;gap:6px;}#ca-cards .ca-kor-bil:first-child{flex-grow:1.5;}#ca-cards .ca-kor-bil{font-size:.95rem;}#ca-cards .ca-kor-bil img{width:58px!important;height:auto!important;}.ca-scen-rad.ca-scen-halv{padding:8px;}.ca-scen-halv b{font-size:.86rem;}#ca-cards .ca-spec-del dl>div:only-child dd{font-size:1rem;}#ca-cards .ca-kor-bil small{display:none;}}',
+    '@media(prefers-reduced-motion:no-preference){.ca-scenkort[aria-selected="true"] .ca-pris-spann u{animation:ca-scen-streck .8s cubic-bezier(.22,1,.36,1) backwards;}.ca-scenkort[aria-selected="true"] .ca-sf-bil{animation:ca-sf-in 1.3s cubic-bezier(.22,1,.36,1) backwards;}.ca-scenkort[aria-selected="true"] .ca-sf-visare{transform-origin:60px 37px;animation:ca-sf-visa 1.2s cubic-bezier(.3,1.4,.5,1) backwards;}@keyframes ca-sf-in{from{transform:translateX(var(--fran))}}@keyframes ca-sf-visa{from{transform:rotate(var(--fran))}}}',
+    // Bara den valda bilens figurer rör sig hela tiden.
+    '.ca-scenkort[aria-selected="false"] .ca-sf *{animation:none!important;}'
   ].join('');
   (document.body || document.documentElement).appendChild(s);
 })();
@@ -3572,28 +3587,114 @@ function caScenFakta(recs) {
   [{ etikett: 'Batteri', rikt: 'hog', tal: function(r) { return r.evSpec && r.evSpec.carType !== 'PHEV' ? r.evSpec.batteryKwh || 0 : 0; },
     text: function(n) { return String(n).replace('.', ',') + ' kWh'; } }].concat(caScenMatt().filter(function(m) { return m.etikett !== 'Totalkostnad'; })).forEach(function(m) {
     var vinnare = caCmpVinnare(recs, m.tal, m.rikt);
-    var tal = recs.map(m.tal).filter(function(n) { return n > 0; });
     recs.forEach(function(r, i) {
       var n = m.tal(r);
-      // Ett ensamt värde har inget att mätas mot och får inget streck.
-      if (n > 0) ut[i].push({ etikett: m.etikett, varde: m.text(n), bast: i === vinnare, andel: tal.length > 1 ? n / Math.max.apply(null, tal) : 0 });
+      if (n > 0) ut[i].push({ etikett: m.etikett, tal: n, varde: m.text(n), bast: i === vinnare });
     });
   });
   return ut;
 }
 
+/**
+ * Figuren till ett tal på bilscenens kort. Skalan är fast, så samma längd betyder samma sak på alla bilar:
+ * en battericell är 10 kWh av 120, vägen 80 mil (15 på el för laddhybrider), en väska 100 liter, mätaren 400 hk
+ * och en droppe 0,1 liter per mil.
+ */
+function caScenFigur(etikett, tal) {
+  var id = 'ca-sf-' + (caScenFigur.nr = (caScenFigur.nr || 0) + 1), ut = '', k, del;
+  function svg(b, h, inre) { return '<svg class="ca-lf ca-sf" viewBox="0 0 ' + b + ' ' + h + '" aria-hidden="true" focusable="false">' + inre + '</svg>'; }
+  // Så stor del av figur k som är tänd
+  function tand(k, antal) { return Math.max(0, Math.min(1, antal - k)); }
+  if (etikett === 'Batteri') {
+    var celler = Math.min(12, tal / 10), slut = 11 + celler * 17.4;
+    ut = '<defs><radialGradient id="' + id + '"><stop offset="0" stop-color="#4ade80"/><stop offset=".55" stop-color="#22c55e" stop-opacity=".35"/><stop offset="1" stop-color="#22c55e" stop-opacity="0"/></radialGradient></defs>' +
+      '<ellipse class="ca-lf-sken" cx="' + (slut / 2 + 6).toFixed(1) + '" cy="35" rx="' + (slut / 2 + 22).toFixed(1) + '" ry="44" fill="url(#' + id + ')"/>' +
+      '<path d="M224 25h6q4 0 4 4v13q0 4-4 4h-6z" fill="#3c9a6b"/><rect x="5" y="15" width="220" height="48" rx="11" fill="#0c3b25"/><rect x="5" y="9" width="220" height="48" rx="11" fill="#0d0826" stroke="#6ee7a8" stroke-width="2.500"/>';
+    for (k = 0; k < 12; k++) {
+      var x = 11 + k * 17.4; del = tand(k, celler);
+      ut += '<rect x="' + x.toFixed(1) + '" y="15" width="15" height="36" rx="3" fill="#2a2058"/>';
+      if (del > .02) ut += '<g class="ca-lf-cell" style="--c:' + (k / 12).toFixed(2) + '"><rect x="' + x.toFixed(1) + '" y="15" width="' + (15 * del).toFixed(1) + '" height="36" rx="3" fill="hsl(' + Math.round(14 + k * 12.5) + ' 88% 56%)"/><rect x="' + x.toFixed(1) + '" y="17" width="' + (15 * del).toFixed(1) + '" height="8" rx="2.500" fill="#fff" opacity=".4"/></g>';
+    }
+    var mitt = 11 + celler * 8.7;
+    return svg(240, 70, ut + '<g transform="translate(' + mitt.toFixed(1) + ' 33)"><path class="ca-lf-blixt" d="M4-31L-14 5H-2L-7 32 14-6H2z"/></g>');
+  }
+  if (etikett === 'Verklig räckvidd' || etikett === 'Räckvidd el') {
+    var till = 34 + Math.min(1, tal / (etikett === 'Räckvidd el' ? 150 : 800)) * 196;
+    return svg(240, 34, '<path d="M4 22l7-8h222l3 8z" fill="#2a2058"/><path d="M4 22h232v5H4z" fill="#161040"/><path d="M4 22l7-8h' + (till - 14).toFixed(1) + 'l-3 8z" fill="#38bdf8"/><path d="M4 22h' + (till - 4).toFixed(1) + 'v5H4z" fill="#1c6f9e"/>' +
+      '<path class="ca-lf-streck" d="M14 18H' + till.toFixed(1) + '"/><g transform="translate(' + (till - 32).toFixed(1) + ' 0)"><g class="ca-sf-bil" style="--fran:' + (32 - till).toFixed(0) + 'px"><path d="M30 14l22-4v12z" fill="#ffe9a8" opacity=".45"/>' +
+      '<path d="M0 19v-6q0-3 4-3.500l4-.5 5-5q2-2 4-2h5q3 0 4 2l4 5 2 1q2 1 2 4v5z" fill="#f472b6"/><path d="M10 9l4-4h3v4zM19 5h3q2 0 2 1l2 3h-7z" fill="#1d1444"/><circle cx="8" cy="19" r="4" fill="#120c30" stroke="#cfc6f7" stroke-width="1.500"/><circle cx="26" cy="19" r="4" fill="#120c30" stroke="#cfc6f7" stroke-width="1.500"/></g></g>');
+  }
+  if (etikett === 'Bagage') {
+    for (k = 0; k < 8; k++) {
+      var vx = 2 + k * 14.6; del = tand(k, tal / 100);
+      ut += '<path d="M' + (vx + 3.5).toFixed(1) + ' 14v-5h5v5" fill="none" stroke="' + (del ? '#ffe3c7' : '#5a4c9c') + '" stroke-width="1.800"/><rect x="' + vx.toFixed(1) + '" y="13" width="12.500" height="21" rx="3" fill="#33286b"/>' +
+        (del ? '<g class="ca-lf-vaska" style="--c:' + k + '"><rect x="' + vx.toFixed(1) + '" y="13" width="' + (12.5 * del).toFixed(1) + '" height="21" rx="3" fill="#fb923c"/><path d="M' + vx.toFixed(1) + ' 20h' + (12.5 * del).toFixed(1) + '" stroke="#ffd3a6" stroke-width="2"/></g>' : '');
+    }
+    return svg(120, 40, ut);
+  }
+  if (etikett === 'Effekt') {
+    var grad = Math.min(1, tal / 400) * 180;
+    for (k = 0; k < 14; k++) {
+      var v = (k + .5) * 180 / 14, pa = v <= grad;
+      ut += '<path d="M24 37h10" transform="rotate(' + v.toFixed(1) + ' 60 37)" stroke="' + (pa ? 'hsl(' + Math.round(150 - k * 11) + ' 88% 60%)' : '#40347a') + '" stroke-width="5.500"' + (pa ? ' class="ca-lf-tand" style="--c:' + k + '"' : '') + '/>';
+    }
+    return svg(120, 40, ut + '<g transform="rotate(' + grad.toFixed(1) + ' 60 37)"><path class="ca-sf-visare" style="--fran:-' + grad.toFixed(1) + 'deg" d="M36 37l24-3v6z" fill="#fff"/></g><circle cx="60" cy="37" r="5" fill="#2a2058" stroke="#ffd0d8" stroke-width="2"/>');
+  }
+  if (etikett === 'Förbrukning') {
+    ut = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs>';
+    for (k = 0; k < 10; k++) {
+      var form = 'M0-22C7-11 10-5 10 1A10 10 0 0 1-10 1C-10-5-7-11 0-22z'; del = tand(k, tal);
+      ut += '<g transform="translate(' + (13 + k * 23.8).toFixed(1) + ' 41)"><path d="' + form + '" fill="#2a2058" stroke="#5a4c9c" stroke-width="1.500"/>' +
+        (del > .02 ? '<clipPath id="' + id + '-' + k + '"><rect x="-11" y="' + (11 - 33 * del).toFixed(1) + '" width="22" height="34"/></clipPath><g class="ca-lf-cell" style="--c:' + (k / 10).toFixed(2) + '" clip-path="url(#' + id + '-' + k + ')"><path d="' + form + '" fill="url(#' + id + ')"/><ellipse cx="-4" cy="1" rx="2" ry="4" fill="#fff" opacity=".5"/></g>' : '') + '</g>';
+    }
+    return svg(240, 70, ut);
+  }
+  return '';
+}
+
+/** Priset i en text: { text, not, fran, till }. "148 800 – 339 900 kr (50+ annonser)" får antalet i en egen not. */
+function caPrisSpann(text) {
+  var m = String(text || '').match(/^(.*?)\s*\(([^)]*)\)\s*$/), huvud = m ? m[1] : String(text || '');
+  var tal = (huvud.match(/\d[\d\s\u00a0\u202f]*/g) || []).map(function(t) { return +t.replace(/\D/g, ''); }).filter(function(n) { return n >= 500; });
+  return { text: huvud, not: m ? m[2] : '', fran: tal[0] || 0, till: tal[1] > tal[0] ? tal[1] : tal[0] || 0 };
+}
+
+/** Prisets spann på samma skala för alla förslag, med ett mynt där det börjar. */
+function caPrisHtml(p, max, not) {
+  var a = p.fran / max * 100, b = p.till / max * 100;
+  return '<b>' + caEsc(p.text) + '</b>' + (not ? '<small>' + caEsc(not) + '</small>' : '') +
+    (max > 0 && p.fran > 0 ? '<i class="ca-pris-spann" aria-hidden="true" style="--a:' + Math.min(94, a).toFixed(1) + '%;--b:' + Math.max(b - a, 1).toFixed(1) + '%"><u></u><s>kr</s></i>' : '');
+}
+
 function caScenRader(fakta) {
   return fakta.map(function(f, nr) {
-    return '<span class="ca-scen-rad' + (f.bast ? ' ca-scen-bast" title="Bäst av bilarna' : '') + '"><span>' + f.etikett + '</span><b>' + f.varde + '</b>' + (f.andel ? '<i style="--n:' + f.andel.toFixed(3) + ';--i:' + nr + '"></i>' : '') + '</span>';
+    return '<span class="ca-scen-rad ca-scen-' + ({ 'Batteri': 'stor ca-scen-batteri', 'Förbrukning': 'stor', 'Bagage': 'halv', 'Effekt': 'halv' }[f.etikett] || 'bred') + (f.bast ? ' ca-scen-bast" title="Bäst av bilarna' : '') + '" style="--i:' + nr + '"><span>' + f.etikett + '</span><b>' + f.varde + '</b>' + caScenFigur(f.etikett, f.tal) + '</span>';
   }).join('');
+}
+
+/**
+ * Bilkortets rutor. Talen som redan står på bilscenens kort upprepas inte: { delar, typ }, där typ är
+ * batteritypen när batteriets ruta har fallit bort.
+ */
+function caKortDelar(r, fakta) {
+  var visat = {}, typ = '';
+  (fakta || []).forEach(function(f) { visat[{ 'Batteri': 'Storlek', 'Räckvidd el': 'Verklig räckvidd', 'Bagage': 'Med baksätet', 'Förbrukning': 'Per mil' }[f.etikett] || f.etikett] = true; });
+  var delar = caSpecSektioner(r).map(function(d) {
+    if (d.rubrik === 'Batteri' && visat.Storlek) { typ = (d.rader.filter(function(x) { return x.etikett === 'Typ'; })[0] || {}).varde || ''; return null; }
+    d.rader = d.rader.filter(function(x) { return !visat[x.etikett]; });
+    return d.rader.length ? d : null;
+  }).filter(Boolean);
+  return { delar: delar, typ: typ };
 }
 
 function caScenHtml(recs) {
   var fakta = caScenFakta(recs);
+  function pristext(r) { return r.blocketPrice || (caIsLeasing && !caParseLeaseMonthly(r.price) ? 'Ingen leasing hittad' : r.price); }
+  var priser = recs.map(function(r) { return caPrisSpann(pristext(r)); }), dyrast = Math.max.apply(null, priser.map(function(p) { return p.till; }));
   return '<div class="ca-scen" style="--ca-antal:' + recs.length + '">' +
     '<div class="ca-scen-spar" role="tablist" aria-label="Dina bilförslag">' +
     recs.map(function(r, i) {
-      var pris = r.blocketPrice || (caIsLeasing && !caParseLeaseMonthly(r.price) ? 'Ingen leasing hittad' : r.price);
+      var not = r.blocketPrice ? (priser[i].not ? priser[i].not + ' på Blocket' : 'på Blocket') : priser[i].not;
       return '<button type="button" class="ca-scenkort ca-scenkort-' + (i + 1) + '" role="tab" id="ca-scenkort-' + i + '"' +
           ' aria-controls="ca-kort-' + i + '" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '">' +
         '<span class="ca-scen-skal">' +
@@ -3605,7 +3706,7 @@ function caScenHtml(recs) {
           '</span>' +
           '<span class="ca-scen-info">' +
             '<span class="ca-scen-namn">' + caEsc(r.title) + '</span>' +
-            '<span class="ca-scen-pris">' + caEsc(pris) + '</span>' +
+            '<span class="ca-scen-pris">' + caPrisHtml(priser[i], dyrast, not) + '</span>' +
             '<span class="ca-scen-fakta">' + caScenRader(fakta[i]) + '</span>' +
             '<span class="ca-scen-val"></span>' +
           '</span>' +
@@ -3654,7 +3755,7 @@ function caKopplaScen(container) {
     flikar.forEach(function(f, n) {
       f.setAttribute('aria-selected', String(n === i));
       f.tabIndex = n === i ? 0 : -1;
-      f.querySelector('.ca-scen-val').textContent = n === i ? 'Detaljer nedanför' : 'Visa bilen';
+      f.querySelector('.ca-scen-val').textContent = n === i ? 'Mer om bilen ↓' : 'Välj bilen';
       var kort = document.getElementById('ca-kort-' + n);
       if (kort) kort.classList.toggle('ca-kort-dold', n !== i);
     });
@@ -3706,6 +3807,7 @@ function caKopplaScen(container) {
     }, 120);
   }, { passive: true });
   if (window.ResizeObserver) new ResizeObserver(bestall).observe(spar);
+  caIkonVila(flikar);
 
   // Entrén: korten svänger in från djupet, ett i taget.
   if (!lugnt) {
@@ -3760,6 +3862,9 @@ function caVisaProvkor() {
   });
 }
 document.addEventListener('ca-3d-klar', caVisaProvkor);
+
+/** Stor bokstav först: AI:ns meningar börjar ofta med liten. */
+function caStor(s) { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
 
 function caStillaRorelse() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
 
@@ -3858,8 +3963,9 @@ function caRenderCards(recommendations) {
     // Ett ensamt förslag har inget att stå bredvid: då visas kortet som det är, med fotot i kortet.
     var harScen = recommendations.length > 1;
     container.classList.toggle('ca-har-scen', harScen);
+    var fakta = caScenFakta(recommendations);
     container.innerHTML = (harScen ? caScenHtml(recommendations) : '') + recommendations.map(function(r, i) {
-      var prosHtml = (r.pros || []).map(function(p) { return '<li>' + caEsc(p) + '</li>'; }).join('');
+      var prosHtml = (r.pros || []).map(function(p) { return '<li>' + caEsc(caStor(p)) + '</li>'; }).join('');
       // Leasing: verkliga privatleasingannonser (blocketPrice är kr/mån här), annars AI:ns
       // kr/mån. Saknas båda sägs det rakt ut — förr räknades listpris/85 fram i stället.
       // Köp: Blocket-priset är sanningen när det finns; AI-priset bara som fallback.
@@ -3874,7 +3980,9 @@ function caRenderCards(recommendations) {
       } else {
         priceRow = '<div class="ca-price"><span style="font-size:.74rem;font-weight:600;color:#cfc6f7;margin-right:7px">Pris</span>' + caEsc(r.price) + '</div>';
       }
-      var spec = caSpecDelad(r);
+      var egna = caKortDelar(r, harScen ? fakta[i] : []), spec = caSpecDelad(egna.delar), kortnamn = r.title.replace(/\s*\(\d{4}\)\s*$/, '');
+      var mer = (r.fitSummary ? '<div class="ca-fit"><b>Passar dig</b>' + caEsc(caStor(r.fitSummary)) + '</div>' : '') +
+        (r.expertOpinion ? '<div class="ca-expert-text"><b>Bilexperten</b>' + caEsc(caStor(r.expertOpinion)) + '</div>' : '') + (egna.typ ? '<div class="ca-fit"><b>Batterityp</b>' + caEsc(egna.typ) + '</div>' : '');
       return '<div class="ca-card ca-card-'+(i+1)+'" id="ca-kort-'+i+'"' + (harScen ? ' role="tabpanel" aria-labelledby="ca-scenkort-'+i+'"' : '') + '>' +
         // Remsan var 80 px hög med en egen ljus platta som bakgrund. Med object-fit:contain
         // blev ett 16:9-foto ~142 px brett i ett 814 px brett fält — 83 % av ytan var tom
@@ -3888,18 +3996,19 @@ function caRenderCards(recommendations) {
         '<div class="ca-card-head">' +
           '<span class="ca-card-num">Bil ' + (i + 1) + '</span>' +
           '<div class="ca-title-rad">' + caEmblemHtml(r.title) + '<h3>' + caEsc(r.title) + '</h3></div>' +
-          priceRow +
+          // Priset står redan på bilscenens kort
+          (harScen ? '' : priceRow) +
         '</div>' +
         '<div class="ca-card-body">' +
-          '<div class="ca-why">' + caEsc(r.whyRecommended) + '</div>' +
-          '<div class="ca-kor-rad">' + (!caStillaRorelse() ? '<button type="button" class="ca-kor-bil" hidden data-idx="' + i + '"><span>Provkör ' + caEsc(r.title.replace(/\s*\(\d{4}\)\s*$/, '')) + '<small>Gasa iväg i bilden högst upp</small></span></button>' : '') +
-          '<button type="button" class="ca-kor-bil ca-titta-bil" hidden data-idx="' + i + '"><span>Titta runt<small>Vrid och zooma bilen i 3D</small></span></button></div>' +
+          '<div class="ca-why">' + caEsc(caStor(r.whyRecommended)) + '</div>' +
+          '<div class="ca-kor-rad">' + (!caStillaRorelse() ? '<button type="button" class="ca-kor-bil" hidden data-idx="' + i + '" aria-label="Provkör ' + caEsc(kortnamn) + '"><span>Provkör<small>Kör bilen i spelet</small></span></button>' : '') +
+          '<button type="button" class="ca-kor-bil ca-titta-bil" hidden data-idx="' + i + '" aria-label="Titta runt på ' + caEsc(kortnamn) + '"><span>Titta runt<small>Vrid och zooma</small></span></button></div>' +
           '<div class="ca-kort-spalter"><div>' +
           '<div class="ca-platta ca-platta-plus">' + caPlattRubrik('Fördelar', 'Fördelar') + '<ul class="ca-pros">' + prosHtml + '</ul></div>' +
-          '<div class="ca-platta ca-platta-minus">' + caPlattRubrik('Nackdel', 'Tänk på') + '<div class="ca-con">' + caEsc(r.con) + '</div></div>' +
-          '<div class="ca-platta">' + caPlattRubrik('Passar dig', 'Passar dig') + '<div class="ca-fit">' + caEsc(r.fitSummary) + '</div></div>' +
-          (r.expertOpinion ? '<div class="ca-platta ca-expert">' + caPlattRubrik('Expert', 'Bilexpertens omdöme') + '<span class="ca-expert-text">'+caEsc(r.expertOpinion)+'</span></div>' : '') +
-          caSpecHtml(r, spec.vanster, true) + '</div><div>' + caElappBanner(r, i) + caSpecHtml(r, spec.hoger) + (r.safetyRating ? caSakerhetHtml(r.safetyRating) : '') + '</div></div>' +
+          '<div class="ca-platta ca-platta-minus">' + caPlattRubrik('Nackdel', 'Tänk på') + '<div class="ca-con">' + caEsc(caStor(r.con)) + '</div></div>' +
+          (r.safetyRating ? caSakerhetHtml(r.safetyRating) : '') + caSpecHtml(r, spec.vanster, true) +
+          (mer ? '<details class="ca-platta ca-mer"><summary>' + caSpecIkon('Expert') + '<span>Passar den dig?</span></summary>' + mer + '</details>' : '') +
+          '</div><div>' + caElappBanner(r, i) + caSpecHtml(r, spec.hoger, !!r.evSpec && r.evSpec.carType !== 'PHEV') + '</div></div>' +
           // Full bredd under spalterna. I högerspalten blev det halva kortet tomt till vänster.
           '<div class="ca-kort-under">' + caTcoHtml(r, caCurrentKm) +
           '<div id="ca-insights-'+i+'"></div>' +
@@ -3913,8 +4022,8 @@ function caRenderCards(recommendations) {
           '<div class="ca-fb" data-title="' + caEsc(r.title) + '" style="margin-top:12px;padding:10px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
             '<span style="font-size:.8rem;font-weight:600;color:rgba(255,255,255,.7)">Var f\xf6rslaget bra?</span>' +
             '<div style="display:flex;gap:8px">' +
-              '<button class="ca-fb-btn" data-vote="up" title="Bra f\xf6rslag" style="background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);border-radius:8px;padding:5px 14px;cursor:pointer;font-size:1rem;line-height:1.3;transition:transform .15s,background .15s">&#x1F44D;</button>' +
-              '<button class="ca-fb-btn" data-vote="down" title="D\xe5ligt f\xf6rslag" style="background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.35);border-radius:8px;padding:5px 14px;cursor:pointer;font-size:1rem;line-height:1.3;transition:transform .15s,background .15s">&#x1F44E;</button>' +
+              '<button class="ca-fb-btn" data-vote="up" title="Bra f\xf6rslag" aria-label="Bra f\xf6rslag" style="min-width:52px;min-height:44px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);border-radius:8px;padding:5px 14px;cursor:pointer;font-size:1rem;line-height:1.3;transition:transform .15s,background .15s">&#x1F44D;</button>' +
+              '<button class="ca-fb-btn" data-vote="down" title="D\xe5ligt f\xf6rslag" aria-label="D\xe5ligt f\xf6rslag" style="min-width:52px;min-height:44px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.35);border-radius:8px;padding:5px 14px;cursor:pointer;font-size:1rem;line-height:1.3;transition:transform .15s,background .15s">&#x1F44E;</button>' +
             '</div>' +
           '</div>' +
           '</div></div>' +
@@ -4005,10 +4114,12 @@ function caFetchInsights(recommendations) {
       .then(function(res) { return res.ok ? res.json() : []; })
       .then(function(list) {
         if (!list || !list.length) return;
-        box.innerHTML = '<div class="ca-under-rub">' + caSpecIkon('Expert') + 'Vad experterna säger</div><div class="ca-citat-rad">' + list.map(function(ins) {
+        box.innerHTML = '<div class="ca-under-rub">' + caSpecIkon('Expert') + 'Vad experterna säger</div>' + (function(roster) {
+          return '<div class="ca-citat-rad">' + roster[0] + '</div>' + (roster.length > 1 ? '<details class="ca-roster"><summary>Fler röster (' + (roster.length - 1) + ')</summary><div class="ca-citat-rad">' + roster.slice(1).join('') + '</div></details>' : '');
+        })(list.map(function(ins) {
           return '<div class="ca-platta ca-citat"><div class="ca-citat-text">' + caEsc(caKmTillMil(ins.insight)) + '</div>' +
             '<div class="ca-citat-fot"><span>' + caEsc(ins.expert) + '</span>' + (ins.rating ? '<span class="ca-citat-betyg">' + caBetygSvg(ins.rating) + caEsc(String(ins.rating)) + '/10</span>' : '') + '</div></div>';
-        }).join('') + '</div>';
+        }));
         caIkonVila([box]);
       })
       .catch(function() {});
@@ -5370,7 +5481,7 @@ function caCopyResult() {
   var lines = ['Mina bilrekommendationer – elitrobban.se/bilradgivning\n'];
   cards.forEach(function(card, i) {
     var title = card.querySelector('h3') ? card.querySelector('h3').textContent : '';
-    var price = card.querySelector('.ca-price') ? card.querySelector('.ca-price').textContent : '';
+    var prisfalt = card.querySelector('.ca-price') || document.querySelector('#ca-scenkort-' + card.id.replace('ca-kort-', '') + ' .ca-scen-pris b'), price = prisfalt ? prisfalt.textContent : '';
     var pros = Array.from(card.querySelectorAll('.ca-pros li')).map(function(li) {
       return '  ✓ ' + li.textContent.trim();
     }).join('\n');

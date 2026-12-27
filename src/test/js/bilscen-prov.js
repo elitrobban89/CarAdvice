@@ -24,10 +24,10 @@ function klippUt(namn) {
   throw new Error("hittade inte slutet på " + namn);
 }
 
-const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caSakerhetHtml } = new Function(
+const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caSakerhetHtml, caScenFigur, caPrisSpann, caKortDelar } = new Function(
   "function caPlattRubrik(i, t) { return t; }\nvar caFigurNr = 0, caIsLeasing = false, caCurrentKm = 15000;\nfunction caScenTco(r) { return r.tco ? { perMonth: r.tco } : null; }\n" +
-  ["caVerkligKm", "caEsc", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLaddKalender", "caLevandeFigur", "caSakerhetHtml"].map(klippUt).join("\n") +
-  "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caSakerhetHtml };")();
+  ["caVerkligKm", "caEsc", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLaddKalender", "caLevandeFigur", "caSakerhetHtml", "caScenFigur", "caPrisSpann", "caKortDelar"].map(klippUt).join("\n") +
+  "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caSakerhetHtml, caScenFigur, caPrisSpann, caKortDelar };")();
 
 let fel = 0;
 function prov(namn, fn) {
@@ -82,13 +82,6 @@ prov("motorns hk används när bilens egna saknas", () => {
 
 prov("förbrukningen skrivs per mil med decimalkomma", () => {
   assert.strictEqual(rad(caScenFakta([diesel, bensin])[0], "Förbrukning").varde, "0,51 l/mil");
-});
-
-prov("strecket mäts mot det största värdet, och ett ensamt värde får inget streck", () => {
-  const f = caScenFakta([diesel, bensin, el]);
-  assert.strictEqual(rad(f[1], "Bagage").andel, 1);
-  assert.strictEqual(rad(f[0], "Bagage").andel, 529 / 640);
-  assert.strictEqual(rad(f[2], "Verklig räckvidd").andel, 0);
 });
 
 prov("elbilskortet länkar till samma bil i Elbilsladdning, laddhybriden och bensinbilen inte", () => {
@@ -314,6 +307,36 @@ prov("de levande figurerna ritar bilens egna tal", () => {
     if (f) assert.ok(!/NaN|undefined|Infinity/.test(f.svg), d.rubrik);
   }));
   assert.strictEqual(caLevandeFigur("Batteri", {}), null);
+});
+
+prov("bilscenens figurer har samma skala för alla bilar", () => {
+  const antal = (e, n, klass) => caScenFigur(e, n).split(klass).length - 1;
+  assert.strictEqual(antal("Batteri", 44.5, "ca-lf-cell"), 5);
+  assert.strictEqual(antal("Batteri", 81.4, "ca-lf-cell"), 9);
+  assert.strictEqual(antal("Batteri", 200, "ca-lf-cell"), 12);
+  assert.strictEqual(antal("Bagage", 435, "ca-lf-vaska"), 5);
+  assert.strictEqual(antal("Förbrukning", 7.2, "ca-lf-cell"), 8);
+  assert.ok(antal("Effekt", 150, "ca-lf-tand") < antal("Effekt", 300, "ca-lf-tand"));
+  caScenFakta([diesel, bensin, el, phev, { evSpec: { carType: "EV", wltpKm: 400, batteryKwh: 51.1 } }]).forEach((f) => f.forEach((x) => {
+    const svg = caScenFigur(x.etikett, x.tal);
+    assert.ok(svg && !/NaN|undefined|Infinity/.test(svg), x.etikett);
+  }));
+});
+
+prov("priset delas i spann och antal annonser", () => {
+  assert.deepStrictEqual(caPrisSpann("148 800 – 339 900 kr (50+ annonser)"), { text: "148 800 – 339 900 kr", not: "50+ annonser", fran: 148800, till: 339900 });
+  assert.deepStrictEqual(caPrisSpann("3 995 kr/mån"), { text: "3 995 kr/mån", not: "", fran: 3995, till: 3995 });
+  assert.strictEqual(caPrisSpann("Ingen leasing hittad").till, 0);
+});
+
+prov("bilkortet upprepar inte talen från bilscenen", () => {
+  const bil = { title: "A", horsepower: 204, evSpec: { carType: "EV", wltpKm: 630, winterKm: 440, daysPerCharge: 9, daysLabel: "ladda var 9:e dag", batteryKwh: 81.4, chemistry: "NMC", maxDcKw: 135 }, cargoSpec: { cargoLiters: 435, cargoMaxLiters: 1415 } };
+  const scen = caScenFakta([bil, bensin])[0], kort = caKortDelar(bil, scen), text = JSON.stringify(kort.delar);
+  scen.forEach((f) => assert.ok(!text.includes(f.varde), f.etikett));
+  assert.ok(text.includes("1415 liter") && text.includes("var 9:e dag") && text.includes("44 mil"));
+  assert.strictEqual(kort.typ, "NMC");
+  // Ett ensamt förslag har ingen scen: då står allt på kortet
+  assert.deepStrictEqual(caKortDelar(bil, []), { delar: caSpecSektioner(bil), typ: "" });
 });
 
 console.log(fel ? "\n" + fel + " fel" : "\nAllt grönt");
