@@ -459,9 +459,10 @@ public class EvDatabaseScraperService {
         return 0;
     }
 
-    private double extractBattery(String text) {
-        // Prefer explicit "useable" marker
-        Matcher m = Pattern.compile("([1-9][\\d.]+)\\s*kWh\\s*(?:useable|usable|net|netto)", Pattern.CASE_INSENSITIVE).matcher(text);
+    static double extractBattery(String text) {
+        // Användbar kapacitet först. Sidan skriver "78.0 kWh * Useable Battery"; utan asterisken i
+        // mönstret togs talet i rubriken ("EV4 81.4 kWh"), alltså hela batteriet.
+        Matcher m = Pattern.compile("([1-9][\\d.]+)\\s*kWh[\\s*]*(?:useable|usable|net|netto)", Pattern.CASE_INSENSITIVE).matcher(text);
         if (m.find()) return Double.parseDouble(m.group(1));
         // Any kWh >= 10 (avoids short PHEV ranges misread as battery)
         m = Pattern.compile("([1-9][\\d.]+)\\s*kWh", Pattern.CASE_INSENSITIVE).matcher(text);

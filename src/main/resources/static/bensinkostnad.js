@@ -726,7 +726,7 @@ function bcSetFuelMode(mode) {
 
 // ── Ladda EV-förbrukning dynamiskt från CarAdvice ────────────────
 // v2 (2026-12-04): svaret bär rangeKm — en gammal cache utan räckvidd läses inte.
-var BC_EV_CACHE_KEY = 'bc_ev_cache_v3';
+var BC_EV_CACHE_KEY = 'bc_ev_cache_v4';
 // WLTP-räckvidd (km) per märke och modellnyckel ur CarAdvice. Laddstoppen planeras på den
 // valda bilens räckvidd; saknas den (statisk fallback-bil) gäller BC_STOPS_RANGE_KM.
 var BC_EV_RANGE = {};
@@ -754,9 +754,9 @@ function bcLoadEvConsumption() {
     .catch(function() { /* API otillgänglig — statisk DB räcker */ });
 }
 
-// CarAdvice räknar förbrukningen som batteri / WLTP-räckvidd, alltså utan det som försvinner i
+// CarAdvice räknar förbrukningen som användbart batteri / WLTP-räckvidd, alltså utan det som försvinner i
 // laddningen. Man betalar för den energin också. Med 15 % påslag hamnar talen på tillverkarnas
-// WLTP-värden: MG5 Long Range 1,53 -> 1,76 (uppgivet 1,75), Model 3 RWD 1,12 -> 1,29 (1,30-1,32).
+// WLTP-värden: MG ZS EV 44,5 kWh 1,62 -> 1,86 (uppgivet 1,86), Model 3 RWD 1,12 -> 1,29 (1,30-1,32).
 var BC_LADDFORLUST = 1.15;
 
 // Samma bil med olika namn i den statiska listan och hos CarAdvice. Till vänster namnet som viks in,

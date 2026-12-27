@@ -882,7 +882,8 @@ public class CarController {
         List<Map<String, Object>> result = evSpecRepo.findAll().stream()
             .filter(e -> e.getBatteryKwh() != null && e.getRangeKm() != null && e.getRangeKm() > 0)
             .map(e -> {
-                double kwhPerMil = Math.round((e.getBatteryKwh() * 10.0 / e.getRangeKm()) * 100.0) / 100.0;
+                double anvandbart = com.caradvice.service.AnvandbartBatteri.av(e.getCarName(), e.getBatteryKwh());
+                double kwhPerMil = Math.round((anvandbart * 10.0 / e.getRangeKm()) * 100.0) / 100.0;
                 // rangeKm (WLTP) sedan 2026-12-04: Bränslekalkylatorn planerar laddstopp på den
                 // valda bilens räckvidd i stället för en generisk elbil med 40 mil.
                 return Map.<String, Object>of("carName", e.getCarName(), "kwhPerMil", kwhPerMil,
