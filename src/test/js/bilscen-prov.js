@@ -26,7 +26,7 @@ function klippUt(namn) {
 
 const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caSakerhetHtml, caScenFigur, caPrisSpann, caKortDelar } = new Function(
   "function caPlattRubrik(i, t) { return t; }\nvar caFigurNr = 0, caIsLeasing = false, caCurrentKm = 15000;\nfunction caScenTco(r) { return r.tco ? { perMonth: r.tco } : null; }\n" +
-  ["caVerkligKm", "caEsc", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLaddKalender", "caLevandeFigur", "caSakerhetHtml", "caScenFigur", "caPrisSpann", "caKortDelar"].map(klippUt).join("\n") +
+  ["caVerkligKm", "caEsc", "caUppgiftSvg", "caSnabbladdMin", "caLaddVag", "caLaddMatare", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLevandeFigur", "caSakerhetHtml", "caScenFigur", "caPrisSpann", "caKortDelar"].map(klippUt).join("\n") +
   "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caSakerhetHtml, caScenFigur, caPrisSpann, caKortDelar };")();
 
 let fel = 0;
@@ -132,7 +132,7 @@ prov("elbilens uppgifter delas upp efter frågan man har", () => {
   assert.deepStrictEqual(Object.values(d["Hur ofta ladda?"]), ["var 13:e dag"]);
   assert.deepStrictEqual(d["Batteri"], { Storlek: "77,4 kWh", Typ: "NMC" });
   assert.deepStrictEqual(d["Prisvärdhet"], { "Omdöme": "Bra" });
-  assert.deepStrictEqual(d["Bagageutrymme"], { "Med baksätet": "490 liter" });
+  assert.deepStrictEqual(d["Bagageutrymme"], { "Utan fällt säte": "490 liter" });
 });
 
 prov("laddintervallet räknas på formulärets mil, inte på milen när svaret hämtades", () => {
@@ -299,7 +299,7 @@ prov("de levande figurerna ritar bilens egna tal", () => {
   const antal = (rubrik, klass, bil = mg5) => caLevandeFigur(rubrik, bil).svg.split(klass).length - 1;
   assert.strictEqual(antal("Batteri", 'class="ca-lf-cell"'), 7);
   assert.strictEqual(antal("Hur ofta ladda?", "ca-lf-laddag"), 3);
-  assert.strictEqual(antal("Hur snabbt laddar den?", "ca-lf-pil"), 4);
+  assert.strictEqual(antal("Hur snabbt laddar den?", "ca-lf-bage"), 1);
   assert.strictEqual(antal("Bagageutrymme", "ca-lf-vaska"), 6);
   assert.strictEqual(antal("Prisvärdhet", "ca-lf-hog"), 2);
   const bilar = [mg5, diesel, bensin, el, phev, { evSpec: { carType: "EV" } }, {}];
@@ -333,7 +333,9 @@ prov("priset delas i spann och antal annonser", () => {
 prov("bilkortet upprepar inte talen från bilscenen", () => {
   const bil = { title: "A", horsepower: 204, evSpec: { carType: "EV", wltpKm: 630, winterKm: 440, daysPerCharge: 9, daysLabel: "ladda var 9:e dag", batteryKwh: 81.4, chemistry: "NMC", maxDcKw: 135 }, cargoSpec: { cargoLiters: 435, cargoMaxLiters: 1415 } };
   const scen = caScenFakta([bil, bensin])[0], kort = caKortDelar(bil, scen), text = JSON.stringify(kort.delar);
-  scen.forEach((f) => assert.ok(!text.includes(f.varde), f.etikett));
+  // Bagaget står kvar: annars syns bara volymen med fällt säte
+  scen.filter((f) => f.etikett !== "Bagage").forEach((f) => assert.ok(!text.includes(f.varde), f.etikett));
+  assert.ok(text.includes("435 liter"));
   assert.ok(text.includes("1415 liter") && text.includes("var 9:e dag") && text.includes("44 mil"));
   assert.strictEqual(kort.typ, "NMC");
   // Ett ensamt förslag har ingen scen: då står allt på kortet

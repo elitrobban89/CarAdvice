@@ -3985,4 +3985,29 @@ class GroqServiceTest {
         var egen = GroqService.medVanligMotor(service().parseRecommendations("{\"recommendations\":[" + rad.formatted("Skoda Kamiq 1.5 TSI") + "]}")).get(0);
         assertThat(egen.horsepower()).isEqualTo(150);
     }
+
+    @Test
+    void fullAiTjanstGerBilarUrEgnaMatningarNarDeFinns() throws Exception {
+        var s = org.mockito.Mockito.spy(service());
+        org.mockito.Mockito.doThrow(new GroqService.RateLimitedException("full", 30))
+                .when(s).sokMedAi(org.mockito.ArgumentMatchers.any());
+        when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new BlocketPriceService.PriceRange(170_000, 199_000, 12, "170 000 – 199 000 kr (12 annonser)"));
+        assertThat(s.getRecommendation(familjeEl(200_000, 5, null)).recommendations()).isNotEmpty();
+
+        when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(null);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> s.getRecommendation(familjeEl(200_000, 5, null)))
+                .isInstanceOf(GroqService.RateLimitedException.class);
+    }
+
+    @Test
+    void dcLaddningOchLongRangeFoljerKortetsTal() {
+        var ev = org.mockito.Mockito.mock(com.caradvice.model.EvSpecDto.class);
+        when(ev.maxDcKw()).thenReturn(87);
+        when(ev.wltpKm()).thenReturn(400);
+        var k = new GroqService.KortetsSiffror(null, ev, null, null);
+        assertThat(GroqService.medKortetsSiffror("Långsammare DC-laddning (22 kW)", k)).contains("87 kW");
+        assertThat(GroqService.medKortetsSiffror("Long Range 52 mil", k)).isEqualTo("Long Range 40 mil");
+    }
 }

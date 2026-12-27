@@ -1266,8 +1266,8 @@ public class GroqService {
         }
         if (k.ev() == null) return ut;
         if (k.ev().batteryKwh() > 0 && !liten.contains("förbruk")) ut = KWH_TAL.matcher(ut).replaceAll(svensktTal(k.ev().batteryKwh()) + " kWh");
-        if (k.ev().maxDcKw() > 0 && liten.contains("snabbladd")) ut = KW_TAL.matcher(ut).replaceAll(k.ev().maxDcKw() + " kW");
-        if (RACKVIDD_UPPREPNING.matcher(ut).find() && !liten.contains("minut")) {
+        if (k.ev().maxDcKw() > 0 && (liten.contains("snabbladd") || liten.contains("dc-ladd") || liten.contains("dc ladd"))) ut = KW_TAL.matcher(ut).replaceAll(k.ev().maxDcKw() + " kW");
+        if ((RACKVIDD_UPPREPNING.matcher(ut).find() || liten.contains("long range") || liten.contains("wltp")) && !liten.contains("minut")) {
             int km = liten.contains("vinter") ? k.ev().winterKm() : liten.contains("verklig") || liten.contains("sommar") ? k.ev().summerKm() : k.ev().wltpKm();
             if (km > 0) ut = STRACKA_TAL.matcher(ut).replaceAll(m -> m.group(2).equalsIgnoreCase("mil") ? Math.round(km / 10.0) + " mil" : km + " km");
         }
@@ -1342,7 +1342,27 @@ public class GroqService {
                 + " överväga, inte ett krav, och alla regler ovan gäller fortfarande): " + String.join(", ", namn);
     }
 
+    /**
+     * Söker med AI:n. Är AI-tjänsten full, i första anropet eller mitt i ett omförsök, kommer svaret ur ett
+     * äldre sparat svar eller ur våra egna prismätningar. Felet visas bara när inget av dem har en enda bil.
+     */
     public Result getRecommendation(CarPreferences prefs) throws Exception {
+        try {
+            return sokMedAi(prefs);
+        } catch (RateLimitedException e) {
+            CacheEntry sparat = cache.get(buildCacheKey(prefs));
+            if (sparat != null) return new Result(sparat.result(), true,
+                    (System.currentTimeMillis() - sparat.timestamp()) / 1000, sparat.budgetShortfallFromKr());
+            List<CarRecommendation> egna = narmastBudgeten(List.of(), prefs);
+            if (egna.size() < 3) egna = narmastBudgeten(medFamiljeelbil(fyllTillTre(egna, prefs), prefs), prefs);
+            egna = egna.stream().filter(r -> !redanVisad(r.title(), prefs)).toList();
+            if (egna.isEmpty()) throw e;
+            log.info("AI-tjänsten är full: visar {} bilar ur egna mätningar", egna.size());
+            return new Result(egna, false, 0, null);
+        }
+    }
+
+    Result sokMedAi(CarPreferences prefs) throws Exception {
         if (!prefs.undvik().isEmpty()) log.info("Ny omgång: {} bilar är redan visade", prefs.undvik().size());
         String key = buildCacheKey(prefs); //Skapar cachen etiketten
         CacheEntry cached = cache.get(key); //Slår upp cachen i lådan av sparade svar (rå post — 429-vägen nedan får använda även en utgången)
@@ -1367,13 +1387,6 @@ public class GroqService {
         HttpResponse<String> response = callGroqWithFallback(primaryBody, fallbackBody, reserveBody);
 
         if (response.statusCode() == 429) {
-            if (cached != null) {
-                long ageSeconds = (System.currentTimeMillis() - cached.timestamp()) / 1000;
-                return new Result(cached.result(), true, ageSeconds, cached.budgetShortfallFromKr());
-            }
-            // AI-tjänsten är full, men bilar nära budgeten finns ändå i våra egna mätningar.
-            List<CarRecommendation> egna = narmastBudgeten(List.of(), prefs);
-            if (egna.size() >= 3) return new Result(egna, false, 0, null);
             throw new RateLimitedException(buildRateLimitError(response.body()),
                     parseRetrySeconds(response.body()));
         }
