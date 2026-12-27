@@ -1143,9 +1143,9 @@ public class GroqService {
             }
 
             result.add(new CarRecommendation(
-                    r.title(), price, utanMarknadspastaende(r.whyRecommended(), r.title()),
-                    utanDubblerandeSpec(r.pros(), cargo, evSpec, r.title()), r.con(),
-                    r.fitSummary(), r.expertOpinion(), safety, evSpec, cargo, fuelSpec, blocketPrice, horsepower, engineOptions));
+                    r.title(), price, bagageUtanMm(utanMarknadspastaende(r.whyRecommended(), r.title())),
+                    fordelarUtanMm(utanDubblerandeSpec(r.pros(), cargo, evSpec, r.title())), bagageUtanMm(r.con()),
+                    bagageUtanMm(r.fitSummary()), bagageUtanMm(r.expertOpinion()), safety, evSpec, cargo, fuelSpec, blocketPrice, horsepower, engineOptions));
         }
         return result;
     }
@@ -1217,6 +1217,24 @@ public class GroqService {
         log.info("Tog bort {} fördel(ar) som upprepade ett verifierat fält för \"{}\": {}",
                 tappade.size(), title, tappade);
         return kvar;
+    }
+
+    private static final Pattern MM_LED = Pattern.compile(
+            "(?iu)(\\s*[–—,]\\s*|\\s*\\(|\\s+-\\s+)?[^.,–—()]*\\d\\s*mm\\b[^.,–—()]*?(?=\\s*(?:[.,–—()]|$))\\)?");
+
+    /**
+     * Bagage anges i liter. AI:n blandade ihop benutrymmets millimeter med bagaget ("mindre bagage
+     * – 35 mm mindre", 2026-12-27). Bara ledet med millimetertalet faller, och bara i text om
+     * utrymme: en markfrigång på 200 mm är en riktig uppgift.
+     */
+    static String bagageUtanMm(String text) {
+        if (text == null || !(BAGAGE_UPPREPNING.matcher(text).find() || text.toLowerCase().contains("benutrymme"))) return text;
+        return MM_LED.matcher(text).replaceAll("").replaceAll("^[\\s–—,.]+|[\\s–—,]+$", "").replaceAll("\\s{2,}", " ");
+    }
+
+    private static List<String> fordelarUtanMm(List<String> pros) {
+        if (pros == null) return null;
+        return pros.stream().map(GroqService::bagageUtanMm).filter(p -> p != null && !p.isBlank()).toList();
     }
 
     static String utanMarknadspastaende(String why, String title) {
@@ -2525,8 +2543,8 @@ public class GroqService {
                 MOTORTYPER: Skriv ALDRIG motorbeteckning du inte är helt säker på existerar för just den bilen och årsmodellen.
                 VERIFIERADE SPECS: Om prompten innehåller verifierade specifikationer från databas, ANVÄND dessa siffror exakt — prioritera dem över generell kunskap.
                 DRIVLINA: en bil märkt "ren elbil (BEV)" i verifierade specs är ALDRIG hybrid/laddhybrid — nämn aldrig bränsleförbrukning, bensinmotor eller växellåda för den (ex: MG Marvel R är en ren elbil). "laddhybrid (PHEV)" = laddhybrid. Motsäg ALDRIG specsens drivlina.
-                STORLEKSKLASS: Om benutrymme bak skiljer mer än 60 mm, lyft fram det i fitSummary med konkreta mm-tal.
-                SIFFERLOGIK: orden "mer/mindre/större/snabbare än" MÅSTE stämma med de verifierade siffrorna — högre mm/L/kW/km = mer utrymme/volym/laddfart/räckvidd. Ex: 1006 mm vs 954 mm = bilen med 1006 mm har MER benutrymme; skriv ALDRIG tvärtom. Kontrollera varje jämförelseord i pros/con/fitSummary mot siffrorna innan du svarar.
+                STORLEK: bagageutrymme anges i liter, ALDRIG i mm. Skriv inga mm-tal.
+                SIFFERLOGIK: orden "mer/mindre/större/snabbare än" MÅSTE stämma med de verifierade siffrorna — högre L/kW/km = mer utrymme/volym/laddfart/räckvidd. Ex: 490 L vs 400 L = bilen med 490 L har MER bagage; skriv ALDRIG tvärtom. Kontrollera varje jämförelseord i pros/con/fitSummary mot siffrorna innan du svarar.
                 BATTERIKEMI: LFP = ladda till 100%% dagligen, tålig i kyla. NMC = ladda till 80%% för livslängd, mer räckvidd per kWh. Nämn kemin om bilarna skiljer sig.
                 SNABBLADDNING (DC): ≥150 kW = snabb, <100 kW = långsammare längs väg.
                 VIKTIGT: Rekommendera ALDRIG BYD Dolphin. Rekommendera aldrig bensin/diesel när användaren vill ha elbil.
@@ -2539,15 +2557,12 @@ public class GroqService {
 
     private String buildCompareSpecContext(String car1, com.caradvice.model.CargoSpecDto c1, com.caradvice.model.EvSpecDto ev1,
                                            String car2, com.caradvice.model.CargoSpecDto c2, com.caradvice.model.EvSpecDto ev2) {
-        Integer legroom1 = null, legroom2 = null;
         String chem1 = null, chem2 = null;
-        try { legroom1 = cargoSpecService.getLegroom(car1); } catch (Exception ignored) {}
-        try { legroom2 = cargoSpecService.getLegroom(car2); } catch (Exception ignored) {}
         try { chem1 = evSpecService.getBatteryChemistry(car1); } catch (Exception ignored) {}
         try { chem2 = evSpecService.getBatteryChemistry(car2); } catch (Exception ignored) {}
         StringBuilder sb = new StringBuilder();
-        appendCarSpec(sb, car1, c1, ev1, legroom1, chem1);
-        appendCarSpec(sb, car2, c2, ev2, legroom2, chem2);
+        appendCarSpec(sb, car1, c1, ev1, chem1);
+        appendCarSpec(sb, car2, c2, ev2, chem2);
         appendConsumption(sb, car1);
         appendConsumption(sb, car2);
         return sb.toString().trim();
@@ -2565,12 +2580,10 @@ public class GroqService {
 
     private void appendCarSpec(StringBuilder sb, String carName,
                                 com.caradvice.model.CargoSpecDto cargo, com.caradvice.model.EvSpecDto ev,
-                                Integer legroom, String chemistry) {
-        if (cargo == null && ev == null && legroom == null) return;
+                                String chemistry) {
+        if (cargo == null && ev == null) return;
         sb.append(carName).append(": ");
-        if (legroom != null) sb.append("benutrymme bak ").append(legroom).append(" mm");
         if (cargo != null && cargo.cargoLiters() > 0) {
-            if (legroom != null) sb.append(", ");
             sb.append("bagageutrymme ").append(cargo.cargoLiters()).append("L");
             if (cargo.cargoMaxLiters() > 0) sb.append(" (max ").append(cargo.cargoMaxLiters()).append("L fällda säten)");
         }

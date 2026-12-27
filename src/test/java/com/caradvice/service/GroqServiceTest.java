@@ -405,6 +405,18 @@ class GroqServiceTest {
     }
 
     @Test
+    void bagageAngesAldrigIMillimeter() {
+        assertThat(GroqService.bagageUtanMm("Mindre bagageutrymme än Kia EV4 – 35 mm mindre"))
+                .isEqualTo("Mindre bagageutrymme än Kia EV4");
+        assertThat(GroqService.bagageUtanMm("Behöver mycket bagageutrymme – 35 mm mer än Skoda Kamiq – och kör långt"))
+                .isEqualTo("Behöver mycket bagageutrymme – och kör långt");
+        assertThat(GroqService.bagageUtanMm("Mindre benutrymme (954 mm)")).isEqualTo("Mindre benutrymme");
+        assertThat(GroqService.bagageUtanMm("Bagage på 490 liter")).isEqualTo("Bagage på 490 liter");
+        assertThat(GroqService.bagageUtanMm("Markfrigång 200 mm")).isEqualTo("Markfrigång 200 mm");
+        assertThat(GroqService.bagageUtanMm(null)).isNull();
+    }
+
+    @Test
     void fordelSomUppreparRackviddenFaller() {
         var pros = List.of("Räckvidd upp till 528 km WLTP", "Bra dragvikt", "Tyst gång");
         assertThat(GroqService.utanDubblerandeSpec(pros, null, EV_528, "Kia EV6 (2022)"))
@@ -2902,7 +2914,7 @@ class GroqServiceTest {
         // Skarpt läge: EV6:s con sa "mindre benutrymme (1006 mm vs 954 mm)" — tvärtemot siffrorna
         assertThat(serviceMedPristabeller().buildCompareSystemPrompt())
                 .contains("SIFFERLOGIK")
-                .contains("MER benutrymme");
+                .contains("MER bagage").doesNotContain("konkreta mm-tal");
     }
 
     @Test
