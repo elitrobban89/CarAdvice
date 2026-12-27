@@ -106,10 +106,12 @@ prov('MG5 är mörkblå och väger som den riktiga', () => {
 
 prov('varje tecknad bil har en egen front i shadern', () => {
   const fronter = MODELLER.map(r => r[5 + 1]).filter(f => f > 9);
-  assert.strictEqual(new Set(fronter).size, fronter.length); assert.strictEqual(fronter.length, 15);
+  // EV4 halvkombi och Fastback delar front
+  assert.strictEqual(new Set(fronter).size, 17); assert.strictEqual(fronter.length, 18);
   // 13 är den som ligger i #else
   fronter.filter(f => f !== 13).forEach(f => assert.strictEqual((kod.match(new RegExp('#(el)?if FRONT==' + f + '\\b', 'g')) || []).length, 2, 'fram och bak: ' + f));
-  assert.ok(BILAR[modell('Polestar 4 Long Range')].stil[0] === 23 && BILAR[modell('Polestar 3')].stil[0] < 9 && BILAR[modell('Kia EV3')].stil[0] === 24 && BILAR[modell('Kia EV4')].stil[0] < 9);
+  assert.ok(BILAR[modell('Polestar 4 Long Range')].stil[0] === 23 && BILAR[modell('Polestar 3')].stil[0] < 9 && BILAR[modell('Kia EV3')].stil[0] === 24);
+  assert.ok(BILAR[modell('Kia EV4 Hatchback 81.4 kWh')].L === 4.45 && BILAR[modell('Kia EV4')].L === 4.45 && BILAR[modell('Kia EV4 Fastback 58.3 kWh')].L === 4.73 && BILAR[modell('Kia EV5 81.4 kWh')].stil[0] === 26);
   assert.ok(BILAR[modell('MG ZS EV Long Range')].stil[0] === 19 && BILAR[modell('MG ZS')].stil[0] < 9 && BILAR[modell('Toyota Corolla Touring Sports')].stil[0] === 20 && BILAR[modell('Škoda Enyaq iV 80')].stil[0] === 21 && BILAR[modell('Škoda Kamiq')].stil[0] === 22);
   assert.ok(BILAR[modell('Volvo EX30')].stil[0] === 17 && BILAR[modell('Volvo XC60 T8')].stil[0] === 16 && BILAR[modell('Tesla Model 3')].stil[0] === 18);
 });
