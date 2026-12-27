@@ -9,13 +9,21 @@ import java.util.Map;
  * samma del. Nattsynken hämtar redan den användbara kapaciteten. De här raderna äger DataLoader,
  * och de visar tillverkarens siffra (72,6 kWh) på bilkorten. Den ska stå kvar där.
  *
- * <p>Källa: ev-database.org, avläst 2026-12-27.
+ * <p>Källa för elbilarna: ev-database.org. För laddhybriderna: DEKRA:s testlista, Volkswagens och
+ * Audis pressmaterial, Mercedes tekniska tabell och biltester. Avläst 2026-12-27.
  *
  * @author Robert Andersson Kopler
  */
 public final class AnvandbartBatteri {
 
     private record Par(double hela, double anvandbart) {}
+
+    /** Paketen med känd siffra ligger på 74–83 procent (BMW högre). */
+    private static final double LADDHYBRID_ANDEL = 0.8;
+
+    private static Par uppskattad(double hela) {
+        return new Par(hela, hela * LADDHYBRID_ANDEL);
+    }
 
     private static final Map<String, Par> RADER = Map.ofEntries(
             Map.entry("MG ZS EV", new Par(72.6, 68.3)),
@@ -49,7 +57,57 @@ public final class AnvandbartBatteri {
             Map.entry("Volvo EX30 Single Motor", new Par(51.0, 49.0)),
             Map.entry("Volvo EX30 Single Motor Extended Range", new Par(69.0, 65.0)),
             Map.entry("Volvo EX30 Twin Motor Performance", new Par(69.0, 65.0)),
-            Map.entry("Volvo EX30 Cross Country", new Par(69.0, 65.0)));
+            Map.entry("Volvo EX30 Cross Country", new Par(69.0, 65.0)),
+            // Laddhybrider. Audi Q5 PHEV saknas med flit: radens 14,4 kWh är redan användbart (17,9 helt).
+            Map.entry("Audi A3 PHEV", new Par(13.0, 10.4)),
+            Map.entry("Cupra Formentor e-Hybrid", new Par(13.0, 10.4)),
+            Map.entry("Seat Leon PHEV", new Par(13.0, 10.4)),
+            Map.entry("Skoda Octavia iV", new Par(13.0, 10.4)),
+            Map.entry("Volkswagen Golf GTE", new Par(13.0, 10.4)),
+            Map.entry("Volkswagen Passat GTE", new Par(13.0, 10.4)),
+            Map.entry("Volkswagen Tiguan PHEV", new Par(13.0, 10.4)),
+            Map.entry("Audi A3 e-hybrid", new Par(25.7, 19.7)),
+            Map.entry("Cupra Leon e-Hybrid", new Par(25.7, 19.7)),
+            Map.entry("Cupra Terramar e-Hybrid", new Par(25.7, 19.7)),
+            Map.entry("Skoda Kodiaq iV", new Par(25.7, 19.7)),
+            Map.entry("Skoda Superb iV", new Par(25.7, 19.7)),
+            Map.entry("Volkswagen Passat eHybrid", new Par(25.7, 19.7)),
+            Map.entry("Volkswagen Tiguan eHybrid", new Par(25.7, 19.7)),
+            Map.entry("Audi A5 e-hybrid", new Par(25.9, 20.7)),
+            Map.entry("BMW 330e", new Par(12.0, 11.2)),
+            Map.entry("BMW 530e", new Par(12.0, 11.2)),
+            Map.entry("BMW X5 45e", new Par(24.5, 21.6)),
+            Map.entry("Mercedes C 300e", new Par(25.4, 19.5)),
+            Map.entry("Mercedes GLC 300e", new Par(31.2, 24.8)),
+            Map.entry("Mercedes E 300e", new Par(13.5, 9.3)),
+            Map.entry("Volvo S60 PHEV", new Par(18.8, 14.7)),
+            Map.entry("Volvo S60 T8", new Par(18.8, 14.7)),
+            Map.entry("Volvo V60 PHEV", new Par(18.8, 14.7)),
+            Map.entry("Volvo V60 T6", new Par(18.8, 14.7)),
+            Map.entry("Volvo V90 PHEV", new Par(18.8, 14.7)),
+            Map.entry("Volvo V90 T8", new Par(18.8, 14.7)),
+            Map.entry("Volvo XC60 PHEV", new Par(18.8, 14.7)),
+            Map.entry("Volvo XC60 T8", new Par(18.8, 14.7)),
+            Map.entry("Volvo XC90 PHEV", new Par(18.8, 14.7)),
+            Map.entry("Volvo XC90 T8", new Par(18.8, 14.7)),
+            Map.entry("Ford Kuga PHEV", new Par(14.4, 10.7)),
+            Map.entry("Toyota RAV4 PHEV", new Par(18.1, 15.0)),
+            Map.entry("Toyota RAV4 Plug-in", new Par(18.1, 15.0)),
+            Map.entry("Peugeot 308 PHEV", new Par(12.4, 10.0)),
+            Map.entry("Renault Captur PHEV", new Par(9.8, 7.5)),
+            // Laddhybrider där ingen källa anger den användbara delen
+            Map.entry("Hyundai Ioniq PHEV", uppskattad(8.9)),
+            Map.entry("Hyundai Kona PHEV", uppskattad(8.9)),
+            Map.entry("Kia Ceed PHEV", uppskattad(8.9)),
+            Map.entry("Kia Ceed SW PHEV", uppskattad(8.9)),
+            Map.entry("Kia Ceed Sportswagon PHEV", uppskattad(8.9)),
+            Map.entry("Kia Niro PHEV", uppskattad(8.9)),
+            Map.entry("Hyundai Tucson PHEV", uppskattad(13.8)),
+            Map.entry("Kia Sportage PHEV", uppskattad(13.8)),
+            Map.entry("Toyota Prius PHEV", uppskattad(8.8)),
+            Map.entry("Toyota Prius Plug-in", uppskattad(8.8)),
+            Map.entry("Mitsubishi Outlander PHEV", uppskattad(20.0)),
+            Map.entry("Ford Explorer PHEV", uppskattad(13.6)));
 
     private AnvandbartBatteri() {}
 

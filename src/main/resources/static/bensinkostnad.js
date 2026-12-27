@@ -370,7 +370,7 @@ var BC_CAR_DB = {
   "MG": {
     "MG3 1.5 106 hk":0.65,
     "MG ZS 1.5 106 hk":0.70, "MG ZS EV 44.5 kWh 2019–2021 (el)":1.86,
-    "MG ZS EV Standard Range 51 kWh från 2022 (el)":1.60, "MG ZS EV Long Range 72.6 kWh från 2022 (el)":1.72,
+    "MG ZS EV Standard Range 51 kWh från 2022 (el)":1.76, "MG ZS EV Long Range 72.6 kWh från 2022 (el)":1.72,
     "MG4 EV Standard 51 kWh (el)":1.48, "MG4 EV Long Range 64 kWh (el)":1.55, "MG4 EV Extended 77 kWh (el)":1.62, "MG4 EV XPOWER AWD (el)":1.75,
     "MG5 EV Standard Range (el)":1.58, "MG5 EV Long Range (el)":1.68,
     "MG Marvel R (el)":1.85, "MG HS 1.5 T 162 hk":0.80, "MG HS PHEV 258 hk":0.50
@@ -726,10 +726,11 @@ function bcSetFuelMode(mode) {
 
 // ── Ladda EV-förbrukning dynamiskt från CarAdvice ────────────────
 // v2 (2026-12-04): svaret bär rangeKm — en gammal cache utan räckvidd läses inte.
-var BC_EV_CACHE_KEY = 'bc_ev_cache_v4';
+var BC_EV_CACHE_KEY = 'bc_ev_cache_v5';
 // WLTP-räckvidd (km) per märke och modellnyckel ur CarAdvice. Laddstoppen planeras på den
 // valda bilens räckvidd; saknas den (statisk fallback-bil) gäller BC_STOPS_RANGE_KM.
-var BC_EV_RANGE = {};
+// MG ZS EV Standard Range saknas hos CarAdvice: 49 kWh användbart och 320 km enligt ev-database.
+var BC_EV_RANGE = { "MG": { "MG ZS EV Standard Range 51 kWh från 2022 (el)": 320 } };
 var BC_EV_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 timmar
 
 function bcLoadEvConsumption() {
