@@ -2378,7 +2378,7 @@ function caCheckChanges() {
   // Under avsvalningen BÄR knappen sin nedräkning. Utan undantaget skrev varje ändring i
   // formuläret över texten med "Uppdatera resultat →" tills nästa sekundtick skrev tillbaka
   // siffran — en knapp som blinkar mellan "klicka på mig" och "vänta", medan den är låst.
-  if (!caCooldownTimer) btn.textContent = anyChanged ? 'Uppdatera resultat →' : 'S\xf6k igen →';
+  if (!caCooldownTimer) btn.textContent = anyChanged ? 'Uppdatera resultat →' : caSokIgenText();
 }
 
 function caBindChangeListeners() {
@@ -2740,7 +2740,7 @@ function caLoadFromHistory(index) {
     hbadge.style.display = 'inline-block';
     caHasSearched = true;
     caSnapshotValues();
-    document.getElementById('ca-btn').textContent = 'S\xf6k igen →';
+    document.getElementById('ca-btn').textContent = caSokIgenText();
   } else {
     caGetRecommendation();
   }
@@ -2927,7 +2927,7 @@ function caResetForm() {
 /** Väntläget har scenens form, så att sidan inte hoppar när bilarna kommer. */
 function caSkeletonHTML() {
   function rad(stil) { return '<span class="ca-skeleton-line" style="display:block;' + stil + '"></span>'; }
-  var kort = [1, 2, 3].map(function(n) {
+  var kort = [1, 2, 3, 4, 5].map(function(n) {
     return '<span class="ca-scenkort ca-scenkort-' + n + '"><span class="ca-scen-skal"><span class="ca-scen-bild"></span>' +
       '<span class="ca-scen-info">' + rad('width:78%;height:15px') + rad('width:50%;height:11px;margin-bottom:22px') +
       rad('height:10px') + rad('height:10px') + rad('width:80%;height:10px') + '</span></span></span>';
@@ -3342,7 +3342,7 @@ function caRenderNarrowNotice() {
     '<strong style="color:#fcd34d">&#x2139;&#xFE0F; ' + caEsc(rubrik) + '</strong><br>' +
     (n === 0
       ? 'Alla f\xf6rslag f\xf6ll p\xe5 minst ett av kraven, s\xe5 vi visar hellre inget \xe4n en bil som inte st\xe4mmer. '
-      : 'Vi visar hellre f\xe4rre bilar som st\xe4mmer \xe4n tre d\xe4r n\xe5gra inte g\xf6r det. ') +
+      : 'Vi visar hellre f\xe4rre bilar som st\xe4mmer \xe4n fler d\xe4r n\xe5gra inte g\xf6r det. ') +
     'Kraven som gallrade: ' + caEsc(caNarrowCriteria.krav.join(' \xb7 ')) + '. ' +
     'L\xe4tta p\xe5 ett av dem f\xf6r fler alternativ.';
   host.parentNode.insertBefore(el, host);
@@ -3451,7 +3451,7 @@ function caEmblemHtml(title) {
     // glider kortets kant undan för pekaren när det rör sig och hovringen börjar flimra.
     '.ca-scenkort{position:relative;display:block;min-width:0;width:100%;margin:0;padding:0;border:0;background:none;color:#fff;',
       'font:inherit;text-align:left;cursor:pointer;perspective:1000px;-webkit-tap-highlight-color:transparent;}',
-    '.ca-scenkort-1{--ca-ton:#a78bfa;}.ca-scenkort-2{--ca-ton:#38bdf8;}.ca-scenkort-3{--ca-ton:#34d399;}',
+    '.ca-scenkort-1{--ca-ton:#a78bfa;}.ca-scenkort-2{--ca-ton:#38bdf8;}.ca-scenkort-3{--ca-ton:#34d399;}.ca-scenkort-4{--ca-ton:#fb7185;}.ca-scenkort-5{--ca-ton:#fbbf24;}',
     '.ca-scenkort[aria-selected="true"]{z-index:3;}.ca-scenkort:hover{z-index:4;}',
     '.ca-scen-skal{position:relative;display:flex;flex-direction:column;height:100%;box-sizing:border-box;border-radius:16px;overflow:hidden;',
       'pointer-events:none;background:#17123a;border:1px solid rgba(255,255,255,.13);box-shadow:0 10px 22px rgba(0,0,0,.42);',
@@ -3549,6 +3549,9 @@ function caEmblemHtml(title) {
     '#ca-cards .ca-platta .ca-con{padding:0;border:0;background:none;font-size:.93rem;color:#fde9b8;}#ca-cards .ca-platta .ca-fit,#ca-cards .ca-platta .ca-expert-text{padding:0;font-size:.93rem;font-style:normal;line-height:1.55;}',
     '.ca-ncap-topp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;}.ca-ncap-topp svg{flex:none;width:124px!important;height:23px!important;overflow:visible;}.ca-ncap-topp b{font-size:.95rem;color:#fff;}.ca-ncap-topp small{margin-left:auto;font-size:.78rem;color:#bdb3e6;}',
     '.ca-ncap-st{fill:#3b2f78;}.ca-ncap-pa{fill:#fbbf24;}.ca-ncap-rad{display:grid;grid-template-columns:86px minmax(0,1fr) 42px;align-items:center;gap:10px;margin-top:9px;font-size:.84rem;color:#ddd6fe;}.ca-ncap-rad i{display:block;height:8px;border-radius:4px;overflow:hidden;background:rgba(8,5,26,.55);}.ca-ncap-rad u{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#0ea5e9,#7dd3fc);}.ca-ncap-rad b{text-align:right;color:#fff;font-variant-numeric:tabular-nums;}',
+    '#ca-omgang{margin:0 0 16px;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.07);color:#e4defb;font-size:.92rem;line-height:1.5;}#ca-omgang p{margin:0;}#ca-omgang p+p{margin-top:8px;}#ca-omgang strong{color:#fff;}#ca-omgang a{color:#fde047;font-weight:700;}' +
+    '#ca-cmp-val{margin:18px 0 10px;}#ca-cmp-val p{margin:0 0 8px;color:#e4defb;font-weight:700;font-size:.95rem;}#ca-cmp-val div{display:flex;flex-wrap:wrap;gap:8px;}#ca-cmp-val button{min-height:44px;margin:0;padding:8px 14px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#d6d0f3;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;box-shadow:none;}#ca-cmp-val button[aria-pressed="true"]{background:#ede9fe;color:#2b1a63;}#ca-cmp-val button:focus-visible{outline:2px solid #fff;outline-offset:2px;}' +
+    '.ca-scen[style*="--ca-antal:5"] .ca-scen-spar,.ca-scen[style*="--ca-antal:4"] .ca-scen-spar{gap:10px;padding-left:12px;padding-right:12px;}' +
     '.ca-cmp-prov{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px;}.ca-cmp-provbil{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:12px;border-radius:16px;background:rgba(255,255,255,.06);text-align:center;}.ca-cmp-provbil[hidden]{display:none!important;}.ca-cmp-provbild img{display:block;width:100%!important;max-width:210px;height:auto!important;}.ca-cmp-provbil strong{display:flex;align-items:center;gap:8px;flex:1;color:#fff;font-size:.95rem;line-height:1.25;}.ca-cmp-provbil .ca-kor-rad{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%;}.ca-cmp .ca-kor-bil{flex:1 1 110px;min-height:46px;padding:8px 12px;border:0;border-radius:13px;font-family:inherit;font-size:.95rem;font-weight:800;color:#3b1a5a;cursor:pointer;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 4px 0 #a8573f;}.ca-cmp .ca-kor-bil:active{transform:translateY(3px);}',
     '#ca-cards .ca-kor-rad{display:flex;flex-wrap:wrap;gap:0 14px;}#ca-cards .ca-titta-bil{padding-left:20px;}#ca-cards .ca-kor-bil{display:flex;align-items:center;gap:12px;min-height:58px;margin:16px 0 0;padding:8px 20px 8px 14px;border:0;border-radius:15px;text-align:left;font-family:inherit;font-size:1.02rem;font-weight:800;line-height:1.25;color:#3b1a5a;cursor:pointer;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 5px 0 #a8573f,0 16px 24px -10px rgba(10,4,30,.7);transition:transform .15s;}#ca-cards .ca-kor-bil:hover{transform:translateY(-2px);}#ca-cards .ca-kor-bil:active{transform:translateY(4px);}.ca-kor-bil small{display:block;font-size:.8rem;font-weight:600;color:#6b3a5e;}.ca-kor-bil[hidden]{display:none!important;}.ca-kor-bil img{flex:none;display:block;width:118px!important;height:52px!important;margin:-4px 0;}.ca-kor-bil .ca-spec-ikon{width:30px!important;height:30px!important;}@media(max-width:520px){#ca-cards .ca-kor-bil{width:100%;}}',
     // Vägen vidare: annonserna är det man ska trycka på och ser ut så.
@@ -3678,7 +3681,7 @@ function caKopplaScen(container) {
   var spar = scen.querySelector('.ca-scen-spar');
   var flikar = Array.prototype.slice.call(scen.querySelectorAll('.ca-scenkort'));
   var skal = flikar.map(function(f) { return f.querySelector('.ca-scen-skal'); });
-  var toner = ['#a78bfa', '#38bdf8', '#34d399'];
+  var toner = ['#a78bfa', '#38bdf8', '#34d399', '#fb7185', '#fbbf24'];
   var lugnt = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var vald = 0, peka = -1, lutX = 0, lutY = 0, ram = 0, svepslut = 0;
 
@@ -3775,17 +3778,17 @@ function caKopplaScen(container) {
   valj(0, false);
 }
 
-var CA_PROV_LACK = ['#a894ff', '#2f9df2', '#1fd08a'];
+var CA_PROV_LACK = ['#a894ff', '#2f9df2', '#1fd08a', '#f0647c', '#f2b01e'];
 /** Bilen i 3D på provkörknappen, i samma färg som förslaget. */
 function caProvkorBild(r, i, kat) {
-  var bild = window.caDrom3d.bild ? window.caDrom3d.bild(r.title, kat || document.getElementById('ca-category').value, CA_PROV_LACK[i % 3]) : '';
+  var bild = window.caDrom3d.bild ? window.caDrom3d.bild(r.title, kat || document.getElementById('ca-category').value, CA_PROV_LACK[i % 5]) : '';
   return bild ? '<img src="' + bild + '" alt="" width="118" height="52">' : caSpecIkon('Provkör');
 }
 
 /** Bilen som 3D-scenen vill ha den: förslagets egen färg och bilens riktiga hästkrafter. */
 function caProvBil(r, i, kat, tillbaka) {
   var ice = caIceSpec(r);
-  return { kat: kat, namn: r.title.replace(/\s*\(\d{4}\)\s*$/, ''), hk: r.horsepower || (ice && ice.horsepower) || 0, el: !!r.evSpec, lack: CA_PROV_LACK[i % 3], tillbaka: tillbaka };
+  return { kat: kat, namn: r.title.replace(/\s*\(\d{4}\)\s*$/, ''), hk: r.horsepower || (ice && ice.horsepower) || 0, el: !!r.evSpec, lack: CA_PROV_LACK[i % 5], tillbaka: tillbaka };
 }
 
 /**
@@ -3846,6 +3849,8 @@ function caSakerhetHtml(rating) {
 }
 
 function caRenderCards(recommendations) {
+  var omgang = document.getElementById('ca-omgang');
+  if (omgang) omgang.remove();
   recommendations.forEach(caRecIMil);
   caRestoreResults();
   var container = document.getElementById('ca-cards');
@@ -3939,7 +3944,7 @@ function caRenderCards(recommendations) {
     caFetchCarImages(recommendations);
     caFetchInsights(recommendations);
     caFetchVideos(recommendations);
-    caRenderCompare(recommendations);
+    caRitaJamforval(recommendations);
     caIkonVila(container.querySelectorAll('.ca-spec-del, .ca-kost'));
     caWireFeedback(container);
     // Provkörningen: samma kaross som i sökningen, förslagets egen färg och bilens riktiga hästkrafter
@@ -4299,6 +4304,35 @@ function caUppgiftBild(row, recs, tal, lika) {
   // En ensam stapel har inget att jämföras med.
   if (tal.filter(function(t) { return t > 0; }).length < 2) return {};
   return { rita: function(i) { return caUppgiftSvg(30, caUppgiftLada(4, 9, 184, 17, 'ca-u-glas') + caUppgiftLada(4, 9, 184 * tal[i] / storst, 17, 'ca-u-full')); } };
+}
+
+/** Fler än tre bilar bredvid varandra går inte att läsa på en telefon. Man väljer vilka tre som jämförs. */
+function caRitaJamforval(recs) {
+  var cmp = document.getElementById('ca-compare'), gammal = document.getElementById('ca-cmp-val');
+  if (gammal) gammal.remove();
+  if (!cmp) return;
+  if (recs.length <= 3) { caRenderCompare(recs); return; }
+  var valda = [0, 1, 2], ruta = document.createElement('div');
+  ruta.id = 'ca-cmp-val';
+  ruta.setAttribute('role', 'group');
+  ruta.setAttribute('aria-label', 'Välj bilar att jämföra');
+  ruta.innerHTML = '<p>Jämför två eller tre av bilarna</p><div>' + recs.map(function(r, i) {
+    return '<button type="button" data-i="' + i + '">' + caEsc(caModellNamn(r.title.replace(/\s*\(\d{4}\)\s*$/, ''))) + '</button>';
+  }).join('') + '</div>';
+  cmp.parentNode.insertBefore(ruta, cmp);
+  function rita() {
+    ruta.querySelectorAll('button').forEach(function(b) { b.setAttribute('aria-pressed', String(valda.indexOf(+b.dataset.i) >= 0)); });
+    caRenderCompare(valda.slice().sort().map(function(i) { return recs[i]; }));
+  }
+  ruta.addEventListener('click', function(e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var i = +b.dataset.i, plats = valda.indexOf(i);
+    if (plats >= 0) { if (valda.length > 2) valda.splice(plats, 1); }
+    else { if (valda.length > 2) valda.shift(); valda.push(i); }
+    rita();
+  });
+  rita();
 }
 
 function caRenderCompare(recs, targetEl) {
@@ -4881,7 +4915,7 @@ function caLoadSavedEntry(id) {
       var hbadge = document.getElementById('ca-history-badge');
       if (hbadge) { hbadge.textContent = '♥ Sparad s\xf6kning'; hbadge.style.display = 'inline-block'; }
       caHasSearched = true; caSnapshotValues();
-      document.getElementById('ca-btn').textContent = 'S\xf6k igen →';
+      document.getElementById('ca-btn').textContent = caSokIgenText();
     } else {
       caGetRecommendation();
     }
@@ -5352,7 +5386,7 @@ function caKnappNedrakning(btn, sekunder, etikett) {
       clearInterval(caCooldownTimer);
       caCooldownTimer = null;
       btn.disabled = false;
-      btn.textContent = 'S\xf6k igen →';
+      btn.textContent = caSokIgenText();
       // Har användaren ändrat något medan den räknade ner ska knappen säga "Uppdatera
       // resultat" — caCheckChanges vet, och den avstod just för att nedräkningen ägde texten.
       caCheckChanges();
@@ -5508,6 +5542,37 @@ function caScrollaTillLastning(el) {
   } catch (_) { /* en utebliven rullning får aldrig fälla sökningen */ }
 }
 
+/**
+ * Bilarna man redan fått på samma sökning. De skickas med nästa gång, så att "Sök igen" ger nya bilar i
+ * stället för samma svar. Samma sökning är samma kategori, budget, drivmedel och köpsätt. Glöms efter ett dygn.
+ */
+var CA_VISADE_KEY = 'ca_visade_bilar', CA_VISADE_MS = 24 * 60 * 60 * 1000;
+function caSokNyckel(p) { return [p.carCategory, p.budget, p.fuelType, p.budgetType, p.newCar].join('|'); }
+function caVisadeBilar(p) {
+  try {
+    var v = JSON.parse(localStorage.getItem(CA_VISADE_KEY) || 'null');
+    return v && v.nyckel === caSokNyckel(p) && Date.now() - v.tid < CA_VISADE_MS && Array.isArray(v.bilar) ? v.bilar : [];
+  } catch (e) { return []; }
+}
+function caSparaVisade(p, bilar) {
+  try { localStorage.setItem(CA_VISADE_KEY, JSON.stringify({ nyckel: caSokNyckel(p), tid: Date.now(), bilar: bilar.slice(-60) })); } catch (e) { /* privat läge: då kan samma bilar komma igen */ }
+}
+function caSokIgenText() { return 'Visa nya förslag →'; }
+
+/** Raden ovanför korten: att man kan få nya bilar, när de är slut, och elbilspremien när en elbil är med. */
+function caRitaOmgang(recs, omgang, slut) {
+  var host = document.getElementById('ca-cards'), gammal = document.getElementById('ca-omgang');
+  if (gammal) gammal.remove();
+  if (!host) return;
+  var el = document.createElement('div'), elbil = recs.some(function(r) { return r.evSpec && r.evSpec.carType !== 'PHEV'; });
+  el.id = 'ca-omgang';
+  el.innerHTML = '<p>' + (slut
+      ? (recs.length ? 'Nu har du sett de flesta bilar som passar.' : '<strong>Du har sett alla bilar vi hittar för de här valen.</strong>') + ' Nästa sökning börjar om från början. Ändra budgeten eller kategorin för att se andra bilar.'
+      : (omgang > 1 ? '<strong>Här är nya förslag.</strong> ' : '') + 'Vill du se andra bilar för samma pengar? Tryck på Visa nya förslag.') + '</p>' +
+    (elbil ? '<p><strong>Byter du till elbil?</strong> Hushåll på landsbygden med lägre inkomst kan få upp till 64 800 kr i elbilspremie, även för en begagnad elbil. <a href="https://www.naturvardsverket.se/bidrag/elbilspremien" target="_blank" rel="noopener">Se om du kan få den</a></p>' : '');
+  host.parentNode.insertBefore(el, host);
+}
+
 async function caGetRecommendation() {
   var btn = document.getElementById('ca-btn');
   var loader = document.getElementById('ca-loader');
@@ -5544,6 +5609,10 @@ async function caGetRecommendation() {
     maxAgeYears:  caMaxAgeYears(),
     minCargoLiters: caCargoValue()
   };
+  var visade = caVisadeBilar(payload);
+  if (visade.length) payload.undvik = visade;
+  var gammalOmgang = document.getElementById('ca-omgang');
+  if (gammalOmgang) gammalOmgang.remove();
 
   // Höjt från 35 s till 75 s 2026-08-28. En sökning är inte ETT anrop: kedjan provar tre
   // modeller i tur och ordning vid 429, servern kan dessutom sova upp till 25 s när alla tre
@@ -5609,6 +5678,8 @@ async function caGetRecommendation() {
       caShortfallPayload = payload;
       caRenderCards(d.recommendations);
       caCurrentRecs = d.recommendations;
+      caRitaOmgang(d.recommendations, visade.length ? 2 : 1, !!d.slutPaNya);
+      caSparaVisade(payload, d.slutPaNya ? [] : visade.concat(d.recommendations.map(function(r) { return r.title; })));
       document.getElementById('ca-copy-btn').style.display = 'inline-block';
       document.getElementById('ca-share-result-btn').style.display = 'inline-block';
       caShowSaveBtn(true);
@@ -5636,7 +5707,7 @@ async function caGetRecommendation() {
     // nedräkningen bara i vägen.
     if (d.cached) {
       btn.disabled = false;
-      btn.textContent = 'S\xf6k igen →';
+      btn.textContent = caSokIgenText();
     } else {
       caKnappNedrakning(btn, CA_COOLDOWN_SECONDS, 'Klar om');
     }

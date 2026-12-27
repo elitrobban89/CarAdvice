@@ -21,8 +21,27 @@ public record CarPreferences(
          * har samma passagerarantal och helt olika lastförmåga. Mäts mot {@code cargo_spec}:s
          * normalvolym (baksätet uppfällt), inte maxvolymen med nedfällt säte.
          */
-        Integer minCargoLiters
+        Integer minCargoLiters,
+        /** Bilar användaren redan fått på samma sökning. De föreslås inte igen. Null eller tom vid första sökningen. */
+        java.util.List<String> undvik
 ) {
+    /** Så många visade bilar tas emot. Listan kommer från webbläsaren och hamnar i prompten. */
+    private static final int MAX_UNDVIK = 60;
+
+    public CarPreferences(int budget, String carCategory, boolean hasCharger, int kmPerYear, String usage, int passengers,
+                          boolean newCar, String fuelType, String transmission, String budgetType, Integer maxAgeYears,
+                          Integer minCargoLiters) {
+        this(budget, carCategory, hasCharger, kmPerYear, usage, passengers, newCar, fuelType, transmission, budgetType,
+                maxAgeYears, minCargoLiters, null);
+    }
+
+    /** Rensad från allt som inte är ett bilnamn. */
+    public CarPreferences {
+        undvik = undvik == null ? java.util.List.of() : undvik.stream()
+                .filter(n -> n != null && n.length() <= 60 && n.matches("[\\p{L}\\p{N} .:!+()\\-/]{2,}"))
+                .map(String::trim).distinct().limit(MAX_UNDVIK).toList();
+    }
+
     /**
      * Kanoniserar kategorin — i dag bara {@code ekonomibil → smaabil}.
      *
@@ -50,6 +69,6 @@ public record CarPreferences(
         String c = canonicalCategory();
         return java.util.Objects.equals(c, carCategory) ? this
                 : new CarPreferences(budget, c, hasCharger, kmPerYear, usage, passengers, newCar,
-                        fuelType, transmission, budgetType, maxAgeYears, minCargoLiters);
+                        fuelType, transmission, budgetType, maxAgeYears, minCargoLiters, undvik);
     }
 }

@@ -133,6 +133,18 @@ prov('jämförelsen har provkör och titta runt för varje bil, och fri jämför
   assert.strictEqual(kat('suv')({}), 'suv');
 });
 
+prov('nästa sökning skickar med bilarna man redan sett, men bara för samma val', () => {
+  const bit = huvud.slice(huvud.indexOf('var CA_VISADE_KEY'), huvud.indexOf('function caSokIgenText'));
+  const lager = {}, ls = { getItem: k => lager[k] || null, setItem: (k, v) => { lager[k] = v; } };
+  const { las, spara } = new Function('localStorage', bit + ';return { las: caVisadeBilar, spara: caSparaVisade }')(ls);
+  const p = { carCategory: 'elbil', budget: 225000, fuelType: 'el', budgetType: 'köp', newCar: false };
+  assert.deepStrictEqual(las(p), []);
+  spara(p, ['MG5 (2023)', 'MG4 (2023)']);
+  assert.deepStrictEqual(las(p), ['MG5 (2023)', 'MG4 (2023)']);
+  assert.deepStrictEqual(las({ ...p, budget: 250000 }), []);
+  assert.ok(huvud.includes('payload.undvik = visade'));
+});
+
 prov('filbytet lyssnar på pointerdown, så att det går att gasa och svänga samtidigt', () => {
   // click skickas bara för första fingret
   assert.ok(/function ratta\(k, fil\) \{[^}]*addEventListener\('pointerdown'[^}]*byt\(fil\)/.test(kod));

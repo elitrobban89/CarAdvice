@@ -129,6 +129,50 @@ final class ReservOmdomen {
         TEXT.put("Jeep Compass 4xe", "Hög sittställning och bra framkomlighet, men inte särskilt förfinad. Kontrollera laddningen och att återkallelserna är åtgärdade.");
         TEXT.put("Mitsubishi Outlander", "Mjuk och bekväm med fyrhjulsdrift som passar vinterväg. Beprövad teknik, men kontrollera batterihälsan på äldre laddhybrider.");
         TEXT.put("Mazda CX-60 PHEV", "Kraftfull och förarinriktad med fin kupé, men fjädringen är stötig i tidiga bilar. Kontrollera att uppdateringar och återkallelser är gjorda.");
+        TEXT.put("Citroën ë-C4", "Mjuk och bekväm, byggd för avslappnad körning. Kontrollera att mjukvaran är uppdaterad och att laddningen fungerar.");
+        TEXT.put("Cupra Born", "Samma grund som Volkswagen ID.3 men fastare och mer förarinriktad. Kontrollera att mjukvaran är uppdaterad på tidiga bilar.");
+        TEXT.put("MG Marvel R", "Tyst och bekväm med mycket utrustning, mer resebil än körglad. Kontrollera servicehistorik och att mjukvaran är uppdaterad.");
+        TEXT.put("BMW i3", "Kvick och mycket smidig i stan, med en speciell kupé och smala däck. Kontrollera batterihälsan och vad däcken kostar.");
+        TEXT.put("Fiat 500e", "Charmig och lättparkerad stadsbil, men trång bak. Kontrollera vilket batteri bilen har, det stora eller det lilla.");
+        TEXT.put("Mini Cooper SE", "Rolig och direkt att köra med fast fjädring. Räckvidden är kort, så den passar bäst i stan och som andrabil.");
+        TEXT.put("Peugeot e-208", "Smidig och tyst med ett litet ratthjul som man bör prova före köp. Kontrollera att laddningen fungerar.");
+        TEXT.put("Opel Corsa-e", "Lättkörd och kvick i stan, med samma teknik som Peugeot e-208. Kontrollera att laddningen fungerar.");
+        TEXT.put("Honda e:Ny1", "Lugn och tyst med mjuk gång. Laddar långsammare än många konkurrenter, så prova en snabbladdning om du kör långt.");
+        TEXT.put("Volkswagen ID.5", "Samma tysta och stabila gång som ID.4, med lägre taklinje bak. Kontrollera att mjukvaran är uppdaterad.");
+        TEXT.put("Renault 5", "Pigg och följsam med trevlig kupé, men trång bak. Modellen är ny, så det finns ännu lite erfarenhet av hur den åldras.");
+        TEXT.put("Kia EV4", "Tyst och bekväm med lång räckvidd för storleken. Modellen är ny, så det finns ännu lite erfarenhet av hur den åldras.");
+        TEXT.put("Volvo V90", "Stor, tyst och mycket bekväm långfärdsbil med bra stolar. Håller väl om den är servad enligt plan, så gå igenom servicehistoriken.");
+        TEXT.put("Mazda 6", "Trevlig att köra med följsam styrning och fin kupé. Kontrollera rost i underredet och servicehistoriken.");
+        TEXT.put("Peugeot 308", "Smidig och bekväm med ett litet ratthjul som man bör prova före köp. Kontrollera att kamremmen är bytt enligt plan på bensinmotorn.");
+        TEXT.put("Opel Astra", "Stabil och lättkörd utan att sticka ut. Kontrollera servicehistoriken innan köp.");
+        TEXT.put("Hyundai i30", "Lättkörd och förutsägbar med låg ägandekostnad. Gott rykte för driftsäkerhet om servicen är skött.");
+        TEXT.put("Seat Leon", "Följsam och lite sportigare än en Golf i vardagen. Kontrollera att automatlådan har fått sin service om bilen har DSG.");
+        TEXT.put("Audi A4", "Tyst, välbyggd och stabil på motorväg. Reparationer kan bli dyra, så gå igenom servicehistoriken.");
+        TEXT.put("Mazda CX-5", "En av de mer körglada i klassen, med fin kupé. Gott rykte för driftsäkerhet, men kontrollera rost i underredet.");
+        TEXT.put("Mazda CX-30", "Följsam och välbyggd, men ganska trång bak. Gott rykte för driftsäkerhet om servicen är skött.");
+        TEXT.put("Toyota RAV4", "Trygg och bekväm med låg förbrukning som hybrid. Mycket gott rykte för driftsäkerhet.");
+        TEXT.put("Toyota C-HR", "Stadig och trevlig att köra, men mörk och trång bak. Mycket gott rykte för driftsäkerhet.");
+        TEXT.put("Volvo XC60", "Trygg och bekväm med mycket bra stolar. Håller väl om den är servad enligt plan, så gå igenom servicehistoriken.");
+        TEXT.put("Volkswagen Tiguan", "Bekväm och stabil med mycket plats. Kontrollera att automatlådan har fått sin service om bilen har DSG.");
+        TEXT.put("Skoda Kodiaq", "Lugn och mycket rymlig familjebil. Kontrollera att automatlådan har fått sin service om bilen har DSG.");
+        TEXT.put("Seat Ateca", "Stabil och lite fastare än sina syskon från Skoda. Kontrollera att automatlådan har fått sin service om bilen har DSG.");
+        TEXT.put("Ford Kuga", "Stadig och ganska rolig att köra för klassen. Kontrollera servicehistoriken noga, särskilt på bilar med liten bensinmotor.");
+        TEXT.put("Ford Puma", "Rolig att köra med exakt styrning och praktiskt bagage. Kontrollera servicehistoriken noga.");
+        TEXT.put("Renault Captur", "Mjuk och lättkörd med flyttbart baksäte. Kontrollera servicehistoriken innan köp.");
+        TEXT.put("Dacia Duster", "Enkel och tålig med hög markfrigång, men bullrigare än konkurrenterna. Kontrollera rost i underredet.");
+        TEXT.put("Suzuki Swift", "Lätt, pigg och rolig i svängarna. Gott rykte för driftsäkerhet, men bagaget är litet.");
+        TEXT.put("Mazda 2", "Följsam och trevlig att köra för en småbil. Gott rykte för driftsäkerhet om servicen är skött.");
+        TEXT.put("Honda Jazz", "Lättkörd med ovanligt mycket plats för storleken. Mycket gott rykte för driftsäkerhet.");
+        TEXT.put("Seat Ibiza", "Stabil och vuxen för en småbil. Kontrollera att automatlådan har fått sin service om bilen har DSG.");
+        TEXT.put("Citroën C3", "Mjuk och bekväm i stan. Kontrollera att kamremmen är bytt enligt plan på bensinmotorn.");
+        TEXT.put("Opel Corsa", "Lättkörd och enkel att leva med. Kontrollera servicehistoriken innan köp.");
+        TEXT.put("Ford Fiesta", "En av de roligaste småbilarna att köra. Kontrollera servicehistoriken noga, särskilt på bilar med liten bensinmotor.");
+        TEXT.put("Dacia Sandero", "Enkel och rymlig för pengarna, men bullrigare än dyrare småbilar. Billig att äga om servicen är skött.");
+    }
+
+    /** Alla modeller som har ett omdöme, och därför kan fyllas på. */
+    static java.util.Set<String> modeller() {
+        return java.util.Collections.unmodifiableSet(TEXT.keySet());
     }
 
     /** Omdömet för modellen, eller null när den saknas. */

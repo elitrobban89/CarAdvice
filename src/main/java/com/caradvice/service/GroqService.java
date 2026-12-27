@@ -1266,6 +1266,7 @@ public class GroqService {
     }
 
     public Result getRecommendation(CarPreferences prefs) throws Exception {
+        if (!prefs.undvik().isEmpty()) log.info("Ny omgång: {} bilar är redan visade", prefs.undvik().size());
         String key = buildCacheKey(prefs); //Skapar cachen etiketten
         CacheEntry cached = cache.get(key); //Slår upp cachen i lådan av sparade svar (rå post — 429-vägen nedan får använda även en utgången)
         if (isFresh(cached)) { //Fanns det något cachat och isf är det inom 4 timmar?
@@ -1293,6 +1294,9 @@ public class GroqService {
                 long ageSeconds = (System.currentTimeMillis() - cached.timestamp()) / 1000;
                 return new Result(cached.result(), true, ageSeconds, cached.budgetShortfallFromKr());
             }
+            // AI-tjänsten är full, men bilar nära budgeten finns ändå i våra egna mätningar.
+            List<CarRecommendation> egna = narmastBudgeten(List.of(), prefs);
+            if (egna.size() >= 3) return new Result(egna, false, 0, null);
             throw new RateLimitedException(buildRateLimitError(response.body()),
                     parseRetrySeconds(response.body()));
         }
@@ -1335,13 +1339,22 @@ public class GroqService {
                 }
                 log.warn("Ingen bil klarade kraven ({}) — returnerar tomt svar i stället för fel",
                         String.join(", ", activeConstraints(prefs)));
-                List<CarRecommendation> reserver = medFamiljeelbil(fyllTillTre(List.of(), prefs), prefs);
+                List<CarRecommendation> reserver = narmastBudgeten(medFamiljeelbil(fyllTillTre(List.of(), prefs), prefs), prefs);
                 if (!reserver.isEmpty()) store(key, reserver, null);
                 return new Result(reserver, false, 0, null);
             }
             log.warn("Visar {} av 3 kort — resten bröt mot en regel ({})", parsed.size(), e.getMessage());
         } catch (RuntimeException e) {
             throw medRadOmKriterier(e);
+        }
+
+        if (!prefs.undvik().isEmpty()) {
+            parsed = parsed.stream().filter(r -> !redanVisad(r.title(), prefs)).toList();
+            if (parsed.isEmpty()) {
+                List<CarRecommendation> egna = narmastBudgeten(List.of(), prefs);
+                store(key, egna, null);
+                return new Result(egna, false, 0, null);
+            }
         }
 
         boolean isLeasing = "leasing".equals(prefs.budgetType());
@@ -1402,6 +1415,14 @@ public class GroqService {
             shortfall = null;
         }
 
+        // Ett omförsök kan ha tagit tillbaka en bil som redan visats.
+        List<CarRecommendation> nyaBilar = result.stream().filter(r -> !redanVisad(r.title(), prefs)).toList();
+        if (nyaBilar.size() < result.size()) {
+            result = nyaBilar;
+            shortfall = null;
+        }
+        if (shortfall == null) result = narmastBudgeten(result, prefs);
+
         store(key, result, shortfall);
         return new Result(result, false, 0, shortfall);
     }
@@ -1416,6 +1437,17 @@ public class GroqService {
             "Nissan Qashqai", "Volkswagen T-Roc", "Volvo XC40", "Skoda Kamiq", "Peugeot 3008");
     private static final List<String> RESERV_SMABIL = List.of("Toyota Yaris", "Skoda Fabia", "Volkswagen Polo",
             "Renault Clio", "Hyundai i20", "Kia Picanto", "Peugeot 208");
+
+    /** Fler modeller att ta av när användaren söker om och vill se nya bilar. */
+    private static final List<String> FLER_FAMILJ = List.of("Seat Leon", "Peugeot 308", "Hyundai i30", "Opel Astra",
+            "Mazda 6", "Volvo V90", "Audi A4");
+    private static final List<String> FLER_SUV = List.of("Mazda CX-5", "Toyota RAV4", "Volkswagen Tiguan", "Seat Ateca",
+            "Volvo XC60", "Skoda Kodiaq", "Ford Kuga", "Mazda CX-30", "Toyota C-HR", "Ford Puma", "Renault Captur", "Dacia Duster");
+    private static final List<String> FLER_SMABIL = List.of("Suzuki Swift", "Honda Jazz", "Mazda 2", "Seat Ibiza", "Opel Corsa",
+            "Citroën C3", "Ford Fiesta", "Dacia Sandero");
+    /** Elbilar som är småbilar. Den som valt småbil ska inte få en kombi. */
+    private static final Set<String> SMA_ELBILAR = Set.of("Renault Zoe", "Fiat 500e", "Mini Cooper SE", "BMW i3", "Peugeot e-208",
+            "Opel Corsa-e", "Renault 5", "Hyundai Kona Electric", "Nissan Leaf", "Opel Mokka-e", "Peugeot e-2008");
 
     /** Fördel och nackdel för de bilar som oftast fylls på. Övriga får en allmän text. */
     private static final Map<String, List<String>> RESERV_TEXT = Map.ofEntries(
@@ -1433,7 +1465,7 @@ public class GroqService {
     /** Allt som någonsin kan fyllas på, oavsett budget. Provet kräver ett omdöme för var och en. */
     static Set<String> allaReservmodeller() {
         Set<String> alla = new java.util.TreeSet<>();
-        List.of(FAMILJE_ELBILAR, RESERV_FAMILJ, RESERV_SUV, RESERV_SMABIL).forEach(alla::addAll);
+        List.of(FAMILJE_ELBILAR, RESERV_FAMILJ, RESERV_SUV, RESERV_SMABIL, FLER_FAMILJ, FLER_SUV, FLER_SMABIL).forEach(alla::addAll);
         List.of(EV_PRICE_FLOOR_KR, SUV_EV_PRICE_FLOOR_KR, PHEV_PRICE_FLOOR_KR, SUV_PHEV_PRICE_FLOOR_KR)
                 .forEach(golv -> alla.addAll(golv.keySet()));
         return alla;
@@ -1493,7 +1525,7 @@ public class GroqService {
         int uppslag = 0;
         for (String modell : modeller) {
             if (ut.size() >= 3 || uppslag >= MAX_RESERVUPPSLAG) break;
-            if (ut.stream().anyMatch(b -> sammaBil(b.title(), modell))) continue;
+            if (ut.stream().anyMatch(b -> sammaBil(b.title(), modell)) || redanVisad(modell, prefs)) continue;
             // Prisraden täcker ett år åt varje håll, så året efter det äldsta tillåtna provas först.
             for (int ar = Math.min(aldst + 1, iAr); ar <= Math.min(aldst + 3, iAr) && uppslag < MAX_RESERVUPPSLAG; ar++) {
                 CarRecommendation kort = reservkort(modell, ar, null, prefs);
@@ -1521,7 +1553,7 @@ public class GroqService {
      */
     List<CarRecommendation> medFamiljeelbil(List<CarRecommendation> bilar, CarPreferences prefs) {
         String forst = FAMILJE_ELBILAR.get(0);
-        if (bilar.size() < 3 || !familjeElbilarLine(prefs).contains(forst)
+        if (bilar.size() < 3 || redanVisad(forst, prefs) || !familjeElbilarLine(prefs).contains(forst)
                 || bilar.stream().anyMatch(b -> sammaBil(b.title(), forst))) return bilar;
         // Med öppet drivmedel räcker det att någon av bilarna går på el.
         if (!fuelIntent(prefs.fuelType(), prefs.carCategory()).pureEv()
@@ -1530,13 +1562,259 @@ public class GroqService {
         return ny.size() == 3 ? ny : bilar;
     }
 
+    // ── Fem förslag nära budgeten ─────────────────────────────────────────────
+
+    /** Så många bilar visas på en begagnatsökning. AI:n skriver tre, resten kommer ur våra prismätningar. */
+    static final int ANTAL_FORSLAG = 5;
+    /** Så långt från budgeten får det vanliga priset ligga, i första och andra hand. */
+    static final double NARA_ANDEL = 0.10, GANSKA_NARA_ANDEL = 0.15;
+    /** Längre bort än så fylls ingen bil på, även om det då blir färre än fem. */
+    static final double LANGST_BORT_ANDEL = 0.20;
+    /** Så långt bort får modellens median ligga för att prövas: en äldre eller nyare årsmodell kan ändå passa. */
+    private static final double PROVAS_ANDEL = 0.35;
+    /** Så många modeller prövas mot Blocket i en sökning, några i taget. */
+    private static final int MAX_KANDIDATER = 24, SAMTIDIGA_UPPSLAG = 6;
+    private static final Pattern ANNAN_MODELL = Pattern.compile("(?i)\\b(Urban|Neo|Combi|Cargo|Gen-E|XPOWER|JCW)\\b");
+
+    private PrisklassService prisklasser;
+    private BastaElbilarService bastaElbilar;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setPrisklasser(PrisklassService prisklasser) { this.prisklasser = prisklasser; }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setBastaElbilar(BastaElbilarService bastaElbilar) { this.bastaElbilar = bastaElbilar; }
+
+    /**
+     * En modell som kan fylla på.
+     *
+     * @param modell namnet i {@link ReservOmdomen}
+     * @param namn   det som står på kortet
+     * @param ar     årsmodellen att börja leta på
+     * @param fran   första och {@code till} sista årsmodellen som namnet är mätt på. Utanför dem visas bara modellen.
+     */
+    record Kandidat(String modell, String namn, int ar, int aldst, int nyast, int fran, int till, boolean elbil) {
+        String namn(int ar) { return ar >= fran && ar <= till ? namn : modell; }
+    }
+
+    private record Prissatt(Kandidat bil, int ar, BlocketPriceService.PriceRange pris, double avvikelse) {}
+
+    /** Har användaren redan fått bilen på den här sökningen? */
+    static boolean redanVisad(String titel, CarPreferences prefs) {
+        return prefs.undvik().stream().anyMatch(v -> sammaModell(v, titel));
+    }
+
+    /** Som {@link #sammaBil}, men "MG4 Long Range" och "MG4 Standard Range" är också samma modell. */
+    static boolean sammaModell(String a, String b) {
+        if (sammaBil(a, b)) return true;
+        String ma = grundmodell(a);
+        return ma != null && ma.equals(grundmodell(b));
+    }
+
+    /** Modellen i {@link ReservOmdomen} som titeln hör till, eller null. Det längsta namnet vinner. */
+    static String grundmodell(String titel) {
+        List<String> ord = modelKeyWords(reservnamn(titel == null ? "" : titel));
+        return ReservOmdomen.modeller().stream()
+                .filter(m -> {
+                    List<String> mo = modelKeyWords(reservnamn(m));
+                    return mo.size() <= ord.size() && ord.subList(0, mo.size()).equals(mo);
+                })
+                .max(java.util.Comparator.comparingInt((String m) -> modelKeyWords(reservnamn(m)).size())
+                        .thenComparing(java.util.Comparator.naturalOrder())).orElse(null);
+    }
+
+    private static double avvikelse(int kr, int budgetKr) {
+        return budgetKr <= 0 ? 1 : Math.abs(kr - budgetKr) / (double) budgetKr;
+    }
+
+    private static boolean oppetDrivmedel(CarPreferences prefs) {
+        String d = prefs.fuelType();
+        return d == null || d.isBlank() || "spelar ingen roll".equals(d);
+    }
+
+    private static boolean arSmabil(CarPreferences prefs) {
+        return prefs.carCategory() != null && prefs.carCategory().toLowerCase(java.util.Locale.ROOT).startsWith("sm");
+    }
+
+    /**
+     * Elbilarna vars vanliga begagnatpris ligger nära budgeten, bäst först: närmast i pris, och bland dem
+     * mest räckvidd för pengarna. Bilarna i elbilsappens listor över bästa elbilar går före.
+     */
+    List<Kandidat> elbilarNaraBudgeten(CarPreferences prefs) {
+        if (prisklasser == null) return List.of();
+        int iAr = java.time.Year.now().getValue();
+        int aldst = prefs.maxAgeYears() != null ? iAr - prefs.maxAgeYears() : 0;
+        record Rad(PrisklassService.Elbil bil, String modell, double avvik, double varde) {
+            int grupp() { return avvik <= NARA_ANDEL ? 0 : avvik <= GANSKA_NARA_ANDEL ? 1 : 2; }
+        }
+        Map<String, Rad> perModell = new LinkedHashMap<>();
+        Map<String, int[]> spann = new java.util.HashMap<>();
+        for (PrisklassService.Elbil b : prisklasser.elbilar()) {
+            double avvik = avvikelse(b.medianKr(), prefs.budget());
+            if (ANNAN_MODELL.matcher(b.namn()).find()) continue;
+            String modell = grundmodell(b.namn());
+            if (modell == null) continue;
+            spann.merge(modell, new int[]{b.arsFran(), b.arsTill()}, (x, y) -> new int[]{Math.min(x[0], y[0]), Math.max(x[1], y[1])});
+            if (avvik > PROVAS_ANDEL || b.arsTill() < aldst || redanVisad(b.namn(), prefs) || (arSmabil(prefs) && !SMA_ELBILAR.contains(modell))
+                    || (requiresFamilySizedCar(prefs) && SMA_ELBILAR.contains(modell))) continue;
+            double km = 0;
+            try {
+                var spec = evSpecService.formatForTitle(b.namn(), prefs.kmPerYear());
+                if (spec != null) km = spec.wltpKm();
+            } catch (Exception ignored) { }
+            double varde = km > 0 ? b.medianKr() / km : Double.MAX_VALUE;
+            if (bastaElbilar != null && bastaElbilar.lista().bilar().stream().anyMatch(x -> sammaModell(x.bil(), b.namn())))
+                varde *= 0.8;
+            Rad rad = new Rad(b, modell, avvik, varde), forra = perModell.get(modell);
+            // Den version som säljs mest säger mest, bland dem som ligger lika nära
+            if (forra == null || rad.grupp() < forra.grupp() || (rad.grupp() == forra.grupp() && b.antal() > forra.bil().antal()))
+                perModell.put(modell, rad);
+        }
+        return perModell.values().stream()
+                .sorted(java.util.Comparator.comparingInt(Rad::grupp).thenComparingDouble(Rad::varde))
+                .map(r -> {
+                    int fran = Math.max(r.bil().arsFran(), aldst), till = Math.min(r.bil().arsTill(), iAr);
+                    int mitten = Math.max(fran, Math.min(till, (r.bil().arsFran() + r.bil().arsTill()) / 2));
+                    String namn = r.bil().namn().replaceAll("(?i)\\s+\\d+([.,]\\d+)?\\s*kWh.*$", "").trim();
+                    int[] sp = spann.get(r.modell());
+                    return new Kandidat(r.modell(), namn, mitten, Math.max(sp[0], aldst), Math.min(sp[1], iAr), fran, till, true);
+                }).toList();
+    }
+
+    /** Alla modeller som kan fylla på sökningen, i den ordning de ska prövas. */
+    List<Kandidat> kandidater(CarPreferences prefs) {
+        FuelIntent avsikt = fuelIntent(prefs.fuelType(), prefs.carCategory());
+        boolean oppet = oppetDrivmedel(prefs) && !avsikt.pureEv() && !avsikt.phev();
+        List<Kandidat> el = avsikt.pureEv() || (oppet && !"manuell".equals(prefs.transmission())) ? elbilarNaraBudgeten(prefs) : List.of();
+        List<Kandidat> ovriga = new ArrayList<>();
+        if (!avsikt.pureEv() || el.isEmpty()) {
+            int iAr = java.time.Year.now().getValue();
+            int aldst = iAr - (prefs.maxAgeYears() != null ? prefs.maxAgeYears() : 10);
+            List<String> namn = new ArrayList<>(reservmodeller(prefs));
+            if (!avsikt.pureEv() && !avsikt.phev())
+                namn.addAll(requiresSuvShapedCar(prefs) ? FLER_SUV : arSmabil(prefs) ? FLER_SMABIL : FLER_FAMILJ);
+            for (String m : namn)
+                if (!redanVisad(m, prefs)) ovriga.add(new Kandidat(m, m, (aldst + iAr) / 2, aldst, iAr, aldst, iAr, avsikt.pureEv()));
+        }
+        if (el.isEmpty()) return ovriga;
+        if (ovriga.isEmpty()) return el;
+        // Öppet drivmedel: varannan elbil, så att man ser vad samma pengar räcker till på el.
+        List<Kandidat> ut = new ArrayList<>();
+        for (int i = 0; i < Math.max(el.size(), ovriga.size()); i++) {
+            if (i < el.size()) ut.add(el.get(i));
+            if (i < ovriga.size()) ut.add(ovriga.get(i));
+        }
+        return ut;
+    }
+
+    /** Årsmodellen vars vanliga pris på Blocket ligger närmast budgeten, eller null när ingen håller. */
+    private Prissatt prissatt(Kandidat k, CarPreferences prefs, BlocketPriceService.AdFilter filter) {
+        Prissatt bast = null;
+        int ar = k.ar();
+        Set<Integer> provade = new java.util.HashSet<>();
+        for (int steg : k.elbil() ? new int[]{1, 1, 1, 0} : new int[]{3, 2, 1, 0}) {
+            if (!provade.add(ar)) break;
+            try { validatorFor(prefs).accept(List.of(reservkort(k.modell(), k.namn(ar), ar, null, prefs, k.elbil()))); }
+            catch (RuleViolationException e) { break; }
+            BlocketPriceService.PriceRange pris = blocketPriceService.fetchPriceRange(k.namn(ar) + " (" + ar + ")", filter);
+            if (pris == null || pris.count() < 2) break;
+            double avvik = avvikelse(pris.typisktKr(), prefs.budget());
+            if (!exceedsBudgetCeiling(pris, prefs.budget()) && (bast == null || avvik < bast.avvikelse()))
+                bast = new Prissatt(k, ar, pris, avvik);
+            if (avvik <= 0.04 || steg == 0) break;
+            ar = Math.max(k.aldst(), Math.min(k.nyast(), pris.typisktKr() > prefs.budget() ? ar - steg : ar + steg));
+        }
+        return bast;
+    }
+
+    /**
+     * Upp till fem bilar vars vanliga pris på Blocket ligger nära budgeten.
+     *
+     * <p>AI:ns bilar går först när de själva ligger nära. En bil långt under budgeten är ett svar på en annan
+     * fråga och byts mot en som kostar det användaren angett, om det finns någon. Finns det för få behålls
+     * den ändå, för fem bilar är bättre än två. Gäller begagnatköp: nybilar och leasing har egna prisvärldar.
+     */
+    List<CarRecommendation> narmastBudgeten(List<CarRecommendation> bilar, CarPreferences prefs) {
+        if (!harGolvvakt(prefs)) return bilar;
+        var filter = adFilterFor(prefs.fuelType(), prefs.carCategory(), prefs.transmission());
+        List<CarRecommendation> ut = new ArrayList<>(), langre = new ArrayList<>();
+        for (CarRecommendation b : bilar) {
+            BlocketPriceService.PriceRange pris = blocketPriceService.fetchPriceRange(b.title(), filter);
+            boolean nara = pris != null && pris.count() >= 2 && avvikelse(pris.typisktKr(), prefs.budget()) <= GANSKA_NARA_ANDEL;
+            (nara ? ut : langre).add(b);
+        }
+        // Utan laddbox får högst två av fem vara elbilar när drivmedlet är öppet
+        boolean pureEv = fuelIntent(prefs.fuelType(), prefs.carCategory()).pureEv();
+        int maxEl = pureEv ? ANTAL_FORSLAG : prefs.hasCharger() ? 3 : 2;
+        int el = (int) ut.stream().filter(b -> b.evSpec() != null && !"PHEV".equals(b.evSpec().carType())).count();
+
+        List<Prissatt> valda = new ArrayList<>(), reserv = new ArrayList<>();
+        List<Kandidat> kandidater = kandidater(prefs).stream()
+                .filter(k -> ut.stream().noneMatch(b -> sammaModell(b.title(), k.namn()))).limit(MAX_KANDIDATER).toList();
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(SAMTIDIGA_UPPSLAG)) {
+            for (int i = 0; i < kandidater.size() && ut.size() + valda.size() < ANTAL_FORSLAG; i += SAMTIDIGA_UPPSLAG) {
+                var uppslag = kandidater.subList(i, Math.min(i + SAMTIDIGA_UPPSLAG, kandidater.size())).stream()
+                        .map(k -> pool.submit(() -> prissatt(k, prefs, filter))).toList();
+                for (var u : uppslag) {
+                    Prissatt p;
+                    try { p = u.get(); } catch (Exception e) { continue; }
+                    if (p == null) continue;
+                    boolean plats = ut.size() + valda.size() < ANTAL_FORSLAG && (!p.bil().elbil() || el < maxEl);
+                    if (!plats || p.avvikelse() > NARA_ANDEL) { if (!p.bil().elbil() || pureEv) reserv.add(p); continue; }
+                    valda.add(p);
+                    if (p.bil().elbil()) el++;
+                }
+            }
+        }
+        reserv.sort(java.util.Comparator.comparingDouble(Prissatt::avvikelse));
+        for (Prissatt p : reserv)
+            if (ut.size() + valda.size() < ANTAL_FORSLAG && p.avvikelse() <= GANSKA_NARA_ANDEL) valda.add(p);
+        for (CarRecommendation b : langre)
+            if (ut.size() + valda.size() < ANTAL_FORSLAG && valda.stream().noneMatch(v -> sammaModell(v.bil().namn(), b.title()))) ut.add(b);
+        for (Prissatt p : reserv)
+            if (ut.size() + valda.size() < ANTAL_FORSLAG && !valda.contains(p) && p.avvikelse() <= LANGST_BORT_ANDEL
+                    && ut.stream().noneMatch(b -> sammaModell(b.title(), p.bil().namn()))) valda.add(p);
+        if (valda.isEmpty()) return ut;
+
+        List<CarRecommendation> kort = valda.stream().map(p -> {
+            String pris = formatSekSpace(p.pris().minKr()) + "–" + formatSekSpace(p.pris().maxKr()) + " kr";
+            CarRecommendation r = reservkort(p.bil().modell(), p.bil().namn(p.ar()), p.ar(), pris, prefs, p.bil().elbil());
+            List<String> plus = new ArrayList<>(r.pros());
+            plus.remove("Finns till salu inom din budget");
+            plus.add("Kostar ofta runt " + formatSekSpace(Math.round(p.pris().typisktKr() / 1000f) * 1000) + " kr på Blocket");
+            return new CarRecommendation(r.title(), r.price(), r.whyRecommended(), plus, r.con(), r.fitSummary(), r.expertOpinion(),
+                    r.safetyRating(), r.evSpec(), r.cargoSpec(), r.fuelSpec(), r.blocketPrice(), r.horsepower(), r.engineOptions());
+        }).toList();
+        ut.addAll(enrichRecommendations(kort, prefs.kmPerYear(), prefs.fuelType(), false, null, null, false, filter));
+        log.info("Fem nära {} kr: {}", prefs.budget(), ut.stream().map(CarRecommendation::title).toList());
+        return ut;
+    }
+
+    /** Elbilar som brukar kosta det användaren vill lägga, till AI:n. */
+    String naraBudgetenLine(CarPreferences prefs) {
+        FuelIntent avsikt = fuelIntent(prefs.fuelType(), prefs.carCategory());
+        if (!harGolvvakt(prefs) || !(avsikt.pureEv() || (oppetDrivmedel(prefs) && !avsikt.phev()))) return "";
+        List<String> namn = elbilarNaraBudgeten(prefs).stream().limit(5).map(k -> k.namn() + " (" + k.ar() + ")").toList();
+        return namn.isEmpty() ? "" : " ELBILAR SOM BRUKAR KOSTA NÄRA BUDGETEN på Blocket: " + String.join(", ", namn) + ".";
+    }
+
+    static String redanVisadeLine(CarPreferences prefs) {
+        return prefs.undvik().isEmpty() ? "" : " REDAN VISADE, föreslå INTE någon av dessa modeller igen: "
+                + String.join(", ", prefs.undvik().stream().map(CarTitle::stripYear).distinct()
+                        .skip(Math.max(0, prefs.undvik().size() - 25)).toList()) + ".";
+    }
+
     private CarRecommendation reservkort(String modell, int ar, String pris, CarPreferences prefs) {
-        String titel = modell + " (" + ar + ")";
+        return reservkort(modell, modell, ar, pris, prefs, EV_PRICE_FLOOR_KR.containsKey(modell));
+    }
+
+    /** @param namn det som står på kortet, till exempel "MG5 Long Range" när modellen är "MG5" */
+    private CarRecommendation reservkort(String modell, String namn, int ar, String pris, CarPreferences prefs, boolean elbil) {
+        String titel = namn + " (" + ar + ")";
         List<String> text = RESERV_TEXT.get(modell);
         FuelIntent avsikt = fuelIntent(prefs.fuelType(), prefs.carCategory());
         List<String> plus = new ArrayList<>();
         if (text != null) plus.add(text.get(0));
-        boolean elbil = EV_PRICE_FLOOR_KR.containsKey(modell);
         if (elbil && prefs.hasCharger()) plus.add("Går att ladda hemma över natten");
         if (requiresFamilySizedCar(prefs)) plus.add("Tillräckligt stor för en familj");
         plus.add("Finns till salu inom din budget");
@@ -3847,7 +4125,9 @@ public class GroqService {
                (prefs.maxAgeYears() != null ? prefs.maxAgeYears() : "") + "|" +
                // Utan bagagekravet i nyckeln svarar cachen med den förra sökningens bilar när
                // bara kravet ändrats — och det är just den ändringen användaren vill se effekten av
-               (prefs.minCargoLiters() != null ? prefs.minCargoLiters() : "");
+               (prefs.minCargoLiters() != null ? prefs.minCargoLiters() : "") +
+               // Nästa omgång på samma sökning ska ge andra bilar
+               (prefs.undvik().isEmpty() ? "" : "|utan:" + String.join(",", prefs.undvik().stream().sorted().toList()));
     }
 
     /**
@@ -5158,7 +5438,7 @@ public class GroqService {
                 """ + kategoriRegler + evGolvBlock(wantsEv, allt, prefs) + """
                 UTNYTTJA BUDGETEN: minst en rekommendation ska ligga nära budgeten (topp ~80–100 %) — föreslå aldrig bara väsentligt billigare bilar när budgeten räcker till något rymligare, nyare eller bättre utrustat. En billig outlier är OK som prisvärt alternativ, men aldrig som enda nivå.
                 BUDGETTAK: en bil får ALDRIG kosta mer än budgeten + 30 000 kr på begagnatmarknaden, räknat på den BILLIGASTE annonsen. Går modellens billigaste exemplar inte under taket är bilen fel förslag hur väl den än passar — byt till äldre årsmodell, enklare utrustning eller billigare märke i samma storleksklass. Taket kontrolleras mot riktiga Blocket-annonser efteråt; en bil som bryter mot det kastas.
-                SIKTA MOT SPANNET: minst två av tre förslag ska ligga inom ±30 000 kr från budgeten. Det tredje får vara billigare om det är ett genuint prisvärt alternativ.
+                SIKTA MOT BUDGETEN: alla tre förslagen ska normalt kosta inom ±10 % av budgeten begagnade. Välj årsmodell så att priset hamnar där.
                 "price" är ALLTID ett intervall som "85 000–100 000 kr" — siffror med mellanslag, inga förkortningar eller extra text.
                 """ + DEPRECIATION_RULE + "\n" + """
                 "whyRecommended" är en KÄLLA eller ett omdöme ("Teknikens Värld: toppbetyg", "Vi Bilägare: prisvärd och rymlig") — ALDRIG pris- eller marknadsuppgifter. Skriv aldrig om Blocket, antal annonser, begagnatgolv eller mätarställningar där; de står redan på kortet.
@@ -5269,7 +5549,7 @@ public class GroqService {
                 km, milprofil, usageText, prefs.passengers(), fuelLine, transmissionLine, maxAgeLine,
                 leasingPrisLine, cargoLine,
                 affordableModelsLine(prefs) + familjeElbilarLine(prefs) + suvModelsLine(prefs) + phevModelsLine(prefs)
-                        + leasingPhevLine(prefs)
+                        + leasingPhevLine(prefs) + naraBudgetenLine(prefs) + redanVisadeLine(prefs)
         );
     }
 }

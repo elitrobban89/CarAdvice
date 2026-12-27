@@ -620,6 +620,11 @@ public class CarController {
             // Satt bara när kriterierna inte gick ihop och korten därför ligger över budget
             if (result.budgetShortfallFromKr() != null) {
                 body.put("budgetShortfallFromKr", result.budgetShortfallFromKr());
+            } else if (prefs != null && !prefs.undvik().isEmpty()) {
+                // En ny omgång som inte räckte till fem: användaren har snart sett allt som passar.
+                // Nybil och leasing ger tre, för där finns inga begagnatpriser att fylla på ur.
+                int fullt = prefs.newCar() || "leasing".equals(prefs.budgetType()) ? 3 : 5;
+                if (result.recommendations().size() < fullt) body.put("slutPaNya", true);
             } else if (result.recommendations().size() < 3) {
                 // Färre än tre kort UTAN budgetdom betyder att regelvakterna fällde bilar som
                 // inte höll kraven — korten som blev kvar är alltså rätt, men användaren ser

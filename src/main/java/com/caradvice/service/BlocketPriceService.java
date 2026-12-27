@@ -94,7 +94,12 @@ public class BlocketPriceService {
      */
     private static final int HIGHEST_PLAUSIBLE_MONTHLY_KR = 20_000;
 
-    public record PriceRange(int minKr, int maxKr, int count, String formatted) {}
+    /** @param typisktKr mittenpriset, eller mitten av spannet när Blocket bara visade ändarna av en lång lista */
+    public record PriceRange(int minKr, int maxKr, int count, String formatted, int typisktKr) {
+        public PriceRange(int minKr, int maxKr, int count, String formatted) {
+            this(minKr, maxKr, count, formatted, minKr + (maxKr - minKr) / 2);
+        }
+    }
 
     /**
      * Vilka annonser som får sätta prisraden, uttryckt i Blockets EGNA fältvärden.
@@ -245,7 +250,7 @@ public class BlocketPriceService {
             }
             if (result == null) return null;
             result = new PriceRange(result.minKr(), result.maxKr(), result.count(),
-                    result.formatted().replaceFirst("\\)$", ", årsmodell " + ar.text() + ")"));
+                    result.formatted().replaceFirst("\\)$", ", årsmodell " + ar.text() + ")"), result.typisktKr());
             cache.put(cacheKey, new CacheEntry(result, System.currentTimeMillis()));
             return result;
         } catch (Exception e) {
@@ -346,11 +351,22 @@ public class BlocketPriceService {
             if (kapad && !leasing) {
                 JsonNode dyrast = fetchDocs(query, year, leasing, "PRICE_DESC", milTak);
                 if (dyrast != null)
-                    return rangeOf(prices, pricesFrom(dyrast, year, false, digits, milTak, filter), false, true);
+                    return medTypisktPris(rangeOf(prices, pricesFrom(dyrast, year, false, digits, milTak, filter), false, true),
+                            fetchDocs(query, year, false, "RELEVANCE", milTak), year, digits, milTak, filter);
             }
 
             return rangeOf(prices, leasing, kapad);
         }
+    }
+
+    /**
+     * Vid fler än 50 annonser har vi bara de billigaste och de dyraste, och mitten mellan dem är inte vad bilen
+     * brukar kosta: ID.4 (2022) gav 372 000 kr. Blockets eget urval är ett tvärsnitt, så medianen tas därifrån.
+     */
+    private PriceRange medTypisktPris(PriceRange r, JsonNode urval, Ar year, String digits, Integer milTak, AdFilter filter) {
+        if (r == null || urval == null) return r;
+        List<Integer> p = pricesFrom(urval, year, false, digits, milTak, filter).stream().sorted().toList();
+        return p.size() < 5 ? r : new PriceRange(r.minKr(), r.maxKr(), r.count(), r.formatted(), p.get(p.size() / 2));
     }
 
     /** Den längre listan, med billigaste annonsen kvar. Samma annons får inte räknas två gånger. */
@@ -558,7 +574,7 @@ public class BlocketPriceService {
         String antal = kapad ? "50+ annonser" : n + " annonser";
         String formatted = sekFmt.format(min) + " – " + sekFmt.format(max)
                 + (leasing ? " kr/mån (" : " kr (") + antal + ")";
-        return new PriceRange(min, max, n, formatted);
+        return kapad ? new PriceRange(min, max, n, formatted) : new PriceRange(min, max, n, formatted, lagMedian);
     }
 
     private Integer extractYear(String title) {
