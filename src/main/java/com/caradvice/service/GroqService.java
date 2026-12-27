@@ -461,12 +461,22 @@ public class GroqService {
         return kopia;
     }
 
+    /** Satt medan en sökning pågår som kan besvaras ur egna prismätningar. Då är det ingen idé att låta användaren vänta. */
+    private static final ThreadLocal<Boolean> HAR_RESERV = new ThreadLocal<>();
+    static final int MAX_VANTA_MED_RESERV = 4;
+
+    /** Sekunder att vänta på en full AI-tjänst, eller -1 för att ge upp direkt. */
+    static int pausFor(String svar, boolean harReserv) {
+        int vanta = pausInnanOmforsok(svar);
+        return harReserv && vanta > MAX_VANTA_MED_RESERV ? -1 : vanta;
+    }
+
     private HttpResponse<String> sendMedPaus(Object body) throws Exception {
         HttpResponse<String> resp = httpClient.send(buildRequest(body), HttpResponse.BodyHandlers.ofString());
         registreraTokenanvandning(body, resp);
         if (resp.statusCode() != 429) return resp;
 
-        int vanta = pausInnanOmforsok(resp.body());
+        int vanta = pausFor(resp.body(), HAR_RESERV.get() != null);
         if (vanta < 0) {
             log.warn("Reservmodellen gav 429 och vantetiden ({} s) ryms inte i pausen — lamnar felet vidare",
                     parseRetrySeconds(resp.body()));
@@ -511,7 +521,7 @@ public class GroqService {
                     fourthModel, fjardeSvar.statusCode());
         }
 
-        int vanta = pausInnanOmforsok(resp.body());
+        int vanta = pausFor(resp.body(), HAR_RESERV.get() != null);
         if (vanta < 0) {
             log.warn("Alla {} modeller gav 429 och vantetiden ({} s) ryms inte i pausen — lamnar felet vidare",
                     bodies.length, parseRetrySeconds(resp.body()));
@@ -1347,6 +1357,7 @@ public class GroqService {
      * äldre sparat svar eller ur våra egna prismätningar. Felet visas bara när inget av dem har en enda bil.
      */
     public Result getRecommendation(CarPreferences prefs) throws Exception {
+        if (harGolvvakt(prefs)) HAR_RESERV.set(true);   // begagnatköp: bara de har egna priser att falla tillbaka på
         try {
             return sokMedAi(prefs);
         } catch (RateLimitedException e) {
@@ -1359,6 +1370,8 @@ public class GroqService {
             if (egna.isEmpty()) throw e;
             log.info("AI-tjänsten är full: visar {} bilar ur egna mätningar", egna.size());
             return new Result(egna, false, 0, null);
+        } finally {
+            HAR_RESERV.remove();
         }
     }
 

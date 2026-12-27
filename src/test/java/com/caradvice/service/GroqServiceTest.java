@@ -4010,4 +4010,11 @@ class GroqServiceTest {
         assertThat(GroqService.medKortetsSiffror("Långsammare DC-laddning (22 kW)", k)).contains("87 kW");
         assertThat(GroqService.medKortetsSiffror("Long Range 52 mil", k)).isEqualTo("Long Range 40 mil");
     }
+
+    @Test
+    void medEgnaPriserVantarSokningenInteInEnFullAi() {
+        String om20 = "{\"error\":{\"message\":\"Rate limit reached. Please try again in 20s.\"}}";
+        assertThat(GroqService.pausFor(om20, true)).isEqualTo(-1);
+        assertThat(GroqService.pausFor(om20, false)).isEqualTo(GroqService.pausInnanOmforsok(om20)).isPositive();
+    }
 }
