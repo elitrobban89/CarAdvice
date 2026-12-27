@@ -41,6 +41,16 @@ class CargoSpecServiceYearTest {
     }
 
     @Test
+    void maxusHittasMedOchUtanArtal() {
+        when(repo.findAll()).thenReturn(List.of(new CargoSpec("Maxus Euniq 6", 754, 1388)));
+        for (String titel : List.of("Maxus Euniq 6 (2022)", "Maxus Euniq 6", "Maxus EUNIQ 6 70 kWh")) {
+            var dto = medArsmodeller(Map.of()).formatForTitle(titel);
+            assertThat(dto).as(titel).isNotNull();
+            assertThat(dto.cargoLiters()).isEqualTo(754);
+        }
+    }
+
+    @Test
     void gammalTitelFarInteEnKommandeGenerationsVolym() {
         tabellen();
         var dto = medArsmodeller(Map.of("mg mg4 urban standard range", 2026)).formatForTitle("MG4 (2023)");

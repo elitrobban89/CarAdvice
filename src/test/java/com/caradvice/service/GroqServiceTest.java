@@ -3932,4 +3932,44 @@ class GroqServiceTest {
         assertThat(s.elbilarNaraBudgeten(new CarPreferences(150_000, "elbil", false, 15_000, "pendling", 4, false, "el", null, "köp", null, null)))
                 .extracting(GroqService.Kandidat::namn).startsWith("MG ZS EV 44.5 kWh");
     }
+
+    // ── AI:ns tal rättas efter kortets ────────────────────────────────────────
+
+    private static final com.caradvice.model.FuelSpecDto BENSIN_072 =
+            new com.caradvice.model.FuelSpecDto(7.199999999999999, "Automat", 150, 1.5, "bensin");
+
+    private static String rattad(String text, com.caradvice.model.EvSpecDto ev, com.caradvice.model.FuelSpecDto fuel, Integer hk) {
+        return GroqService.medKortetsSiffror(text, new GroqService.KortetsSiffror(new com.caradvice.model.CargoSpecDto(400, 1395), ev, fuel, hk));
+    }
+
+    @Test
+    void aiTextensTalFoljerKortet() {
+        assertThat(rattad("Drar 6,9 l/100 km (bensin)", null, BENSIN_072, 150)).isEqualTo("Drar 0,72 l/mil (bensin)");
+        assertThat(rattad("Drar 0,69 liter per mil", null, BENSIN_072, 150)).isEqualTo("Drar 0,72 l/mil");
+        assertThat(rattad("Pigg motor på 130 hk", null, BENSIN_072, 150)).isEqualTo("Pigg motor på 150 hk");
+        assertThat(rattad("Bagage 420 l, 1 300 mil i test, 1380 l med fällt säte", null, null, null))
+                .isEqualTo("Bagage 400 liter, 1 300 mil i test, 1395 liter med fällt säte");
+        var ev = new com.caradvice.model.EvSpecDto(633, 538, 443, 8, "", 81.4, 135, 11, 0, "", "EV", "NMC");
+        assertThat(rattad("Batteri på 78 kWh och snabbladdning upp till 150 kW", ev, null, 204))
+                .isEqualTo("Batteri på 81,4 kWh och snabbladdning upp till 135 kW");
+        assertThat(rattad("Räckvidd 600 km", ev, null, 204)).isEqualTo("Räckvidd 633 km");
+        assertThat(rattad("Verklig räckvidd runt 50 mil", ev, null, 204)).isEqualTo("Verklig räckvidd runt 54 mil");
+    }
+
+    @Test
+    void jamforelserOchOkandaTalLamnasIFred() {
+        for (String t : List.of("Mer bagage än Kamiq, 435 l mot 400 l", "Snabbladdning under 150 kW är långsammare",
+                "Förbrukar 16 kWh/100 km", "Motorer på 110–150 hk", "Smidig i stan"))
+            assertThat(rattad(t, new com.caradvice.model.EvSpecDto(633, 538, 443, 8, "", 81.4, 135, 11, 0, "", "EV", "NMC"), null, 204)).isEqualTo(t);
+        // Laddhybridens blandade förbrukning är en annan sak än kortets, och utan uppgift står AI:ns text kvar
+        assertThat(rattad("Drar 1,1 l/100 km", null, new com.caradvice.model.FuelSpecDto(1.1, null, null, null, null), null)).isEqualTo("Drar 1,1 l/100 km");
+        assertThat(rattad(null, null, null, null)).isNull();
+    }
+
+    @Test
+    void forbrukningBlandFordelarnaTasBortNarKortetVisarDen() {
+        var pros = List.of("förbrukning 6,9 l/100 km (bensin)", "bra körkomfort");
+        assertThat(GroqService.utanDubblerandeSpec(pros, null, null, BENSIN_072, "Skoda Kamiq")).containsExactly("bra körkomfort");
+        assertThat(GroqService.utanDubblerandeSpec(pros, null, null, null, "Skoda Kamiq")).isEqualTo(pros);
+    }
 }

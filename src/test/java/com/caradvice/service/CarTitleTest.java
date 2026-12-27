@@ -131,6 +131,12 @@ class CarTitleTest {
     }
 
     @Test
+    void ihopskrivetEuniqFarMellanslag() {
+        assertThat(CarTitle.normalize("Maxus Euniq6 (2021)")).isEqualTo("Maxus Euniq 6 (2021)");
+        assertThat(CarTitle.normalize("Maxus EUNIQ 6")).isEqualTo("Maxus EUNIQ 6");
+    }
+
+    @Test
     void taligMotTommaVarden() {
         assertThat(CarTitle.stripYear(null)).isNull();
         assertThat(CarTitle.year(null)).isNull();

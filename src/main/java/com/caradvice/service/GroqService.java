@@ -1142,10 +1142,13 @@ public class GroqService {
                 fuelSpec = null;
             }
 
+            KortetsSiffror tal = new KortetsSiffror(cargo, evSpec, fuelSpec, horsepower);
+            List<String> pros = r.pros() == null ? null
+                    : r.pros().stream().filter(java.util.Objects::nonNull).map(p -> medKortetsSiffror(p, tal)).toList();
             result.add(new CarRecommendation(
-                    r.title(), price, bagageUtanMm(utanMarknadspastaende(r.whyRecommended(), r.title())),
-                    fordelarUtanMm(utanDubblerandeSpec(r.pros(), cargo, evSpec, r.title())), bagageUtanMm(r.con()),
-                    bagageUtanMm(r.fitSummary()), bagageUtanMm(r.expertOpinion()), safety, evSpec, cargo, fuelSpec, blocketPrice, horsepower, engineOptions));
+                    r.title(), price, medKortetsSiffror(bagageUtanMm(utanMarknadspastaende(r.whyRecommended(), r.title())), tal),
+                    fordelarUtanMm(utanDubblerandeSpec(pros, cargo, evSpec, fuelSpec, r.title())), medKortetsSiffror(bagageUtanMm(r.con()), tal),
+                    medKortetsSiffror(bagageUtanMm(r.fitSummary()), tal), medKortetsSiffror(bagageUtanMm(r.expertOpinion()), tal), safety, evSpec, cargo, fuelSpec, blocketPrice, horsepower, engineOptions));
         }
         return result;
     }
@@ -1197,6 +1200,11 @@ public class GroqService {
      * dubblerad siffra är lägre än priset för en tom ruta.
      */
     static List<String> utanDubblerandeSpec(List<String> pros, CargoSpecDto cargo, EvSpecDto evSpec, String title) {
+        return utanDubblerandeSpec(pros, cargo, evSpec, null, title);
+    }
+
+    static List<String> utanDubblerandeSpec(List<String> pros, CargoSpecDto cargo, EvSpecDto evSpec,
+                                            com.caradvice.model.FuelSpecDto fuelSpec, String title) {
         if (pros == null || pros.isEmpty()) return pros;
         List<String> kvar = new ArrayList<>();
         List<String> tappade = new ArrayList<>();
@@ -1206,7 +1214,8 @@ public class GroqService {
                     && BAGAGE_UPPREPNING.matcher(p).find() && LITER_SIFFRA.matcher(p).find();
             boolean rackviddsdubblett = evSpec != null
                     && RACKVIDD_UPPREPNING.matcher(p).find() && STRACKA_SIFFRA.matcher(p).find();
-            if (bagagedubblett || rackviddsdubblett) tappade.add(p);
+            boolean forbrukningsdubblett = literPerHundra(evSpec, fuelSpec) > 0 && FORBRUKNING_TAL.matcher(p).find();
+            if (bagagedubblett || rackviddsdubblett || forbrukningsdubblett) tappade.add(p);
             else kvar.add(p);
         }
         if (tappade.isEmpty()) return pros;
@@ -1217,6 +1226,56 @@ public class GroqService {
         log.info("Tog bort {} fördel(ar) som upprepade ett verifierat fält för \"{}\": {}",
                 tappade.size(), title, tappade);
         return kvar;
+    }
+
+    /** Talen som kortet visar. Allt AI:n skriver om samma sak rättas efter dem. */
+    record KortetsSiffror(CargoSpecDto cargo, EvSpecDto ev, com.caradvice.model.FuelSpecDto fuel, Integer hk) {}
+
+    private static final String TAL = "(?<![\\d.,–-])(\\d+(?:[.,]\\d+)?)";
+    private static final Pattern FORBRUKNING_TAL = Pattern.compile("(?iu)" + TAL + "\\s*(?:l|liter)\\s*(?:/|per\\s+)\\s*(?:100\\s*km|mil)\\b");
+    private static final Pattern HK_TAL = Pattern.compile("(?iu)" + TAL + "\\s*(?:hk|hästkrafter)\\b");
+    private static final Pattern KWH_TAL = Pattern.compile("(?iu)" + TAL + "\\s*kwh\\b(?!\\s*(?:/|per\\b))");
+    private static final Pattern KW_TAL = Pattern.compile("(?iu)" + TAL + "\\s*kw\\b");
+    private static final Pattern LITER_TAL = Pattern.compile("(?iu)(?<![\\d.,–-])(\\d{3,4})\\s*(?:l|liter)\\b(?!\\s*(?:/|per\\b))");
+    private static final Pattern STRACKA_TAL = Pattern.compile("(?iu)(?<![\\d.,–-])(\\d{2,4})\\s*(km|mil)\\b");
+    /** Text som jämför med något annat kan bära den andra bilens tal, och "under 150 kW" är en gräns. De rörs inte. */
+    private static final Pattern JAMFOR = Pattern.compile("(?iuU)(\\bän\\b|jämfört|skillnad|konkurrent|\\bunder\\s+\\d|\\böver\\s+\\d)");
+
+    /** Förbrukningen i liter per 100 km, eller 0 när kortet inte visar någon (elbil, laddhybrid eller okänd). */
+    private static double literPerHundra(EvSpecDto ev, com.caradvice.model.FuelSpecDto fuel) {
+        Double l = ev != null || fuel == null ? null : fuel.consumptionLiterPerMil();
+        return l == null || l < 3 ? 0 : l;
+    }
+
+    /**
+     * Rättar AI:ns tal efter kortets: "förbrukning 6,9 l/100 km" blir "0,72 l/mil" när kortet visar 0,72. Två olika
+     * tal om samma bil på samma kort går inte att lita på. Saknar kortet uppgiften står AI:ns text kvar.
+     */
+    static String medKortetsSiffror(String text, KortetsSiffror k) {
+        if (text == null || k == null || JAMFOR.matcher(text).find()) return text;
+        String ut = text, liten = text.toLowerCase();
+        double liter = literPerHundra(k.ev(), k.fuel());
+        if (liter > 0) ut = FORBRUKNING_TAL.matcher(ut).replaceAll(svensktTal(Math.round(liter * 10) / 100.0) + " l/mil");
+        if (k.hk() != null && k.hk() > 0) ut = HK_TAL.matcher(ut).replaceAll(k.hk() + " hk");
+        if (k.cargo() != null && k.cargo().cargoLiters() > 0 && BAGAGE_UPPREPNING.matcher(ut).find() && !liten.contains("frunk") && !liten.contains("fram")) {
+            int bas = k.cargo().cargoLiters(), max = k.cargo().cargoMaxLiters();
+            ut = LITER_TAL.matcher(ut).replaceAll(m -> {
+                int v = Integer.parseInt(m.group(1));
+                return (max > bas && Math.abs(v - max) < Math.abs(v - bas) ? max : bas) + " liter";
+            });
+        }
+        if (k.ev() == null) return ut;
+        if (k.ev().batteryKwh() > 0 && !liten.contains("förbruk")) ut = KWH_TAL.matcher(ut).replaceAll(svensktTal(k.ev().batteryKwh()) + " kWh");
+        if (k.ev().maxDcKw() > 0 && liten.contains("snabbladd")) ut = KW_TAL.matcher(ut).replaceAll(k.ev().maxDcKw() + " kW");
+        if (RACKVIDD_UPPREPNING.matcher(ut).find() && !liten.contains("minut")) {
+            int km = liten.contains("vinter") ? k.ev().winterKm() : liten.contains("verklig") || liten.contains("sommar") ? k.ev().summerKm() : k.ev().wltpKm();
+            if (km > 0) ut = STRACKA_TAL.matcher(ut).replaceAll(m -> m.group(2).equalsIgnoreCase("mil") ? Math.round(km / 10.0) + " mil" : km + " km");
+        }
+        return ut;
+    }
+
+    private static String svensktTal(double tal) {
+        return java.math.BigDecimal.valueOf(tal).stripTrailingZeros().toPlainString().replace('.', ',');
     }
 
     private static final Pattern MM_LED = Pattern.compile(

@@ -1412,6 +1412,8 @@ public class DataLoader implements CommandLineRunner {
             { "MG ZS EV",               448,  1166 },
             { "MG5",                     578,  1456 },
             { "MG Marvel R",             357,  1396 },
+            // 754 l i NAF:s test, 1 388 l med fällda säten enligt elektroauto-news.net
+            { "Maxus Euniq 6",           754,  1388 },
             { "Toyota bZ4X",             452,  1589 },
             { "Cupra Born",              385,  1267 },
             { "Renault Megane E-Tech",   440,  1332 },

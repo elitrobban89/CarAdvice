@@ -103,7 +103,8 @@ public final class CarTitle {
      */
     public static String normalize(String title) {
         if (title == null) return null;
-        String utan = SPEC_JUNK.matcher(plainSpaces(title)).replaceAll(" ");
+        String utan = SPEC_JUNK.matcher(plainSpaces(title)).replaceAll(" ")
+                .replaceAll("(?i)\\bEuniq-?(\\d)\\b", "Euniq $1");   // Maxus skriver ihop det, databasen gör det inte
         Matcher m = YEAR_ANYWHERE.matcher(utan);
         String year = null;
         if (m.find()) year = m.group(1) != null ? m.group(1) : m.group(2);
