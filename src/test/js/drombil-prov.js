@@ -93,9 +93,15 @@ prov('fler hästkrafter ger snabbare bil, och den som bara gasar krockar men fas
 prov('snabba bilar är snabbare än långsamma, med 0-100 nära verkligheten', () => {
   const tid = (namn, hk, el) => { const m = BILAR[modell(namn)], g = korStart(hk, vikt(m, el), el); g.trafik = []; g.start = 0; let t = 0; while (g.v < 100 / 3.6 && t < 60) { korSteg(g, { gas: true }, 1 / 60, m.L); t += 1 / 60; } return t; };
   // [bil, hästkrafter, el, ungefärlig verklig tid], långsammast först
-  const rad = [['Toyota Aygo', 69, false, 14], ['Volkswagen Golf', 150, false, 8.5], ['Volvo EX30', 272, true, 5.3], ['Tesla Model 3', 498, true, 4.4], ['Porsche Taycan', 761, true, 2.8]];
+  const rad = [['Toyota Aygo', 69, false, 14], ['MG5 Long Range', 156, true, 7.7], ['Volkswagen Golf', 150, false, 8.5], ['Volvo EX30', 272, true, 5.3], ['Tesla Model 3', 498, true, 4.4], ['Porsche Taycan', 761, true, 2.8]];
   const t = rad.map(r => tid(r[0], r[1], r[2])), text = t.map(x => x.toFixed(1)).join(' ');
   t.forEach((x, i) => { assert.ok(!i || x < t[i - 1], text); assert.ok(Math.abs(x / rad[i][3] - 1) < .25, rad[i][0] + ': ' + text); });
+});
+
+prov('MG5 är mörkblå och väger som den riktiga', () => {
+  const m = BILAR[modell('MG MG5 Electric')];
+  assert.strictEqual(vikt(m, true), 1625); assert.ok(/^#[0-9a-f]{6}$/.test(m.egenLack));
+  assert.strictEqual((kod.match(/egenLack \|\| /g) || []).length, 2, 'både bilden och provkörningen');
 });
 
 prov('filbytet lyssnar på pointerdown, så att det går att gasa och svänga samtidigt', () => {
