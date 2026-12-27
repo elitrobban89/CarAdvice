@@ -11,7 +11,7 @@ const STATIC = path.join(__dirname, '../../main/resources/static/');
 const kod = fs.readFileSync(STATIC + 'drombil-3d.js', 'utf8'), huvud = fs.readFileSync(STATIC + 'car-advice-main.js', 'utf8');
 const fonster = { addEventListener() {} };
 new Function('window', 'document', kod)(fonster, { createElement: () => ({}), readyState: 'loading' });
-const { BILAR, byggBil, kamera, byt, sok, korStart, korSteg, modell, MODELLER } = fonster.caDrom3d;
+const { BILAR, byggBil, kamera, byt, sok, korStart, korSteg, vikt, modell, MODELLER } = fonster.caDrom3d;
 
 let fel = 0;
 function prov(namn, f) { try { f(); console.log('  ok    ' + namn); } catch (e) { fel++; console.log('  FEL   ' + namn + '\n          ' + e.message); } }
@@ -88,6 +88,19 @@ prov('fler hästkrafter ger snabbare bil, och den som bara gasar krockar men fas
   assert.ok(tid(300) < tid(150) && tid(150) < tid(75) && tid(204) > 5 && tid(204) < 12, [75, 150, 204, 300].map(tid).map(x => x.toFixed(1)).join(' '));
   const { g } = varv(150, () => {});
   assert.ok(g.krockar > 0 && g.stracka > 600 && Number.isFinite(g.v), g.krockar + ' ' + g.stracka);
+});
+
+prov('snabba bilar är snabbare än långsamma, med 0-100 nära verkligheten', () => {
+  const tid = (namn, hk, el) => { const m = BILAR[modell(namn)], g = korStart(hk, vikt(m, el), el); g.trafik = []; g.start = 0; let t = 0; while (g.v < 100 / 3.6 && t < 60) { korSteg(g, { gas: true }, 1 / 60, m.L); t += 1 / 60; } return t; };
+  // [bil, hästkrafter, el, ungefärlig verklig tid], långsammast först
+  const rad = [['Toyota Aygo', 69, false, 14], ['Volkswagen Golf', 150, false, 8.5], ['Volvo EX30', 272, true, 5.3], ['Tesla Model 3', 498, true, 4.4], ['Porsche Taycan', 761, true, 2.8]];
+  const t = rad.map(r => tid(r[0], r[1], r[2])), text = t.map(x => x.toFixed(1)).join(' ');
+  t.forEach((x, i) => { assert.ok(!i || x < t[i - 1], text); assert.ok(Math.abs(x / rad[i][3] - 1) < .25, rad[i][0] + ': ' + text); });
+});
+
+prov('filbytet lyssnar på pointerdown, så att det går att gasa och svänga samtidigt', () => {
+  // click skickas bara för första fingret
+  assert.ok(/function ratta\(k, fil\) \{[^}]*addEventListener\('pointerdown'[^}]*byt\(fil\)/.test(kod));
 });
 
 if (fel) process.exit(1);

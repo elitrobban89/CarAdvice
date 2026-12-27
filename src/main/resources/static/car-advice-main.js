@@ -3927,7 +3927,7 @@ function caRenderCards(recommendations) {
       btn._bil = recommendations[+btn.dataset.idx];
       btn.addEventListener('click', function() {
         var i = +btn.dataset.idx, r = recommendations[i], ice = caIceSpec(r);
-        window.caDrom3d.kor({ kat: provKat, namn: r.title.replace(/\s*\(\d{4}\)\s*$/, ''), hk: r.horsepower || (ice && ice.horsepower) || 0, lack: CA_PROV_LACK[i % 3], tillbaka: document.getElementById('ca-kort-' + i) });
+        window.caDrom3d.kor({ kat: provKat, namn: r.title.replace(/\s*\(\d{4}\)\s*$/, ''), hk: r.horsepower || (ice && ice.horsepower) || 0, el: !!r.evSpec, lack: CA_PROV_LACK[i % 3], tillbaka: document.getElementById('ca-kort-' + i) });
       });
     });
     caVisaProvkor();

@@ -812,8 +812,12 @@
   // Reglerna är rena funktioner av läget (korStart, korSteg), så att de går att prova utan grafikkort.
   var FILER = [0, -3.5], TRAFIK = 19, KORTID = 60, HK = { smaabil: 95, familjebil: 200, suv: 190, elbil: 220, laddhybrid: 180 };
 
-  function korStart(hk) {
-    var g = { hk: Math.max(60, Math.min(700, hk || 150)), v: 0, z: 0, fil: 0, vz: 0, stracka: 0, omkorda: 0, krockar: 0, kvar: KORTID, start: 3, spinn: 0, skak: 0, slut: false, trafik: [] };
+  /** Ungefärlig tjänstevikt ur karossens mått. Batteriet gör elbilar och laddhybrider tyngre. */
+  function vikt(m, el) { return m ? Math.round(m.L * m.B * 2 * m.tak * (el ? 140 : 120)) : 1750; }
+
+  /** kg och el är frivilliga: utan dem körs en medeltung bil med förbränningsmotor. */
+  function korStart(hk, kg, el) {
+    var g = { kg: kg || 1750, el: !!el, hk: Math.max(60, Math.min(1000, hk || 150)), v: 0, z: 0, fil: 0, vz: 0, stracka: 0, omkorda: 0, krockar: 0, kvar: KORTID, start: 3, spinn: 0, skak: 0, slut: false, trafik: [] };
     for (var i = 0; i < 6; i++) g.trafik.push(nyTrafik(g, i));
     return g;
   }
@@ -831,8 +835,10 @@
       g.kvar -= dt; if (g.kvar <= 0) { g.kvar = 0; g.slut = true; }
     }
     if (g.start <= 0) {
-      // Motorns effekt genom massan, men aldrig mer än däcken klarar
-      var gas = styr.gas && !g.slut, kraft = gas ? Math.min(5.2, g.hk * 735 * .85 / 1750 / Math.max(g.v, 4)) : 0;
+      // Motorns effekt genom massan. Taket från stillastående följer hästkrafter per ton: starka bilar har bredare däck och oftast
+      // fyrhjulsdrift. En elmotor har fullt vrid direkt och slipper växla.
+      var tak = Math.min(g.el ? 9.5 : 8.5, (g.el ? 3.2 : 2.8) + .0155 * g.hk / g.kg * 1000);
+      var gas = styr.gas && !g.slut, kraft = gas ? Math.min(tak, g.hk * 735 * (g.el ? .76 : .69) / g.kg / Math.max(g.v, 4)) : 0;
       var vill = gas && g.v < 11 ? Math.min(1, g.hk / 170) * (1 - mjuk(5, 11, g.v)) : 0;
       g.spinn += (vill - g.spinn) * Math.min(1, dt * 6);
       g.v += (kraft - .00026 * g.v * g.v - (gas ? 0 : g.v > .1 ? .7 : 0) - (styr.broms || g.slut ? 8.5 : 0)) * dt;
@@ -858,7 +864,7 @@
 
   /** Spelets ram i sidan: pedaler, filbyte, mätare och resultat. */
   function korRam(s, val) {
-    var ram = s.c.parentNode, hud = document.createElement('div'), styr = { gas: false, broms: false }, g = korStart(val.hk), namn = val.namn, rekord = 0, nodslapp = [];
+    var ram = s.c.parentNode, hud = document.createElement('div'), styr = { gas: false, broms: false }, g = korStart(val.hk, val.kg, val.el), namn = val.namn, rekord = 0, nodslapp = [];
     try { rekord = +localStorage.getItem('ca-kor-rekord') || 0; } catch (e) {}
     function knapp(klass, text, inne) { return '<button type="button" class="ca-kor-k ' + klass + '" aria-label="' + text + '">' + inne + '</button>'; }
     var pil = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -882,7 +888,16 @@
     }
     hall('.ca-kor-g', 'gas'); hall('.ca-kor-b', 'broms');
     function byt(f) { if (!g.slut && g.start <= 0 && g.v > 1.5) g.fil = f; }
-    q('.ca-kor-v').addEventListener('click', function () { byt(1); }); q('.ca-kor-h').addEventListener('click', function () { byt(0); });
+    // Webbläsaren skickar click bara för första fingret, så med tummen på gasen måste filbytet lyssna på pointerdown.
+    // Click utan föregående tryck (detail 0) är tangentbord och skärmläsare.
+    function ratta(k, fil) {
+      var e = q(k);
+      e.addEventListener('pointerdown', function (h) { if (h.button) return; h.preventDefault(); e.classList.add('ca-kor-ned'); byt(fil); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { e.addEventListener(t, function () { e.classList.remove('ca-kor-ned'); }); });
+      e.addEventListener('click', function (h) { if (h.detail === 0) byt(fil); });
+      e.addEventListener('contextmenu', function (h) { h.preventDefault(); });
+    }
+    ratta('.ca-kor-v', 1); ratta('.ca-kor-h', 0);
     q('.ca-kor-x').addEventListener('click', sluta);
     var TANG = { ArrowUp: 'gas', w: 'gas', W: 'gas', ' ': 'gas', ArrowDown: 'broms', s: 'broms', S: 'broms' };
     function tangent(h) {
@@ -905,7 +920,7 @@
       ruta.querySelector('strong').textContent = g.omkorda + (g.omkorda === 1 ? ' omkörd bil' : ' omkörda bilar');
       ruta.querySelector('p').textContent = (g.stracka / 1000).toFixed(1).replace('.', ',') + ' km på en minut. ' + (nytt ? 'Nytt rekord!' : 'Ditt rekord är ' + rekord + '.') + (g.krockar ? '' : ' Inte en enda smäll.');
       ruta.querySelector('.ca-kor-klar').textContent = val.tillbaka ? 'Tillbaka till bilen' : 'Klar';
-      ruta.querySelector('.ca-kor-igen').addEventListener('click', function () { ruta.remove(); hud.classList.remove('ca-kor-over'); g = korStart(val.hk); spel.g = g; klar = false; s.puffar = []; s.spar = null; sagt = null; vack(); });
+      ruta.querySelector('.ca-kor-igen').addEventListener('click', function () { ruta.remove(); hud.classList.remove('ca-kor-over'); g = korStart(val.hk, val.kg, val.el); spel.g = g; klar = false; s.puffar = []; s.spar = null; sagt = null; vack(); });
       ruta.querySelector('.ca-kor-klar').addEventListener('click', function () { var t = val.tillbaka; sluta(); if (t && t.isConnected) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
       hud.classList.add('ca-kor-over'); hud.appendChild(ruta); ord.textContent = '';
     }
@@ -1150,8 +1165,9 @@
     if (rubrik.kor) rubrik.kor.sluta();
     if (val) valdBil = val;
     var grund = val && BILAR[val.kat] ? val.kat : valdKat(), kat = (val && modell(val.namn)) || grund, txt = document.querySelector('.ca-kat-panel .ca-chip-aktiv .ca-chip-txt');
+    var el = val ? !!val.el : /^(elbil|laddhybrid)$/.test(grund);
     rubrik.ut = null; rubrik.puffar = []; rubrik.spar = null;
-    rubrik.kor = korRam(rubrik, { kat: kat, namn: val ? val.namn : txt ? txt.textContent : 'Provkörning', hk: Math.round((val && val.hk) || HK[grund] || 150), visaHk: !!(val && val.hk), rgb: val && val.lack ? lin(val.lack) : null, tillbaka: val && val.tillbaka });
+    rubrik.kor = korRam(rubrik, { kat: kat, el: el, kg: vikt(BILAR[kat], el), namn: val ? val.namn : txt ? txt.textContent : 'Provkörning', hk: Math.round((val && val.hk) || HK[grund] || 150), visaHk: !!(val && val.hk), rgb: val && val.lack ? lin(val.lack) : null, tillbaka: val && val.tillbaka });
     var r = rubrik.c.parentNode.getBoundingClientRect(), h = window.innerHeight;
     if (r.top < 0 || r.bottom > h) window.scrollTo({ top: Math.max(0, r.top + window.scrollY - Math.max(12, (h - r.height) / 2)), behavior: 'smooth' });
     vack(); return true;
@@ -1183,7 +1199,7 @@
   }
 
   window.caDrom3d = {
-    klar: false, BILAR: BILAR, byggBil: byggBil, kamera: kamera, korStart: korStart, korSteg: korSteg,
+    klar: false, BILAR: BILAR, byggBil: byggBil, kamera: kamera, korStart: korStart, vikt: vikt, korSteg: korSteg,
     modell: modell, MODELLER: MODELLER,
     /** Kör klar() när bilens egna program är byggt, eller direkt när den inte har något. */
     forbered: function (namn, klar) { var k = this.klar && modell(namn); if (k) tecknad(BILAR[k], klar); else klar(); },
