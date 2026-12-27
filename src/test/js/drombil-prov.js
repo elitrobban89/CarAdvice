@@ -113,6 +113,13 @@ prov('varje tecknad bil har en egen front i shadern', () => {
   assert.ok(BILAR[modell('Volvo EX30')].stil[0] === 17 && BILAR[modell('Volvo XC60 T8')].stil[0] === 16 && BILAR[modell('Tesla Model 3')].stil[0] === 18);
 });
 
+prov('den valda bilen ligger kvar efter körningen, och bilkortet kan visa den utan att köra', () => {
+  assert.ok(/s\.kat = val\.kat; s\.rgb = val\.rgb;/.test(kod), 'sluta() behåller bilen');
+  assert.ok(/s\.byt = function \(kat\) \{\s*if \(kat === s\.grund\) return;/.test(kod), 'samma biltyp rör inte bilen');
+  assert.ok(huvud.includes("'visa' : 'kor'") && huvud.includes('ca-titta-bil'));
+  assert.strictEqual(fonster.caDrom3d.visa({ namn: 'MG5' }), false, 'innan grafikkortet svarat');
+});
+
 prov('filbytet lyssnar på pointerdown, så att det går att gasa och svänga samtidigt', () => {
   // click skickas bara för första fingret
   assert.ok(/function ratta\(k, fil\) \{[^}]*addEventListener\('pointerdown'[^}]*byt\(fil\)/.test(kod));

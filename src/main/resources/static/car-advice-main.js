@@ -3549,7 +3549,7 @@ function caEmblemHtml(title) {
     '#ca-cards .ca-platta .ca-con{padding:0;border:0;background:none;font-size:.93rem;color:#fde9b8;}#ca-cards .ca-platta .ca-fit,#ca-cards .ca-platta .ca-expert-text{padding:0;font-size:.93rem;font-style:normal;line-height:1.55;}',
     '.ca-ncap-topp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;}.ca-ncap-topp svg{flex:none;width:124px!important;height:23px!important;overflow:visible;}.ca-ncap-topp b{font-size:.95rem;color:#fff;}.ca-ncap-topp small{margin-left:auto;font-size:.78rem;color:#bdb3e6;}',
     '.ca-ncap-st{fill:#3b2f78;}.ca-ncap-pa{fill:#fbbf24;}.ca-ncap-rad{display:grid;grid-template-columns:86px minmax(0,1fr) 42px;align-items:center;gap:10px;margin-top:9px;font-size:.84rem;color:#ddd6fe;}.ca-ncap-rad i{display:block;height:8px;border-radius:4px;overflow:hidden;background:rgba(8,5,26,.55);}.ca-ncap-rad u{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#0ea5e9,#7dd3fc);}.ca-ncap-rad b{text-align:right;color:#fff;font-variant-numeric:tabular-nums;}',
-    '#ca-cards .ca-kor-bil{display:flex;align-items:center;gap:12px;min-height:58px;margin:16px 0 0;padding:8px 20px 8px 14px;border:0;border-radius:15px;text-align:left;font-family:inherit;font-size:1.02rem;font-weight:800;line-height:1.25;color:#3b1a5a;cursor:pointer;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 5px 0 #a8573f,0 16px 24px -10px rgba(10,4,30,.7);transition:transform .15s;}#ca-cards .ca-kor-bil:hover{transform:translateY(-2px);}#ca-cards .ca-kor-bil:active{transform:translateY(4px);}.ca-kor-bil small{display:block;font-size:.8rem;font-weight:600;color:#6b3a5e;}.ca-kor-bil[hidden]{display:none!important;}.ca-kor-bil img{flex:none;display:block;width:118px!important;height:52px!important;margin:-4px 0;}.ca-kor-bil .ca-spec-ikon{width:30px!important;height:30px!important;}@media(max-width:520px){#ca-cards .ca-kor-bil{width:100%;}}',
+    '#ca-cards .ca-kor-rad{display:flex;flex-wrap:wrap;gap:0 14px;}#ca-cards .ca-titta-bil{padding-left:20px;}#ca-cards .ca-kor-bil{display:flex;align-items:center;gap:12px;min-height:58px;margin:16px 0 0;padding:8px 20px 8px 14px;border:0;border-radius:15px;text-align:left;font-family:inherit;font-size:1.02rem;font-weight:800;line-height:1.25;color:#3b1a5a;cursor:pointer;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 5px 0 #a8573f,0 16px 24px -10px rgba(10,4,30,.7);transition:transform .15s;}#ca-cards .ca-kor-bil:hover{transform:translateY(-2px);}#ca-cards .ca-kor-bil:active{transform:translateY(4px);}.ca-kor-bil small{display:block;font-size:.8rem;font-weight:600;color:#6b3a5e;}.ca-kor-bil[hidden]{display:none!important;}.ca-kor-bil img{flex:none;display:block;width:118px!important;height:52px!important;margin:-4px 0;}.ca-kor-bil .ca-spec-ikon{width:30px!important;height:30px!important;}@media(max-width:520px){#ca-cards .ca-kor-bil{width:100%;}}',
     // Vägen vidare: annonserna är det man ska trycka på och ser ut så.
     '#ca-cards .ca-kort-gor .ca-market-links{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}#ca-cards .ca-kort-gor .ca-market-links a{justify-content:space-between;gap:10px;min-height:60px;padding:9px 17px;border:0;border-radius:15px;font-size:1.12rem;font-weight:800;line-height:1.2;color:#fff;text-decoration:none;' +
       'background:linear-gradient(180deg,#a855f7,#6d4be8);box-shadow:inset 0 2px 0 rgba(255,255,255,.32),0 6px 0 #3d1b80,0 18px 26px -12px rgba(139,92,246,.8);transition:transform .18s,box-shadow .18s,filter .18s;}#ca-cards .ca-kort-gor .ca-market-links .ca-bytbil-btn{background:linear-gradient(180deg,#2f7fe0,#2456b8);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 6px 0 #14316e,0 18px 26px -12px rgba(56,130,246,.75);}',
@@ -3789,7 +3789,7 @@ function caVisaProvkor() {
     btn._vantar = true;
     window.caDrom3d.forbered(btn._bil.title, function() {
       if (!window.caDrom3d.klar) return;
-      btn.insertAdjacentHTML('afterbegin', caProvkorBild(btn._bil, +btn.dataset.idx));
+      if (!btn.classList.contains('ca-titta-bil')) btn.insertAdjacentHTML('afterbegin', caProvkorBild(btn._bil, +btn.dataset.idx));
       btn.hidden = false;
     });
   });
@@ -3873,7 +3873,8 @@ function caRenderCards(recommendations) {
         '</div>' +
         '<div class="ca-card-body">' +
           '<div class="ca-why">' + caEsc(r.whyRecommended) + '</div>' +
-          (!caStillaRorelse() ? '<button type="button" class="ca-kor-bil" hidden data-idx="' + i + '"><span>Provkör ' + caEsc(r.title.replace(/\s*\(\d{4}\)\s*$/, '')) + '<small>Gasa iväg i bilden högst upp</small></span></button>' : '') +
+          '<div class="ca-kor-rad">' + (!caStillaRorelse() ? '<button type="button" class="ca-kor-bil" hidden data-idx="' + i + '"><span>Provkör ' + caEsc(r.title.replace(/\s*\(\d{4}\)\s*$/, '')) + '<small>Gasa iväg i bilden högst upp</small></span></button>' : '') +
+          '<button type="button" class="ca-kor-bil ca-titta-bil" hidden data-idx="' + i + '"><span>Titta runt<small>Vrid och zooma bilen i 3D</small></span></button></div>' +
           '<div class="ca-kort-spalter"><div>' +
           '<div class="ca-platta ca-platta-plus">' + caPlattRubrik('Fördelar', 'Fördelar') + '<ul class="ca-pros">' + prosHtml + '</ul></div>' +
           '<div class="ca-platta ca-platta-minus">' + caPlattRubrik('Nackdel', 'Tänk på') + '<div class="ca-con">' + caEsc(r.con) + '</div></div>' +
@@ -3927,7 +3928,7 @@ function caRenderCards(recommendations) {
       btn._bil = recommendations[+btn.dataset.idx];
       btn.addEventListener('click', function() {
         var i = +btn.dataset.idx, r = recommendations[i], ice = caIceSpec(r);
-        window.caDrom3d.kor({ kat: provKat, namn: r.title.replace(/\s*\(\d{4}\)\s*$/, ''), hk: r.horsepower || (ice && ice.horsepower) || 0, el: !!r.evSpec, lack: CA_PROV_LACK[i % 3], tillbaka: document.getElementById('ca-kort-' + i) });
+        window.caDrom3d[btn.classList.contains('ca-titta-bil') ? 'visa' : 'kor']({ kat: provKat, namn: r.title.replace(/\s*\(\d{4}\)\s*$/, ''), hk: r.horsepower || (ice && ice.horsepower) || 0, el: !!r.evSpec, lack: CA_PROV_LACK[i % 3], tillbaka: document.getElementById('ca-kort-' + i) });
       });
     });
     caVisaProvkor();
