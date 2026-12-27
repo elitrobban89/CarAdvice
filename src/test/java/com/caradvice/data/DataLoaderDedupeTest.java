@@ -25,10 +25,12 @@ class DataLoaderDedupeTest {
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     private final EvSpecRepository evSpecRepo = mock(EvSpecRepository.class);
 
+    private final CargoSpecRepository cargoRepo = mock(CargoSpecRepository.class);
+
     private DataLoader loader() {
         return new DataLoader(jdbc,
                 mock(ExpertInsightRepository.class), mock(SafetyRatingRepository.class),
-                evSpecRepo, mock(CargoSpecRepository.class),
+                evSpecRepo, cargoRepo,
                 mock(NewCarPriceService.class), mock(FeedbackService.class),
                 mock(WebInsightScraperService.class), mock(IceConsumptionService.class),
                 mock(com.caradvice.service.CarVideoService.class),
@@ -132,5 +134,22 @@ class DataLoaderDedupeTest {
         // IF NOT EXISTS: DataLoader kör vid varje uppstart, inte bara första gången
         assertThat(ddl.getValue()).contains("CREATE UNIQUE INDEX IF NOT EXISTS")
                 .contains("ev_spec").contains("car_name");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void tomBagageradFyllsBaraForUtpekadeBilar() {
+        var maxus = new com.caradvice.model.CargoSpec("Maxus Euniq 6", null, null);
+        var tomd = new com.caradvice.model.CargoSpec("MG Marvel R", null, null);
+        org.mockito.Mockito.when(cargoRepo.findAll()).thenReturn(java.util.List.of(maxus, tomd));
+
+        loader().seedCargoSpecs();
+
+        ArgumentCaptor<Iterable<com.caradvice.model.CargoSpec>> sparade = ArgumentCaptor.forClass(Iterable.class);
+        verify(cargoRepo).saveAll(sparade.capture());
+        assertThat(sparade.getValue()).contains(maxus).doesNotContain(tomd);
+        assertThat(maxus.getCargoLiters()).isEqualTo(754);
+        assertThat(maxus.getCargoMaxLiters()).isEqualTo(1388);
+        assertThat(tomd.getCargoLiters()).isNull();
     }
 }

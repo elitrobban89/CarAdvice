@@ -1301,8 +1301,12 @@ public class DataLoader implements CommandLineRunner {
         if (!extras.isEmpty()) evSpecRepo.saveAll(extras);
     }
 
-    private void seedCargoSpecs() {
-        java.util.Set<String> existing = cargoRepo.findAll().stream()
+    /** Nattsynken har lagt in namnet utan volym. Bara dessa fylls i: andra tomma rader kan vara tömda med flit. */
+    static final java.util.Set<String> FYLL_TOM_BAGAGERAD = java.util.Set.of("Maxus Euniq 6");
+
+    void seedCargoSpecs() {
+        java.util.List<CargoSpec> rader = cargoRepo.findAll();
+        java.util.Set<String> existing = rader.stream()
                 .map(CargoSpec::getCarName).collect(java.util.stream.Collectors.toSet());
 
         // name, standard liters, max liters (seats folded, 0 = unknown)
@@ -1508,6 +1512,12 @@ public class DataLoader implements CommandLineRunner {
             String name = (String) row[0];
             if (!existing.contains(name)) {
                 toSave.add(new CargoSpec(name, (Integer) row[1], (Integer) row[2]));
+            } else if (FYLL_TOM_BAGAGERAD.contains(name)) {
+                rader.stream().filter(r -> name.equals(r.getCarName()) && r.getCargoLiters() == null).forEach(r -> {
+                    r.setCargoLiters((Integer) row[1]);
+                    r.setCargoMaxLiters((Integer) row[2]);
+                    toSave.add(r);
+                });
             }
         }
         if (!toSave.isEmpty()) cargoRepo.saveAll(toSave);
