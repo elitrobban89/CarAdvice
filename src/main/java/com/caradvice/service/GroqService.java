@@ -355,12 +355,14 @@ public class GroqService {
     }
 
     private HttpRequest buildRequest(Object body) throws Exception {
-        return HttpRequest.newBuilder()
+        HttpRequest.Builder b = HttpRequest.newBuilder()
                 .uri(URI.create(GROQ_URL))
                 .header("Authorization", "Bearer " + apiKey)
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)))
-                .build();
+                .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)));
+        Long slut = AI_SLUTTID.get();
+        if (slut != null) b.timeout(aterstaende(slut, System.currentTimeMillis()));
+        return b.build();
     }
 
     /**
@@ -461,8 +463,17 @@ public class GroqService {
         return kopia;
     }
 
-    /** Satt medan en sökning pågår som kan besvaras ur egna prismätningar. Då är det ingen idé att låta användaren vänta. */
-    private static final ThreadLocal<Boolean> HAR_RESERV = new ThreadLocal<>();
+    /**
+     * När AI:n senast ska vara klar, satt medan en sökning pågår som kan besvaras ur egna prismätningar.
+     * Anropen saknade tidsgräns, och en trög AI-tjänst höll sökningen i 70 s (2026-12-27). Sidan ger upp efter 75.
+     */
+    private static final ThreadLocal<Long> AI_SLUTTID = new ThreadLocal<>();
+    static final long AI_TAK_MS = 25_000;
+
+    /** Tiden som är kvar. Är den slut avbryts anropet direkt (HttpClient kräver mer än noll). */
+    static java.time.Duration aterstaende(long slut, long nu) {
+        return java.time.Duration.ofMillis(Math.max(1, slut - nu));
+    }
     static final int MAX_VANTA_MED_RESERV = 4;
 
     /** Sekunder att vänta på en full AI-tjänst, eller -1 för att ge upp direkt. */
@@ -476,7 +487,7 @@ public class GroqService {
         registreraTokenanvandning(body, resp);
         if (resp.statusCode() != 429) return resp;
 
-        int vanta = pausFor(resp.body(), HAR_RESERV.get() != null);
+        int vanta = pausFor(resp.body(), AI_SLUTTID.get() != null);
         if (vanta < 0) {
             log.warn("Reservmodellen gav 429 och vantetiden ({} s) ryms inte i pausen — lamnar felet vidare",
                     parseRetrySeconds(resp.body()));
@@ -521,7 +532,7 @@ public class GroqService {
                     fourthModel, fjardeSvar.statusCode());
         }
 
-        int vanta = pausFor(resp.body(), HAR_RESERV.get() != null);
+        int vanta = pausFor(resp.body(), AI_SLUTTID.get() != null);
         if (vanta < 0) {
             log.warn("Alla {} modeller gav 429 och vantetiden ({} s) ryms inte i pausen — lamnar felet vidare",
                     bodies.length, parseRetrySeconds(resp.body()));
@@ -1357,21 +1368,22 @@ public class GroqService {
      * äldre sparat svar eller ur våra egna prismätningar. Felet visas bara när inget av dem har en enda bil.
      */
     public Result getRecommendation(CarPreferences prefs) throws Exception {
-        if (harGolvvakt(prefs)) HAR_RESERV.set(true);   // begagnatköp: bara de har egna priser att falla tillbaka på
+        if (harGolvvakt(prefs)) AI_SLUTTID.set(System.currentTimeMillis() + AI_TAK_MS);   // begagnatköp: bara de har egna priser att falla tillbaka på
         try {
             return sokMedAi(prefs);
-        } catch (RateLimitedException e) {
+        } catch (RateLimitedException | java.net.http.HttpTimeoutException e) {
             CacheEntry sparat = cache.get(buildCacheKey(prefs));
             if (sparat != null) return new Result(sparat.result(), true,
                     (System.currentTimeMillis() - sparat.timestamp()) / 1000, sparat.budgetShortfallFromKr());
             List<CarRecommendation> egna = narmastBudgeten(List.of(), prefs);
             if (egna.size() < 3) egna = narmastBudgeten(medFamiljeelbil(fyllTillTre(egna, prefs), prefs), prefs);
             egna = egna.stream().filter(r -> !redanVisad(r.title(), prefs)).toList();
-            if (egna.isEmpty()) throw e;
-            log.info("AI-tjänsten är full: visar {} bilar ur egna mätningar", egna.size());
+            if (egna.isEmpty()) throw e instanceof RateLimitedException r ? r
+                    : new RateLimitedException("AI-tjänsten svarade inte i tid. Vänta en stund och försök igen.", 10);
+            log.info("AI-tjänsten är full eller trög ({}): visar {} bilar ur egna mätningar", e.getClass().getSimpleName(), egna.size());
             return new Result(egna, false, 0, null);
         } finally {
-            HAR_RESERV.remove();
+            AI_SLUTTID.remove();
         }
     }
 

@@ -4017,4 +4017,16 @@ class GroqServiceTest {
         assertThat(GroqService.pausFor(om20, true)).isEqualTo(-1);
         assertThat(GroqService.pausFor(om20, false)).isEqualTo(GroqService.pausInnanOmforsok(om20)).isPositive();
     }
+
+    @Test
+    void trogAiTjanstGerBilarUrEgnaMatningar() throws Exception {
+        var s = org.mockito.Mockito.spy(service());
+        org.mockito.Mockito.doThrow(new java.net.http.HttpTimeoutException("request timed out"))
+                .when(s).sokMedAi(org.mockito.ArgumentMatchers.any());
+        when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new BlocketPriceService.PriceRange(170_000, 199_000, 12, "170 000 – 199 000 kr (12 annonser)"));
+        assertThat(s.getRecommendation(familjeEl(200_000, 5, null)).recommendations()).isNotEmpty();
+        assertThat(GroqService.aterstaende(1_000, 5_000).toMillis()).isEqualTo(1);
+        assertThat(GroqService.aterstaende(9_000, 5_000).toMillis()).isEqualTo(4_000);
+    }
 }
