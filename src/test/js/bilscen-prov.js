@@ -231,6 +231,24 @@ prov("varje mått får en bild utan trasiga tal, även när en uppgift saknas", 
   }
 });
 
+prov("etiketten på fotot säger vad bilen är bäst på", () => {
+  const caBastPa = new Function(klippUt("caBastPa") + "\nreturn caBastPa;")();
+  const data = [{ etikett: "Pris", staplar: [{ bast: true }, { bast: false }, { bast: false }] }, { etikett: "Bagage", staplar: [{ bast: false }, { bast: true }, { bast: false }] }];
+  assert.deepStrictEqual([0, 1, 2].map((i) => caBastPa(data, i)), ["Lägst pris", "Störst bagage", ""]);
+});
+
+prov("summeringen under fotot är kort och upprepar inte tal ur scenerna", () => {
+  const caSummering = new Function("caSpecIkon", "caEsc", klippUt("caSummering") + "\nreturn caSummering;")(() => "", String);
+  const r = { pros: ["Finns till salu inom din budget", "578 l bagage", "snabbladdning 100 kW", "150 hk", "Tillräckligt stor för en familj", "bra sikt", "Tyst", "Snål"], con: "liten lucka", expertOpinion: "Lång text" };
+  const html = caSummering(r, false);
+  assert.strictEqual((html.match(/<li>/g) || []).length, 3);
+  assert.ok(html.includes("Bra sikt") && html.includes("Tyst") && html.includes("Liten lucka"));
+  assert.ok(!/578|100 kW|150 hk|budget|familj|Lång text/.test(html));
+  assert.ok(caSummering(r, true).includes("Lång text"));
+  assert.ok(!caSummering({ con: "Mindre bagageutrymme än Kia EV4 – 35 mm mindre" }, false).includes("35"));
+  assert.ok(!/undefined|null/.test(caSummering({}, false)));
+});
+
 prov("en resväska är 100 liter, och den sista visas till sin del", () => {
   const svg = caFigur({ etikett: "Bagage", staplar: [{ hojd: 1, text: "450", bast: true }] });
   assert.strictEqual((svg.match(/ca-fig-vaska/g) || []).length, 5);

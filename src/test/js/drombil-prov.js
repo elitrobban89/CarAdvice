@@ -124,7 +124,7 @@ prov('den valda bilen ligger kvar efter körningen, och bilkortet kan visa den u
 });
 
 prov('jämförelsen har provkör och titta runt för varje bil, och fri jämförelse går efter drivlinan', () => {
-  assert.ok(huvud.includes('ca-cmp-provbil') && huvud.includes('targetEl ? caProvKat(recs[i])'));
+  assert.ok(/ca-rum-plats[\s\S]{0,1500}ca-titta-bil/.test(huvud) && huvud.includes('targetEl ? caProvKat(recs[i])'));
   const kalla = huvud.slice(huvud.indexOf('function caProvKat(r)')), fn = kalla.slice(0, kalla.indexOf('\n}') + 2);
   const kat = vald => new Function('document', fn + ';return caProvKat')({ getElementById: () => ({ value: vald }) });
   assert.strictEqual(kat('suv')({ evSpec: { carType: 'BEV' } }), 'elbil');
