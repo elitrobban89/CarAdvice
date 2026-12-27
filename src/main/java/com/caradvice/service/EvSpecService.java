@@ -1750,6 +1750,7 @@ public class EvSpecService {
         "mg5 standard range", 177);
 
     private static final List<Systemeffekt> SYSTEM_POWER_HK = List.of(
+        new Systemeffekt("Maxus Euniq 6",           0, 177),   // 130 kW enligt ADAC och auto-data.net
         new Systemeffekt("MG Marvel R",             0, 180),
         new Systemeffekt("MG Marvel R Performance", 0, 288),
         // e-Golf: 24,2 kWh (2014-2016) mot 35,8 kWh (facelift 2017-2020) — båda rader i ev_spec

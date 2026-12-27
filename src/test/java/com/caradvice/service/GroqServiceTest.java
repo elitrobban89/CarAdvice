@@ -3972,4 +3972,17 @@ class GroqServiceTest {
         assertThat(GroqService.utanDubblerandeSpec(pros, null, null, BENSIN_072, "Skoda Kamiq")).containsExactly("bra körkomfort");
         assertThat(GroqService.utanDubblerandeSpec(pros, null, null, null, "Skoda Kamiq")).isEqualTo(pros);
     }
+
+    @Test
+    void kamiqUtanMotorFarDenVanligasteEnlitersmotorn() throws Exception {
+        String rad = "{\"title\":\"%s\",\"horsepower\":150,\"fuelSpec\":{\"consumptionLiterPerMil\":7.2,\"horsepower\":150,\"engineVolumeLiters\":1.5}}";
+        for (String t : List.of("Skoda Kamiq", "Škoda Kamiq (2021)")) {
+            var r = GroqService.medVanligMotor(service().parseRecommendations("{\"recommendations\":[" + rad.formatted(t) + "]}")).get(0);
+            assertThat(r.horsepower()).isEqualTo(110);
+            assertThat(r.fuelSpec().horsepower()).isEqualTo(110);
+            assertThat(r.fuelSpec().engineVolumeLiters()).isEqualTo(1.0);
+        }
+        var egen = GroqService.medVanligMotor(service().parseRecommendations("{\"recommendations\":[" + rad.formatted("Skoda Kamiq 1.5 TSI") + "]}")).get(0);
+        assertThat(egen.horsepower()).isEqualTo(150);
+    }
 }

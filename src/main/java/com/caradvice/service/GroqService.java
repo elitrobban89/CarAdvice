@@ -2518,7 +2518,7 @@ public class GroqService {
             throw new RuntimeException(buildGroqErrorMessage(response.statusCode(), response.body()));
 
         List<CarRecommendation> parsed = parseWithRetry(response, reserveBody, "compareSpecific");
-        parsed = valdaTitlar(utanPahittadArsmodell(parsed, car1, car2), car1, car2);
+        parsed = medVanligMotor(valdaTitlar(utanPahittadArsmodell(parsed, car1, car2), car1, car2));
 
         List<CarRecommendation> result = enrichRecommendations(parsed, 15000, null, false, null, null, false,
                 BlocketPriceService.AdFilter.NONE, true);
@@ -2577,6 +2577,26 @@ public class GroqService {
                     r.fuelSpec(), r.blocketPrice(), r.horsepower(), r.engineOptions()));
         }
         return ut;
+    }
+
+    /** Motorn de flesta har, när man bara skriver modellen: hk och liter. AI:n valde annars gärna den starkaste. */
+    private static final Map<String, double[]> VANLIG_MOTOR = Map.of("skoda kamiq", new double[]{110, 1.0});
+
+    /** Skriver man "Skoda Kamiq 1.5 TSI" gäller den motorn; bara det nakna modellnamnet får den vanligaste. */
+    static List<CarRecommendation> medVanligMotor(List<CarRecommendation> rader) {
+        if (rader == null) return null;
+        return rader.stream().map(r -> {
+            String namn = r.title() == null ? "" : java.text.Normalizer.normalize(CarTitle.stripYear(r.title()), java.text.Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
+            double[] motor = VANLIG_MOTOR.get(namn);
+            if (motor == null) return r;
+            var f = r.fuelSpec();
+            // Förbrukningen byts mot tabellens för samma motor när kortet berikas
+            var ny = new com.caradvice.model.FuelSpecDto(f == null || f.consumptionLiterPerMil() == null ? 6.7 : f.consumptionLiterPerMil(),
+                    f == null ? null : f.gearbox(), (int) motor[0], motor[1], "bensin");
+            return new CarRecommendation(r.title(), r.price(), r.whyRecommended(), r.pros(), r.con(), r.fitSummary(), r.expertOpinion(),
+                    r.safetyRating(), r.evSpec(), r.cargoSpec(), ny, r.blocketPrice(), (int) motor[0], r.engineOptions());
+        }).toList();
     }
 
     private double batteri(String titel) {

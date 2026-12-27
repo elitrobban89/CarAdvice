@@ -1745,6 +1745,7 @@ class EvSpecServiceTest {
     void marvelRStandardGerVerifieradHk() {
         // AI:n gav "150hk" — riktig siffra för Standard/RWD-varianten är 180
         assertThat(service().getSystemPowerHk("MG Marvel R (2022)")).isEqualTo(180);
+        assertThat(service().getSystemPowerHk("Maxus Euniq 6 (2022)")).isEqualTo(177);
     }
 
     @Test

@@ -250,6 +250,7 @@ prov("batterivalen skrivs kort och högst tre", () => {
   const caMotorval = new Function(klippUt("caMotorval") + "\nreturn caMotorval;")();
   assert.deepStrictEqual(caMotorval("50.3 kWh (32 mil) · Standard Range, 61.1 kWh (40 mil) · Long Range"), ["50 kWh, 32 mil", "61 kWh, 40 mil"]);
   assert.deepStrictEqual(caMotorval("1.0 TSI 110 hk, 1.5 TSI 150 hk"), ["1.0 TSI 110 hk", "1.5 TSI 150 hk"]);
+  assert.deepStrictEqual(caMotorval("1.0 TSI 95 hk · 1.0 TSI 110 hk · 1.0 TSI 110 hk DSG · 1.5 TSI 150 hk"), ["1.0 TSI 95 hk", "1.0 TSI 110 hk", "1.5 TSI 150 hk"]);
   assert.strictEqual(caMotorval("51 kWh, 58 kWh, 64 kWh, 77 kWh").length, 3);
 });
 
