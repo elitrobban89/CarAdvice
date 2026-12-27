@@ -45,17 +45,17 @@
   // grill:   0 stängd, 1 bred, 2 hög, 3 två njurar, 4 smal, 5 stående med snedstreck
   // bakljus: 0 två liggande, 1 stående upp längs rutan, 2 list tvärs över, 3 två block, 4 fyrkantiga, 5 runda
   // tillägg: r takräcke, t svart tak, p svart plast runt hjulen
-  // Sex bilar är tecknade var för sig efter foton (front 10-15): Polestar 2, MG5, Volvo V60, VW ID.4, Tesla Model Y och Kia Niro. Deras sista fält är
+  // Nio bilar är tecknade var för sig efter foton (front 10-18): Polestar 2, MG5, Volvo V60, VW ID.4, Tesla Model Y, Kia Niro, Volvo XC60 (2021-), Volvo EX30 och Tesla Model 3 (2023-). Deras sista fält är
   // egna profilmått, egenLack och kg (verklig färg och vikt i stället för förslagets och den uträknade), ruta [bakre hörn, lutning, list, glastak] och fälg.
   // Första träffen gäller, så den längre modellbeteckningen står före den kortare.
   var MODELLER = [
-    ['volvo ex30', 4.23, 1.84, 1.55, 2.65, 'u', 1, 0, 1, 't'], ['volvo ex90', 5.04, 1.96, 1.74, 2.99, 'u', 1, 0, 1, 'r'], ['volvo ex60', 4.80, 1.90, 1.64, 2.97, 'u', 1, 0, 1, ''],
-    ['volvo (ex|xc)40|volvo ec40|volvo c40', 4.44, 1.87, 1.65, 2.70, 'u', 1, 5, 1, 'rtp'], ['volvo xc60', 4.71, 1.90, 1.66, 2.87, 'u', 1, 5, 1, 'rp'], ['volvo xc90', 4.95, 1.92, 1.77, 2.98, 'u', 1, 5, 1, 'rp'], ['volvo xc70', 4.84, 1.87, 1.60, 2.81, 'k', 6, 5, 1, 'rp'],
+    ['volvo ex30', 4.23, 1.84, 1.55, 2.65, 'u', 17, 0, 1, 'tp', { kupe: [-1.99, -1.52, .12, 1.12], topp: [[-1, 1.02], [-.8, 1.06], [0, 1.0], [.5, 1.01], [.8, .97], [1, .88]], kantig: .13, ruta: [-1.5, .3, 0, 1], falg: 8, spoiler: true, svartSpegel: true }], ['volvo ex90', 5.04, 1.96, 1.74, 2.99, 'u', 1, 0, 1, 'r'], ['volvo ex60', 4.80, 1.90, 1.64, 2.97, 'u', 1, 0, 1, ''],
+    ['volvo (ex|xc)40|volvo ec40|volvo c40', 4.44, 1.87, 1.65, 2.70, 'u', 1, 5, 1, 'rtp'], ['volvo xc60', 4.71, 1.90, 1.66, 2.87, 'u', 16, 0, 1, 'r', { kupe: [-2.23, -1.68, .16, 1.16], topp: [[-1, 1.08], [-.8, 1.12], [0, 1.06], [.48, 1.09], [.8, 1.05], [1, .95]], kantig: .11, ruta: [-1.72, .3, 0, 0], falg: 7, spoiler: true }], ['volvo xc90', 4.95, 1.92, 1.77, 2.98, 'u', 1, 5, 1, 'rp'], ['volvo xc70', 4.84, 1.87, 1.60, 2.81, 'k', 6, 5, 1, 'rp'],
     ['volvo v90', 4.94, 1.88, 1.48, 2.94, 'k', 1, 5, 1, 'r'], ['volvo v70', 4.81, 1.86, 1.55, 2.82, 'k', 6, 5, 1, 'r'], ['volvo v60', 4.76, 1.85, 1.43, 2.87, 'k', 12, 0, 1, 'r', { kupe: [-2.27, -1.86, .1, 1.13], topp: [[-1, .93], [-.8, .965], [0, .92], [.46, .95], [.8, .925], [1, .85]], kantig: .07, ruta: [-2.0, .5, 1, 1], falg: 2, ljusreling: true, spoiler: true }], ['volvo v[45]0', 4.37, 1.80, 1.44, 2.65, 'h', 6, 5, 1, ''], ['volvo s[69]0', 4.76, 1.85, 1.43, 2.87, 's', 1, 5, 3, ''],
     ['volkswagen id\\.? ?3', 4.26, 1.81, 1.56, 2.77, 'h', 2, 0, 0, 't'], ['volkswagen id\\.? ?4', 4.58, 1.85, 1.64, 2.77, 'u', 13, 0, 2, 'rtp', { kupe: [-2.14, -1.6, .34, 1.4], topp: [[-1, 1.03], [-.8, 1.09], [0, 1.04], [.56, 1.06], [.8, 1.0], [1, .9]], kantig: .09, ruta: [-1.86, .95, 2, 0], falg: 4, ljusreling: true, spoiler: true }], ['volkswagen id\\.? ?5', 4.60, 1.85, 1.61, 2.77, 'c', 2, 0, 2, 'tp'], ['volkswagen id\\.? ?7', 4.96, 1.86, 1.54, 2.97, 'f', 2, 0, 2, ''], ['volkswagen id\\.? ?buzz', 4.71, 1.99, 1.92, 2.99, 'v', 2, 0, 2, 't'],
     ['volkswagen e-?up|volkswagen up', 3.60, 1.65, 1.49, 2.42, 'h', 5, 4, 3, ''], ['volkswagen polo', 4.07, 1.75, 1.45, 2.55, 'h', 6, 4, 3, ''], ['volkswagen (e-?)?golf (variant|sportscombi|kombi)', 4.63, 1.79, 1.48, 2.69, 'k', 6, 4, 0, 'r'], ['volkswagen (e-?)?golf', 4.28, 1.79, 1.48, 2.63, 'h', 6, 4, 0, ''],
     ['volkswagen passat', 4.77, 1.83, 1.48, 2.79, 'k', 6, 1, 0, 'r'], ['volkswagen arteon', 4.87, 1.87, 1.44, 2.84, 'f', 2, 1, 0, ''], ['volkswagen (t-roc|taigo)', 4.24, 1.82, 1.57, 2.60, 'u', 0, 1, 0, 'tp'], ['volkswagen t-cross', 4.11, 1.76, 1.58, 2.55, 'u', 0, 1, 2, 'rp'], ['volkswagen tiguan', 4.51, 1.84, 1.68, 2.68, 'u', 0, 1, 0, 'rp'], ['volkswagen touareg', 4.88, 1.98, 1.72, 2.90, 'u', 0, 2, 0, 'r'], ['volkswagen (touran|sharan|caddy|multivan)', 4.53, 1.83, 1.66, 2.79, 'v', 6, 4, 0, 'r'],
-    ['tesla model 3', 4.69, 1.85, 1.44, 2.88, 'f', 6, 0, 0, 't'], ['tesla model y', 4.75, 1.92, 1.62, 2.89, 'c', 14, 0, 0, 'tp', { kupe: [-2.2, -.98, .28, 1.5], topp: [[-1, 1.06], [-.8, 1.12], [0, 1.02], [.56, 1.03], [.8, .95], [1, .81]], kantig: .04, ruta: [-1.72, 1.25, 0, 1], falg: 5 }], ['tesla model s', 4.98, 1.96, 1.44, 2.96, 'f', 6, 0, 0, ''], ['tesla model x', 5.04, 2.00, 1.68, 2.97, 'c', 6, 0, 0, ''],
+    ['tesla model 3', 4.72, 1.85, 1.44, 2.88, 'f', 18, 0, 0, '', { kupe: [-1.95, -.7, .22, 1.42], topp: [[-1, .97], [-.8, 1.01], [0, .91], [.5, .92], [.8, .83], [1, .69]], kantig: .04, ruta: [-1.5, 1.15, 0, 1], falg: 9 }], ['tesla model y', 4.75, 1.92, 1.62, 2.89, 'c', 14, 0, 0, 'tp', { kupe: [-2.2, -.98, .28, 1.5], topp: [[-1, 1.06], [-.8, 1.12], [0, 1.02], [.56, 1.03], [.8, .95], [1, .81]], kantig: .04, ruta: [-1.72, 1.25, 0, 1], falg: 5 }], ['tesla model s', 4.98, 1.96, 1.44, 2.96, 'f', 6, 0, 0, ''], ['tesla model x', 5.04, 2.00, 1.68, 2.97, 'c', 6, 0, 0, ''],
     ['polestar 2', 4.61, 1.86, 1.48, 2.74, 'f', 10, 0, 2, 'p', { kupe: [-2.02, -1.0, .12, 1.12], topp: [[-1, 1.0], [-.8, 1.06], [0, .98], [.46, 1.0], [.8, .965], [1, .89]], kantig: .07, ruta: [-1.5, 1.05, 0, 1], falg: 1, spegel: 1 }], ['polestar [34]', 4.87, 1.97, 1.60, 2.98, 'c', 1, 0, 2, ''],
     ['kia (e-)?niro', 4.42, 1.83, 1.57, 2.72, 'u', 15, 0, 1, 'rp', { kupe: [-2.1, -1.64, .22, 1.2], topp: [[-1, 1.0], [-.8, 1.06], [0, 1.0], [.5, 1.03], [.8, 1.0], [1, .92]], kantig: .1, ruta: [-1.62, .3, 0, 0], falg: 6, spoiler: true }], ['kia ev6', 4.68, 1.88, 1.55, 2.90, 'c', 0, 0, 2, 'p'], ['kia ev9', 5.01, 1.98, 1.76, 3.10, 'u', 4, 0, 1, 'rp'], ['kia ev[345]', 4.30, 1.85, 1.56, 2.68, 'u', 4, 0, 1, 'tp'], ['kia (e-)?soul', 4.20, 1.80, 1.61, 2.60, 'u', 0, 4, 1, 'tp'],
     ['kia picanto', 3.60, 1.60, 1.49, 2.40, 'h', 6, 4, 3, ''], ['kia (rio|stonic)', 4.07, 1.73, 1.45, 2.58, 'h', 6, 4, 0, ''], ['kia (ceed|cee.?d|proceed).*(sw|kombi|sportswagon)', 4.60, 1.80, 1.47, 2.65, 'k', 6, 4, 0, 'r'], ['kia (xceed|ceed|cee.?d|proceed)', 4.33, 1.80, 1.45, 2.65, 'h', 6, 4, 0, ''], ['kia optima', 4.86, 1.86, 1.47, 2.81, 'k', 6, 4, 0, 'r'], ['kia sportage', 4.52, 1.87, 1.65, 2.68, 'u', 4, 2, 2, 'rp'], ['kia sorento', 4.81, 1.90, 1.70, 2.82, 'u', 5, 2, 3, 'rp'],
@@ -207,7 +207,7 @@
       n.yta(12, 16, function (u, v) {
         var a = u * Math.PI, b = v * Math.PI * 2, r = Math.pow(Math.sin(a), .6);
         return [k[3] - .46 + .085 * r * potens(Math.cos(b), .7), midja(k[3] - .46) + .125 + .07 * r * potens(Math.sin(b), .7), s * (W + .015) + .125 * potens(Math.cos(a), .75)];
-      }, function () { return [5, 0, 0, 0]; }, false);
+      }, function () { return [m.svartSpegel ? 4 : 5, 0, 0, 0]; }, false);
       n.lada(k[3] - .5, k[3] - .43, midja(k[3] - .46) + .02, midja(k[3] - .46) + .075, s > 0 ? W * .8 : -W, s > 0 ? W : -W * .8, [4, 0, 0, 0]);
       // Räcket är ett rör som följer taket och böjer ner i ändarna
       if (m.reling) n.yta(18, 8, function (u, v) {
@@ -330,7 +330,7 @@
     ' float huv=smoothstep(.6,.8,N.y);f=max(f,huv*linje(abs(o.z)-uMatt.y*.74,.006)*step(uDorr.z,o.x));\n' +
     ' farg*=1.-.88*f;glans*=1.-.8*f;\n' +
     // Handtag
-    ' float hd=max(ruta(vec2(o.x-uDorr.y+.17-.29,o.y-yl-.055),vec2(.085,.013),.012),ruta(vec2(o.x-uDorr.x-.15,o.y-yl-.055),vec2(.085,.013),.012));float hk=kant(hd)*sida;farg=mix(farg,uLack*.55+.12,hk);\n' +
+    ' float hd=max(ruta(vec2(o.x-uDorr.y+.17-.29,o.y-yl-.055),vec2(.085,.013),.012),ruta(vec2(o.x-uDorr.x-.15,o.y-yl-.055),vec2(.085,.013),.012));float hk=kant(hd)*sida;farg=mix(farg,FRONT==18?vec3(.02):uLack*.55+.12,hk);\n' +
     // Svart plast nertill och runt hjulhusen
     ' float pl=kant(uMatt.z+(uMatt.w>1.5?.16:.075)-o.y);if(uMatt.w>1.5)pl=max(pl,kant(rh+.075-dh)*sida);else pl=max(pl,kant(rh+.018-dh)*sida*.9);\n' +
     // Fronten
@@ -365,6 +365,20 @@
     '   li=fyr(p,vec2(.68,-.2),vec2(.93,-.17),vec2(1.02,-.02),vec2(.62,-.045));\n' +
     '   led=kant(.011-abs(li-.02))*max(step(.86,p.x),step(-.075,p.y));led=max(led,kant(fyr(p,vec2(.8,-.12),vec2(.83,-.12),vec2(.88,-.04),vec2(.85,-.04))));pr=kant(ruta(p-vec2(.75,-.085),vec2(.032,.022),.008))+kant(ruta(p-vec2(.75,-.145),vec2(.026,.018),.008));\n' +
     '   g=max(ruta(vec2(o.z,p.y-.012),vec2(.6,.019),.012),fyr(p,vec2(-1,-.37),vec2(.57,-.37),vec2(.63,-.15),vec2(-1,-.15)));g=max(g,fyr(p,vec2(.5,-.47),vec2(1.12,-.42),vec2(1.12,-.24),vec2(.6,-.27)));mon=step(p.y,-.1)*step(p.x,.6)*step(.5,fract(o.y*26.));kr=max(linje(p.y+.012,.004)*step(q.x,.6),kant(fyr(p,vec2(-1,-.49),vec2(.6,-.47),vec2(.74,-.385),vec2(-1,-.4))));yp=-.25;\n' +
+    '#elif FRONT==16\n' +
+    '   g=ruta(vec2(o.z,p.y+.075),vec2(.4,.125),.05);mon=natt(vec2(o.z*17.,o.y*34.));kr=kant(g)*max(linje(p.y+.075-o.z*.33,.01),kant(.052-length(vec2(o.z,p.y+.075))));\n' +
+    '   li=fyr(p,vec2(.44,-.035),vec2(.6,-.115),vec2(1.08,-.085),vec2(1.22,.09));\n' +
+    '   led=max(kant(ruta(p-vec2(.83,-.012),vec2(.21,.012),.005)),kant(fyr(p,vec2(.96,-.075),vec2(.99,-.075),vec2(1.05,.055),vec2(1.02,.055))));pr=.45*(kant(ruta(p-vec2(.68,-.07),vec2(.05,.018),.008))+kant(ruta(p-vec2(.82,-.065),vec2(.05,.018),.008)));\n' +
+    '   float n=fyr(p,vec2(-1,-.55),vec2(.7,-.55),vec2(.5,-.34),vec2(-1,-.34));kr=max(kr,kant(n+.03)-kant(n));g=max(g,n);g=max(g,fyr(p,vec2(.88,-.42),vec2(1.1,-.42),vec2(1.08,-.2),vec2(.7,-.27)));mon=max(mon*step(-.3,p.y),step(p.y,-.2)*step(.6,p.x)*step(.45,fract(o.y*26.)));yp=-.3;\n' +
+    '#elif FRONT==17\n' +
+    '   li=fyr(p,vec2(.46,-.02),vec2(.86,-.115),vec2(1.2,.08),vec2(.48,.022));\n' +
+    '   led=kant(li-.008)*max(step(abs(p.y+.004),.011)*step(.28,fract(p.x*24.)),step(abs(p.x-.9-.25*p.y),.02)*step(.28,fract(p.y*30.)));\n' +
+    '   g=max(ruta(vec2(p.x-.94,p.y+.165),vec2(.026,.1),.006),ruta(vec2(q.x,p.y+.25),vec2(.95,.016),.006));g=max(g,fyr(p,vec2(-1,-.6),vec2(1.3,-.6),vec2(1.3,-.36),vec2(-1,-.3)));mon=step(p.y,-.42)*step(q.x,.6)*step(.5,fract(o.y*30.));\n' +
+    '   float em=length(vec2(o.z,p.y+.1));kr=.6*max(linje(p.y+.1-o.z*.4,.006)*step(q.x,.18),kant(.052-em));g=max(g,.043-em);kr*=1.-kant(.043-em);yp=-.345;\n' +
+    '#elif FRONT==18\n' +
+    '   li=fyr(p,vec2(.46,-.035),vec2(.95,-.04),vec2(1.26,.1),vec2(.9,.06));\n' +
+    '   led=max(kant(.009-abs(hp(p,vec2(.9,.06),vec2(.46,-.035))-.014))*step(.52,p.x)*step(p.x,.92),kant(fyr(p,vec2(.9,.036),vec2(1.2,.074),vec2(1.24,.09),vec2(.9,.052))));pr=.5*(kant(ruta(p-vec2(.8,-.008),vec2(.045,.014),.008))+kant(ruta(p-vec2(.92,.002),vec2(.045,.014),.008)));\n' +
+    '   g=fyr(p,vec2(-1,-.37),vec2(.46,-.37),vec2(.64,-.29),vec2(-1,-.295));mon=.4*step(.5,fract(o.y*40.));kr=.6*kant(fyr(vec2(q.x,p.y),vec2(-1,.04),vec2(.01,.04),vec2(.03,.08),vec2(-1,.08)));yp=-.18;\n' +
     '#else\n' +
     '   li=fyr(p,vec2(.52,-.09),vec2(.93,-.105),vec2(1.15,.07),vec2(.62,.03));\n' +
     '   float r0=length(p-vec2(.68,-.032)),r1=length(p-vec2(.82,-.032));led=max(kant(.007-abs(r0-.045)),kant(.007-abs(r1-.045)));led=max(led,kant(fyr(p,vec2(.58,.008),vec2(1.08,.034),vec2(1.12,.052),vec2(.6,.024))));pr=kant(.022-r0)+kant(.022-r1);\n' +
@@ -423,6 +437,19 @@
     '   la=max(fyr(p,vec2(.86,-.06),vec2(.98,-.09),vec2(1.12,.3),vec2(.86,.3)),fyr(p,vec2(.62,-.47),vec2(1.02,-.45),vec2(1.02,-.37),vec2(.7,-.385)));\n' +
     '   led=max(kant(.011-abs(p.x-.92-.12*p.y))*step(-.06,p.y),linje(p.y+.42,.011)*step(p.y,-.3));\n' +
     '   g=fyr(p,vec2(-1,-.8),vec2(1.3,-.8),vec2(1.3,-.31),vec2(-1,-.35));kr=kant(fyr(p,vec2(-1,-.62),vec2(.72,-.62),vec2(.56,-.43),vec2(-1,-.43)));yp=-.2;\n' +
+    '#elif FRONT==16\n' +
+    '   float l0=fyr(p,vec2(.56,-.15),vec2(1.3,-.17),vec2(1.3,-.06),vec2(.44,-.075)),l1=fyr(p,vec2(.88,-.15),vec2(1.3,-.16),vec2(1.05,.3),vec2(.84,.3));la=max(l0,l1);\n' +
+    '   led=max(kant(.012-abs(p.y+.085))*step(.5,p.x),kant(.012-abs(p.x-.9+.05*p.y))*step(-.1,p.y));led=max(led,.45*kant(la-.02)*step(.45,fract(p.y*24.)));\n' +
+    '   g=fyr(p,vec2(-1,-.85),vec2(.78,-.85),vec2(.6,-.5),vec2(-1,-.5));kr=kant(g+.022)-kant(g);kr=max(kr,.7*kant(ruta(vec2(o.z,p.y-.035),vec2(.25,.014),.003))*step(.55,fract(o.z*9.+.27)));rf=ruta(p-vec2(.86,-.37),vec2(.16,.013),.008);yp=-.14;\n' +
+    '#elif FRONT==17\n' +
+    '   la=ruta(p-vec2(.95,-.07),vec2(.23,.12),.02);\n' +
+    '   led=kant(la-.02)*step(.9,p.x)*step(.4,fract(p.y*26.))*step(.1,fract(p.x*9.));led=max(led,kant(la-.02)*linje(p.x-.86,.012));\n' +
+    '   g=max(max(ruta(vec2(q.x,p.y-.04),vec2(.8,.013),.005),ruta(vec2(q.x,p.y+.18),vec2(.8,.013),.005)),fyr(p,vec2(-1,-.85),vec2(1.6,-.85),vec2(1.6,-.36),vec2(-1,-.28)));\n' +
+    '   kr=.7*kant(ruta(vec2(o.z,p.y+.03),vec2(.25,.014),.003))*step(.55,fract(o.z*9.+.27));rf=ruta(p-vec2(.52,-.315),vec2(.12,.014),.008);yp=-.365;\n' +
+    '#elif FRONT==18\n' +
+    '   la=fyr(p,vec2(.5,-.1),vec2(1.3,-.11),vec2(1.3,.05),vec2(.38,.05));la=min(la,-fyr(p,vec2(.2,-.07),vec2(.84,-.055),vec2(.9,.012),vec2(.2,.02)));\n' +
+    '   led=max(kant(.009-abs(la-.014))*step(p.x,1.02),kant(la-.03)*step(.92,p.x)*.5);\n' +
+    '   g=fyr(p,vec2(-1,-.85),vec2(1.1,-.85),vec2(.8,-.47),vec2(-1,-.45));kr=.8*kant(ruta(vec2(o.z,p.y-.03),vec2(.22,.011),.003))*step(.6,fract(o.z*10.+.3));rf=ruta(p-vec2(.66,-.52),vec2(.09,.014),.008);yp=-.12;\n' +
     '#else\n' +
     '   la=max(ruta(vec2(o.z,p.y),vec2(B*1.2,.045),.01)-step(1.15,p.x),fyr(p,vec2(.66,-.1),vec2(1.15,-.085),vec2(1.15,.055),vec2(.6,.05)));\n' +
     '   led=max(linje(p.y-.022,.009),kant(la-.014)*step(.7,p.x)*step(p.y,.0)*kant(abs(fract((p.x-p.y*.5)*11.)-.5)-.2));\n' +
@@ -451,14 +478,14 @@
     '}else if(id==1){\n' +
     ' if(gl_FrontFacing==(uSpegel>0.)){ut=vec4(.01,.01,.02,1);return;}\n' +
     ' float k=abs(vE.w),sida=smoothstep(.5,.72,abs(N.z)),lut=1.-smoothstep(.9,.985,k);\n' +
-    ' float stig=FRONT==11?.065*smoothstep(.4,-1.8,o.x):0.;float g1=kant(vE.y-.028-stig)*kant(vE.z-.05-.045*lut)*sida;\n' +
+    ' float stig=FRONT==11?.065*smoothstep(.4,-1.8,o.x):FRONT==16?.09*smoothstep(-.6,-1.8,o.x):FRONT==17?.15*smoothstep(-.2,-1.6,o.x):FRONT==18?.05*smoothstep(-.6,-1.6,o.x):0.;float g1=kant(vE.y-.028-stig)*kant(vE.z-.05-.045*lut)*sida;\n' +
     ' float lst=0.;if(FRONT>9){float rk=o.x-uRuta.x-uRuta.y*vE.y,in0=min(min(vE.y-.028-stig,vE.z-.05-.045*lut),rk);lst=(kant(in0+.017)-kant(in0))*sida*step(.5,uRuta.z)*step(uRuta.z,1.5);if(FRONT==11)lst*=step(vE.y,.03+stig);g1*=kant(rk);if(uRuta.z>1.5)lst=linje(vE.z-.1,.013)*sida*kant(k-.12);}\n' +
     ' float g2=kant(vE.y-.03)*kant(.955-k)*(1.-sida)*kant(uMatt.y*.8-abs(o.z))*kant(k-.03);\n' +
-    ' float gl=max(g1,g2);float st=max(max(linje(o.x-uDorr.y-.03,.04),linje(o.x-uDorr.x+.02,.028)),FRONT==11?linje(o.x-uDorr.x-.3-.12*vE.y,.012):0.)*g1;\n' +
+    ' float gl=max(g1,g2);float st=max(max(linje(o.x-uDorr.y-.03,.04),linje(o.x-uDorr.x+.02,.028)),FRONT==11?linje(o.x-uDorr.x-.3-.12*vE.y,.012):FRONT>15?linje(o.x-uDorr.x+.27-.3*vE.y,.014):0.)*g1;\n' +
     ' float list=linje(vE.y-.02,.006)*sida;if(FRONT>9)list=0.;\n' +
     ' if(uStil.w>.5)farg=mix(farg,vec3(.012,.011,.018),smoothstep(.1,.085,vE.z)*smoothstep(.86,.92,k));\n' +
     ' if(uRuta.w>.5){float tg=kant(k-.985)*kant(uMatt.y*.5-abs(o.z))*step(.5,N.y);farg=mix(farg,vec3(.012,.011,.02),tg);metall*=1.-tg;}\n' +
-    ' if(uStil.z>.5&&uStil.z<1.5&&o.x<0.){float bp=kant(abs(o.z)-uMatt.y*(FRONT==15?.76-.2*vE.y:.67))*smoothstep(.12,.3,-N.x)*kant(.86-k);gl*=1.-bp;farg=mix(farg,vec3(.22,.004,.012),bp);if(FRONT>9){glod+=bp*vec3(2.1,.06,.09)*linje(abs(o.z)-uMatt.y*((FRONT==15?.83:.8)-.16*vE.y),.011)*(1.+uBroms*1.4);farg=mix(farg,vec3(.05,.003,.009),bp);}else glod+=bp*vec3(1.5,.05,.09)*(1.+uBroms*1.4);}\n' +
+    ' if(uStil.z>.5&&uStil.z<1.5&&o.x<0.){float bp=kant(abs(o.z)-uMatt.y*(FRONT==15?.76-.2*vE.y:.67))*(FRONT==17?kant(o.y-1.24):1.)*smoothstep(.12,.3,-N.x)*kant(.86-k);gl*=1.-bp;farg=mix(farg,vec3(.22,.004,.012),bp);if(FRONT>9){glod+=bp*vec3(2.1,.06,.09)*linje(abs(o.z)-uMatt.y*((FRONT==15?.83:.8)-.16*vE.y),.011)*(1.+uBroms*1.4);farg=mix(farg,vec3(.05,.003,.009),bp);}else glod+=bp*vec3(1.5,.05,.09)*(1.+uBroms*1.4);}\n' +
     ' if(gl>.001){vec3 in_=mix(vec3(.055,.035,.09),vec3(.012,.01,.03),smoothstep(0.,.3,vE.y));in_+=vec3(.16,.07,.05)*exp(-vE.y*14.)*(1.-st);farg=mix(farg,in_*(1.-.75*st),gl);metall*=1.-gl;skrov*=1.-gl;glans=mix(glans,1.7-.5*st,gl);}\n' +
     ' else farg*=1.-.7*0.;farg=mix(farg,vec3(.6),list*.9);farg=mix(farg,vec3(.78,.78,.86),lst);metall=mix(metall,1.,lst);\n' +
     '}else if(id==2){farg=vec3(.012,.011,.018);metall=0.;glans=.08;skrov=.9;if(vE.y>5.5){float r=length(o.xy);farg*=1.+.9*linje(r-.86,.008);}\n' +
@@ -472,13 +499,16 @@
     '  if(FRONT==10){w=.075+.13*r;ek=kant(w-e1);ljus=max(kant(e1-w+.035),.03);}\n' +
     '  else if(FRONT==12){w=.2*smoothstep(.2,.64,r);ek=kant(.047-abs(e1-w));ljus=max(kant(.026-abs(e1-w)),.04);}\n' +
     '  else if(FRONT==11){w=.03+.1*r;ek=kant(.046-abs(e1-w));ljus=max(kant(.03-abs(e1-w)),.04);}\n' +
+    '  else if(FRONT==16){w=.03+.13*r;ek=kant(.062-abs(e1-w));ljus=max(kant(.02-abs(e1-w-.02)),.035);}\n' +
+    '  else if(FRONT==17){ek=1.;w=.05+.3*r;ljus=max(kant(e1-w)*kant(r-.3),.03);}\n' +
+    '  else if(FRONT==18){float u=abs(fract((v+r*.9)/6.2832*10.)-.5)/10.*6.2832*r;ek=kant(u-.012-.02*r);ljus=.04+.12*linje(u-.05-.05*r,.012)*step(.2,r);}\n' +
     '  else if(FRONT==15){w=.02+.2*r;ek=kant(w-e1);ljus=max(kant(e1-w+.045),.03);}\n' +
     '  else if(FRONT==14){w=.07+.17*r;ek=kant(w-e1);ljus=.035+.3*kant(.012-abs(e1-w*.55))*step(.2,r);}\n' +
     '  else{w=.05+.22*r;ek=kant(w-e1);ljus=max(kant(e1-w*.52)*kant(r-.2),.03);}\n' +
-    '  ek=max(max(ek,kant(.15-r)),kant(r-.625));ljus=mix(ljus,FRONT==14?.07:1.,kant(r-.64));ek=mix(ek,max(.42,kant(.17-r)),blur*step(.17,r)*step(r,.615));}\n' +
+    '  ek=max(max(ek,kant(.15-r)),kant(r-.625));ljus=mix(ljus,FRONT==14||FRONT==18?.07:1.,kant(r-.64));ek=mix(ek,max(.42,kant(.17-r)),blur*step(.17,r)*step(r,.615));}\n' +
     '#endif\n' +
     ' farg=mix(vec3(.02,.018,.03),vec3(.5,.52,.62)*ljus,ek);metall=ek*.9;glans=ek*mix(.3,1.,ljus);skrov=.25;\n' +
-    ' float sb=kant(.47-r)*kant(r-.2)*(1.-ek);farg=mix(farg,vec3(.16),sb*.8);float a=atan(o.y,o.x);float ok=sb*step(.5,sin(a+.5))*kant(r-.27);farg=mix(farg,FRONT==11?vec3(.2):vec3(.8,.05,.06),ok);\n' +
+    ' float sb=kant(.47-r)*kant(r-.2)*(1.-ek);farg=mix(farg,vec3(.16),sb*.8);float a=atan(o.y,o.x);float ok=sb*step(.5,sin(a+.5))*kant(r-.27);farg=mix(farg,FRONT==11||FRONT>15?vec3(.2):vec3(.8,.05,.06),ok);\n' +
     ' N=normalize(N+vec3(0,0,0)+vec3(cos(v+uSnurr),sin(v+uSnurr),0.)*.25*ek*(e-.05)*6.);\n' +
     '}else if(id==4){farg=vec3(.014,.012,.022);metall=0.;glans=.25;skrov=.8;\n' +
     '}else if(id==6){\n' +
@@ -498,7 +528,7 @@
     'float mork=id==9||id==4?1.:mix(.35,1.,smoothstep(.05,.62,abs(vP.y)));c=c*mork+glod;\n' +
     'if(uSpegel<0.)c*=mix(1.,.35,smoothstep(0.,1.6,abs(vP.y)));ut=vec4(ton(c),1);}';
 
-  /** Bilens program. Front 10-15 är de tecknade bilarna: var och en får ett eget, annars tar starten tre gånger så lång tid. */
+  /** Bilens program. Front 10-18 är de tecknade bilarna: var och en får ett eget, annars tar starten tre gånger så lång tid. */
   function bilFs(front) { return BIL_FS.replace('precision highp float;', 'precision highp float;\n#define FRONT ' + front + '\n'); }
 
   var VAG_VS = '#version 300 es\nout vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p;gl_Position=vec4(p,.9999,1);}';

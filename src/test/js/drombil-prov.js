@@ -104,6 +104,14 @@ prov('MG5 är mörkblå och väger som den riktiga', () => {
   assert.strictEqual((kod.match(/egenLack \|\| /g) || []).length, 2, 'både bilden och provkörningen');
 });
 
+prov('varje tecknad bil har en egen front i shadern', () => {
+  const fronter = MODELLER.map(r => r[5 + 1]).filter(f => f > 9);
+  assert.strictEqual(new Set(fronter).size, fronter.length); assert.strictEqual(fronter.length, 9);
+  // 13 är den som ligger i #else
+  fronter.filter(f => f !== 13).forEach(f => assert.strictEqual((kod.match(new RegExp('#(el)?if FRONT==' + f + '\\b', 'g')) || []).length, 2, 'fram och bak: ' + f));
+  assert.ok(BILAR[modell('Volvo EX30')].stil[0] === 17 && BILAR[modell('Volvo XC60 T8')].stil[0] === 16 && BILAR[modell('Tesla Model 3')].stil[0] === 18);
+});
+
 prov('filbytet lyssnar på pointerdown, så att det går att gasa och svänga samtidigt', () => {
   // click skickas bara för första fingret
   assert.ok(/function ratta\(k, fil\) \{[^}]*addEventListener\('pointerdown'[^}]*byt\(fil\)/.test(kod));
