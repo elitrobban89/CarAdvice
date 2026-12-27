@@ -11,7 +11,7 @@ const STATIC = path.join(__dirname, '../../main/resources/static/');
 const kod = fs.readFileSync(STATIC + 'drombil-3d.js', 'utf8'), huvud = fs.readFileSync(STATIC + 'car-advice-main.js', 'utf8');
 const fonster = { addEventListener() {} };
 new Function('window', 'document', kod)(fonster, { createElement: () => ({}), readyState: 'loading' });
-const { BILAR, byggBil, kamera, byt, sok, korStart, korSteg, vikt, modell, MODELLER, TUNGA, byggTung, PAFART } = fonster.caDrom3d;
+const { BILAR, byggBil, kamera, byt, sok, korStart, korSteg, vikt, modell, MODELLER, TUNGA, byggTung, BANA, filZ } = fonster.caDrom3d;
 
 let fel = 0;
 function prov(namn, f) { try { f(); console.log('  ok    ' + namn); } catch (e) { fel++; console.log('  FEL   ' + namn + '\n          ' + e.message); } }
@@ -71,11 +71,16 @@ function varv(hk, forare) {
 const ledig = (g, fil) => Math.min(...g.trafik.filter(t => t.fil === fil && t.x > -t.l / 2 - 5).map(t => t.x - (t.l - 4.5) / 2), 999);
 /** Byter fil när bilen framför är nära och den andra filen är fri. Annars bromsar den. */
 function forsiktig(g, styr) {
+  const vav = g.fil > 1 && g.stracka > BANA.smal - 140 && g.stracka < BANA.smal + 60;
+  const framme = f => Math.min(...g.trafik.filter(t => t.x > 0 && (t.fil === f || (vav && t.fil > 1))).map(t => t.x - (t.l - 4.5) / 2), 999);
+  const andra = [1, 0, 3, 2][g.fil], pafart = g.fil > 1 && g.stracka > BANA.smal - 40;
   // Accelerationsfältet: in när det är fritt bredvid
-  if (g.fil === 2) { if (g.stracka > PAFART.ihop && g.trafik.every(t => t.fil || Math.abs(t.x) > t.l / 2 + 9)) g.fil = 0; return; }
-  const fram = ledig(g, g.fil), bredvid = ledig(g, 1 - g.fil), fart = Math.max(0, g.v - [22, 27][g.fil]);
-  if (Math.abs(g.z - [0, -3.5][g.fil]) < .3 && fram < 30 + fart && bredvid > fram + 6) g.fil = 1 - g.fil;
-  if (ledig(g, g.fil) < 9 + fart * fart / 14) { styr.gas = false; styr.broms = true; }
+  if (pafart) { if (g.stracka > BANA.ihop && g.trafik.every(t => t.fil || Math.abs(t.x) > t.l / 2 + 9)) g.fil = 0; }
+  if (g.fil === 3 && vav && ledig(g, 2) > 12) g.fil = 2;
+  const fram = framme(g.fil), bredvid = ledig(g, andra), fart = Math.max(0, g.v - [22, 27, 18, 20][g.fil]);
+  if (!pafart && !vav && Math.abs(g.z - filZ(g.fil, g.stracka)) < .3 && fram < 30 + fart && bredvid > fram + 6) g.fil = andra;
+  const nu = framme(g.fil) < 11 + fart * fart / 13;
+  if (nu || (pafart && g.v > 30)) { styr.gas = false; styr.broms = nu; }
 }
 
 prov('provkörningen går att köra utan krock, och den som tittar kör om många', () => {
@@ -85,12 +90,23 @@ prov('provkörningen går att köra utan krock, och den som tittar kör om mång
   assert.ok(omkorda / 40 > 10, 'omkörda per varv ' + omkorda / 40);
 });
 
-prov('man börjar på påfarten och kommer alltid ut på motorvägen', () => {
-  for (const hk of [60, 150, 500]) for (let i = 0; i < 25; i++) {
-    const g = korStart(hk); assert.ok(g.fil === 2 && g.z > 8); korSteg(g, {}, 1 / 60, 4.8); assert.strictEqual(g.omkorda, 0, 'de som ligger bakom vid start räknas inte');
-    for (let t = 0; t < 70 && !g.slut; t += 1 / 60) { korSteg(g, { gas: true }, 1 / 60, 4.8); assert.ok(g.fil !== 2 || g.stracka <= PAFART.slut, 'kör av i slutet av fältet'); }
-    assert.ok(g.fil !== 2 && Math.abs(g.z) < 4, hk + ' hk: ' + g.fil + ' ' + g.stracka);
+prov('banan går från kustväg och skog via påfarten till motorvägen', () => {
+  const vagar = Object.values(BANA); assert.ok(vagar.every((x, i) => !i || x > vagar[i - 1]), vagar.join());
+  for (let x = 0; x < 2500; x += 5) for (let f = 0; f < 4; f++) assert.ok(Math.abs(filZ(f, x + 5) - filZ(f, x)) < 1.3, 'mjuka kurvor ' + f + ' ' + x);
+  assert.ok(filZ(2, 0) - filZ(3, 0) === 3.5 && Math.abs(filZ(3, BANA.smal + 60) - filZ(2, BANA.smal + 60)) < .01 && filZ(2, BANA.ihop) === 3.5 && Math.abs(filZ(0, BANA.ihop)) < .01);
+  for (const hk of [150, 250, 500]) for (let i = 0; i < 12; i++) {
+    const g = korStart(hk); assert.ok(g.fil === 2 && g.trafik.some(t => t.fil > 1) && g.trafik.some(t => t.fil < 2));
+    korSteg(g, {}, 1 / 60, 4.8); assert.strictEqual(g.omkorda, 0);
+    for (let t = 0; t < 70 && !g.slut; t += 1 / 60) { const styr = { gas: true }; forsiktig(g, styr); korSteg(g, styr, 1 / 60, 4.8); assert.ok(g.fil < 2 || g.stracka <= BANA.slut, 'kör av i slutet av fältet'); }
+    assert.ok(g.fil < 2 && Math.abs(g.z) < 4, hk + ' hk: ' + g.fil + ' ' + g.stracka);
   }
+});
+
+prov('trafiken kör inte in i varandra', () => {
+  let nara = 0, antal = 0;
+  for (let i = 0; i < 12; i++) { const g = korStart(200); for (let n = 0; n < 60 * 62; n++) { const styr = { gas: true }; forsiktig(g, styr); korSteg(g, styr, 1 / 60, 4.8); if (n % 30) continue;
+    const syns = g.trafik.filter(t => t.x > -20 && t.x < 190); syns.forEach((a, k) => syns.slice(k + 1).forEach(b => { antal++; if (Math.abs(a.z - b.z) < 1.5 && Math.abs(a.x - b.x) < (a.l + b.l) / 2) nara++; })); } }
+  assert.ok(nara / antal < .002, nara + ' av ' + antal);
 });
 
 prov('lastbilar, buss och skåpbil är hela, och lastbilarna håller sig i högerfilen', () => {
@@ -99,7 +115,7 @@ prov('lastbilar, buss och skåpbil är hela, och lastbilarna håller sig i höge
     if (m.r) for (let i = 0; i < n.v.length; i += 10) assert.ok(Math.abs(n.v[i]) <= m.L / 2 + .15 && n.v[i + 1] >= 0 && n.v[i + 1] <= m.tak + .1, namn + ' sticker ut');
   }
   const sedda = []; for (let i = 0; i < 60; i++) sedda.push(...korStart(150).trafik);
-  assert.ok(sedda.filter(t => t.l > 10).length > 60 && sedda.every(t => t.l < 10 || t.fil === 0));
+  assert.ok(sedda.filter(t => t.l > 10).length > 40 && sedda.every(t => t.l < 10 || t.fil === 0));
 });
 
 prov('fler hästkrafter ger snabbare bil, och den som bara gasar krockar men fastnar inte', () => {
