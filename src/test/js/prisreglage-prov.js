@@ -228,7 +228,6 @@ prov("startläget är el på publik laddning och 500 mil, och Nollställ ger sam
   if (!/CA_KM_FORVAL = '500', CA_KM_SNITT = '1243'/.test(kalla)) throw new Error("körsträckans förval är inte 500 mil");
   for (const n of ["caForvalStartlage", "caResetForm"])
     if (!/(chg|getElementById\('ca-charger'\))\.value\s*= 'false'/.test(utanKommentarer(klippUt(n)))) throw new Error(n + " förväljer laddare hemma");
-  if (!/!fuel\.dataset\.rord\) fuel\.value = 'el';/.test(utanKommentarer(klippUt("caUpdateFuelVisibility")))) throw new Error("el är inte förvalt utan laddare");
 });
 
 prov("ett jämnt belopp får nivån det avslutar, inte nästa", () => {

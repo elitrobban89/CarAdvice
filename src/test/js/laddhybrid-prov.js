@@ -168,6 +168,19 @@ prov("drivmedelsrutan syns för suv och göms för elbil/laddhybrid som KATEGORI
     throw new Error("drivmedelsrutan syns på elbilskategorin");
 });
 
+prov("familjebil är el utan laddare, medan SUV och småbil är bensin eller hybrid tills man har laddare", () => {
+  const drivmedel = (kategori, laddbox, rord) => {
+    const m = miljo(kategori, rord || "spelar ingen roll", laddbox);
+    m.scope.caForvalPaus = false;
+    if (rord) m.el["ca-fuel"].dataset.rord = "1";
+    kor("caUpdateFuelVisibility", SYNLIGHET, m.scope, []);
+    return m.el["ca-fuel"].value;
+  };
+  const fick = [["familjebil", "false"], ["familjebil", "true"], ["suv", "false"], ["suv", "true"], ["smaabil", "false"], ["smaabil", "true"], ["familjebil", "false", "bensin"]].map((x) => drivmedel(...x)).join();
+  const vill = "el,el,spelar ingen roll,el,spelar ingen roll,el,bensin";
+  if (fick !== vill) throw new Error(fick);
+});
+
 prov("bensin-SUV behåller växellådsvalet", () => {
   const el = synlighet("suv", "bensin");
   if (el["ca-transmission-field"].style.display === "none")

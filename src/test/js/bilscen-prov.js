@@ -136,6 +136,16 @@ prov("elbilens uppgifter delas upp efter frågan man har", () => {
   assert.deepStrictEqual(d["Bagageutrymme"], { "Med baksätet": "490 liter" });
 });
 
+prov("laddintervallet räknas på formulärets mil, inte på milen när svaret hämtades", () => {
+  const caSattLaddning = new Function(klippUt("caSattLaddning") + "\nreturn caSattLaddning;")();
+  const m3 = { carType: "EV", wltpKm: 430, summerKm: 365, daysPerCharge: 6, daysLabel: "ladda var 6:e dag" };
+  // Samma tal som servern ger för Tesla Model 3
+  for (const [mil, dagar] of [[500, 16], [1243, 6], [3000, 3]]) assert.strictEqual(caSattLaddning({ ...m3 }, mil * 10).daysPerCharge, dagar);
+  assert.strictEqual(caSattLaddning({ ...m3 }, 5000).daysLabel, "ladda var 16:e dag");
+  assert.strictEqual(caSattLaddning({ carType: "PHEV", wltpKm: 60, summerKm: 51 }, 12430).daysPerCharge, 1);
+  assert.strictEqual(caSattLaddning(null, 5000), null);
+});
+
 prov("verklig räckvidd är WLTP minus 15 %, som i Elbilsladdning", () => {
   for (const wltp of [320, 400, 455, 528, 611]) {
     const mil = caTejpRader({ wltpKm: wltp }, null)[0].sidor[0].text;

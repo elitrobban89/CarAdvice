@@ -731,7 +731,7 @@ var CA_FUEL_PRICES = { bensin: 18, diesel: 17.5 };
 
 var caHasSearched = false;
 var caInitialValues = {};
-var caCurrentRecs = null;
+var caCurrentRecs = null, caKortRecs = null;   // caKortRecs är bilarna som korten visar just nu
 var caSavedFromServer = [];
 var caCurrentKm = 15000;
 var caCurrentCategory = '';
@@ -1456,12 +1456,16 @@ function caUpdateFuelVisibility() {
   if (hide) {
     document.getElementById('ca-fuel').value = 'spelar ingen roll';
   } else {
-    // EL ÄR FÖRVALET, med eller utan laddbox. Den som svarar nej laddar publikt, och servern
-    // väljer då bilar med lång räckvidd. Raden under laddarfrågan visar drivmedlet.
+    // FAMILJEBIL ÄR EL, med eller utan laddbox. Den som svarar nej laddar publikt, och servern
+    // väljer då bilar med lång räckvidd. SUV och småbil är el bara med laddare hemma, annars bensin
+    // eller hybrid. Raden under laddarfrågan visar drivmedlet.
     //
     // Rör aldrig ett eget val (dataset.rord) — samma regel som växellådan och åldern.
     var fuel = document.getElementById('ca-fuel');
-    if (!caForvalPaus && fuel && !fuel.dataset.rord) fuel.value = 'el';
+    if (!caForvalPaus && fuel && !fuel.dataset.rord) {
+      var chg = document.getElementById('ca-charger');
+      fuel.value = cat === 'familjebil' || (chg && chg.value === 'true') ? 'el' : 'spelar ingen roll';
+    }
   }
 
   // VÄXELLÅDAN följer numera drivmedlet också, inte bara kategorin. Kategorivägen dolde den
@@ -1538,7 +1542,7 @@ function caDrivmedelsrad() {
   else if (v === 'diesel')   text = caValIkon('diesel') + 'Diesel';
   else if (v === 'hybrid')   text = caValIkon('hybrid') + 'Hybrid (ej laddbar)';
   else if (chg && chg.value === 'false' && k === 'familjebil') text = caValIkon('alla') + 'Bensin eller hybrid, och en elbil om budgeten räcker';
-  else if (chg && chg.value === 'false') text = caValIkon('bensin') + 'Bensin eller elhybrid — inget laddbart';
+  else if (chg && chg.value === 'false') text = caValIkon('bensin') + 'Bensin eller hybrid';
   else                       text = caValIkon('alla') + 'Spelar ingen roll';
 
   rad.style.display = '';
@@ -1869,12 +1873,12 @@ var CA_ALDER_PER_KATEGORI = { elbil: '5', laddhybrid: '5', familjebil: '5', suv:
  * Familjebilen, som är startläget, står på 200 000 sedan 2026-12-26 på användarens begäran. Med el
  * räcker det till Kona Electric, MG5 och MG4.
  *
- * El-SUV:arna från 2022–2023 års företags- och leasingavtal har nått begagnatmarknaden i
- * stora volymer, och det är därför en SUV numera bär el i stället för inget alls.
+ * Bara familjebilen bär el. SUV och småbil är bensin eller hybrid tills man säger att man har
+ * laddare hemma, se caUpdateFuelVisibility.
  */
 var CA_KAT_FORVAL = {
   familjebil: { budget: 200000, drivmedel: 'el', hint: 'el · 200k' },
-  suv:        { budget: 250000, drivmedel: 'el', hint: 'el · 250k' },
+  suv:        { budget: 250000,                  hint: '250k' },
   elbil:      { budget: 300000,                  hint: '300k' },
   laddhybrid: { budget: 250000,                  hint: '250k' },
   smaabil:    { budget: 130000,                  hint: '130k' }
@@ -3136,7 +3140,7 @@ function caSpecHtml(r, delar, utanTyp) {
   return '<div class="ca-spec' + (utanTyp ? ' ca-spec-mer' : '') + '">' + (typ ? '<span class="ca-ev-badge">' + typ + '</span>' : '') +
     '<div class="ca-spec-rutor">' + delar.map(function(d) {
       var fig = caLevandeFigur(d.rubrik, r), ton = (CA_SPEC_IKON[d.rubrik] || ['#a78bfa'])[0];
-      return '<section class="ca-spec-del' + (d.bred ? ' ca-spec-bred' : '') + '" style="--b:' + ton + ';--m:color-mix(in srgb,' + ton + ' 48%,#0d0826)"><h4>' + caSpecIkon(d.rubrik) + '<span>' + d.rubrik.replace('utrymme', '&shy;utrymme') + '</span></h4>' +
+      return '<section data-del="' + d.rubrik + '" class="ca-spec-del' + (d.bred ? ' ca-spec-bred' : '') + '" style="--b:' + ton + ';--m:color-mix(in srgb,' + ton + ' 48%,#0d0826)"><h4>' + caSpecIkon(d.rubrik) + '<span>' + d.rubrik.replace('utrymme', '&shy;utrymme') + '</span></h4>' +
         (fig ? '<div class="ca-lf-ruta">' + fig.svg + (fig.not ? '<small>' + fig.not + '</small>' : '') + '</div>' : '') + '<dl>' + d.rader.map(function(x) {
         return '<div' + (x.tips ? ' title="' + caEsc(x.tips) + '"' : '') + '><dt>' + caSpecIkon(x.etikett) + caEsc(x.etikett) + '</dt><dd>' + caEsc(x.varde) + '</dd></div>';
       }).join('') + '</dl></section>';
@@ -3576,6 +3580,12 @@ function caScenFakta(recs) {
   return ut;
 }
 
+function caScenRader(fakta) {
+  return fakta.map(function(f, nr) {
+    return '<span class="ca-scen-rad' + (f.bast ? ' ca-scen-bast" title="Bäst av bilarna' : '') + '"><span>' + f.etikett + '</span><b>' + f.varde + '</b>' + (f.andel ? '<i style="--n:' + f.andel.toFixed(3) + ';--i:' + nr + '"></i>' : '') + '</span>';
+  }).join('');
+}
+
 function caScenHtml(recs) {
   var fakta = caScenFakta(recs);
   return '<div class="ca-scen" style="--ca-antal:' + recs.length + '">' +
@@ -3594,9 +3604,7 @@ function caScenHtml(recs) {
           '<span class="ca-scen-info">' +
             '<span class="ca-scen-namn">' + caEsc(r.title) + '</span>' +
             '<span class="ca-scen-pris">' + caEsc(pris) + '</span>' +
-            '<span class="ca-scen-fakta">' + fakta[i].map(function(f, nr) {
-              return '<span class="ca-scen-rad' + (f.bast ? ' ca-scen-bast" title="Bäst av bilarna' : '') + '"><span>' + f.etikett + '</span><b>' + f.varde + '</b>' + (f.andel ? '<i style="--n:' + f.andel.toFixed(3) + ';--i:' + nr + '"></i>' : '') + '</span>';
-            }).join('') + '</span>' +
+            '<span class="ca-scen-fakta">' + caScenRader(fakta[i]) + '</span>' +
             '<span class="ca-scen-val"></span>' +
           '</span>' +
         '</span></button>';
@@ -3784,6 +3792,9 @@ function caRenderCards(recommendations) {
   var omgang = document.getElementById('ca-omgang');
   if (omgang) omgang.remove();
   recommendations.forEach(caRecIMil);
+  caKortRecs = recommendations;
+  caLasKm();
+  recommendations.forEach(function(r) { caSattLaddning(r.evSpec, caCurrentKm); });
   caRestoreResults();
   var container = document.getElementById('ca-cards');
   container.classList.add('fading');
@@ -4268,6 +4279,7 @@ function caRitaJamforval(recs) {
     return '<button type="button" data-i="' + i + '">' + caEsc(caModellNamn(r.title.replace(/\s*\(\d{4}\)\s*$/, ''))) + '</button>';
   }).join('') + '</div>';
   cmp.parentNode.insertBefore(ruta, cmp);
+  ruta._rita = rita;
   function rita() {
     ruta.querySelectorAll('button').forEach(function(b) { b.setAttribute('aria-pressed', String(valda.indexOf(+b.dataset.i) >= 0)); });
     caRenderCompare(valda.slice().sort().map(function(i) { return recs[i]; }));
@@ -4295,6 +4307,7 @@ function caRenderCompare(recs, targetEl) {
   var cmp = targetEl || document.getElementById('ca-compare');
   if (!cmp || !recs || recs.length < 2) return;
   recs.forEach(caRecIMil);
+  recs.forEach(function(r) { caSattLaddning(r.evSpec, caCurrentKm); });
   var hasEv   = recs.some(function(r){ return r.evSpec; });
   var hasFuel = recs.some(function(r){ return caIceSpec(r); });
   // Kolumnfärgerna är desamma som bilkortens 1/2/3 — samma bil ska bära samma färg hela vägen
@@ -6141,8 +6154,9 @@ function caFcRitaTejp() {
   if (!rad) return;
   // Raderna gäller elbilar, och när jämförelsen är klar står samma tal där.
   if (!caFcSpec[0] || !caFcSpec[1] || caFcRecs) { rad.innerHTML = ''; return; }
+  caLasKm();
   var bilar = [0, 1].map(function(i) {
-    return caFcSpec[i] || caFcPris[i] ? Object.assign({}, caFcSpec[i], { blocketKr: caFcPris[i] ? caFcPris[i].minKr : 0 }) : null;
+    return caFcSpec[i] || caFcPris[i] ? Object.assign({}, caSattLaddning(caFcSpec[i], caCurrentKm), { blocketKr: caFcPris[i] ? caFcPris[i].minKr : 0 }) : null;
   });
   rad.innerHTML = caTejpHtml(bilar[0], bilar[1]);
 }
@@ -6167,27 +6181,59 @@ function caFcVisaPris(input) {
 // Senaste fria jämförelsen, så att den kan räknas om när körsträckan ändras.
 var caFcRecs = null;
 
-/** Ny körsträcka i formuläret: laddintervall och kostnader i den fria jämförelsen räknas om direkt. */
-function caKmAndrad() {
+/** Körsträckan som står i formuläret gäller allt som visas. */
+function caLasKm() {
   var falt = document.getElementById('ca-km'), km = falt ? parseInt(falt.value) * 10 : 0;
-  if (!(km >= 1000)) return;
-  ['ca-fc-car1', 'ca-fc-car2'].forEach(function(id) {
-    var bil = document.getElementById(id);
-    if (bil && bil.value) caFcVisaSpec(bil);
+  if (km >= 1000) caCurrentKm = km;
+}
+
+/**
+ * Hur ofta bilen laddas på en viss körsträcka. Samma uträkning som EvSpecService.toDto: 80 ner till 20 %
+ * av sommarräckvidden, och hela batteriet för en laddhybrid. Räknas här så att ett sparat svar aldrig
+ * visar intervallet för en annan körsträcka.
+ */
+function caSattLaddning(ev, km) {
+  var sommar = ev ? ev.summerKm || Math.floor((ev.wltpKm || 0) * 0.85) : 0;
+  if (!(sommar > 0) || !(km > 0)) return ev;
+  var d = Math.max(1, Math.round(sommar * (ev.carType === 'PHEV' ? 1 : 0.6) / (km / 365)));
+  ev.daysPerCharge = d;
+  ev.daysLabel = d === 1 ? 'ladda varje dag' : d === 2 ? 'ladda varannan dag' : 'ladda var ' + d + ':e dag';
+  return ev;
+}
+
+/** Bilkortens laddintervall och kostnad på den nya körsträckan. Resten av korten rörs inte. */
+function caKortNyKm() {
+  var recs = caKortRecs;
+  if (!recs || !document.getElementById('ca-kort-0')) return;
+  recs.forEach(function(r) { caSattLaddning(r.evSpec, caCurrentKm); });
+  var fakta = caScenFakta(recs);
+  function byt(gammal, html) {
+    if (!gammal || !html) return;
+    var ny = document.createElement('div');
+    ny.innerHTML = html;
+    ny = ny.querySelector('.ca-spec-del') || ny.firstElementChild;
+    if (gammal.classList.contains('ca-spec-bred')) ny.classList.add('ca-spec-bred'); else ny.classList.remove('ca-spec-bred');
+    gammal.replaceWith(ny);
+    caIkonVila(ny.classList.contains('ca-spec-del') ? [ny] : ny.querySelectorAll('.ca-kost'));
+  }
+  recs.forEach(function(r, i) {
+    var kort = document.getElementById('ca-kort-' + i), rader = document.querySelector('#ca-scenkort-' + i + ' .ca-scen-fakta');
+    if (rader) rader.innerHTML = caScenRader(fakta[i]);
+    if (!kort) return;
+    byt(kort.querySelector('.ca-tco'), caTcoHtml(r, caCurrentKm));
+    byt(kort.querySelector('.ca-spec-del[data-del="Hur ofta ladda?"]'),
+      caSpecHtml(r, caSpecSektioner(r).filter(function(d) { return d.rubrik === 'Hur ofta ladda?'; }), true));
   });
-  var recs = caFcRecs;
-  if (!recs) return;
-  Promise.all(recs.map(function(r) {
-    if (!r.evSpec) return r;
-    return fetch(CA_API_BASE + '/api/ev-spec?car=' + encodeURIComponent(r.title) + '&kmPerYear=' + km)
-      .then(function(s) { return s.json(); })
-      .then(function(d) { return d && d.wltpKm > 0 ? Object.assign({}, r, { evSpec: d }) : r; });
-  })).then(function(nya) {
-    // Har körsträckan eller bilarna bytts medan svaret var i luften gäller det senare.
-    if (caFcRecs !== recs || parseInt(falt.value) * 10 !== km) return;
-    caCurrentKm = km;
-    caFcRenderResult(nya, true);
-  }).catch(function() { /* jämförelsen står kvar som den var */ });
+  var val = document.getElementById('ca-cmp-val');
+  if (val && val._rita) val._rita(); else if (recs.length <= 3) caRenderCompare(recs);
+}
+
+/** Ny körsträcka i formuläret: laddintervall och kostnader räknas om direkt, på korten och i jämförelserna. */
+function caKmAndrad() {
+  caLasKm();
+  caFcRitaTejp();
+  caKortNyKm();
+  if (caFcRecs) caFcRenderResult(caFcRecs, true);
 }
 
 /**
@@ -6219,15 +6265,11 @@ function caFcVisaSpec(input) {
   var namn = (input.value || '').trim();
   if (!namn) { visa(null); return; }
 
-  // Körsträckan styr "ladda var N:e dag" — läs formulärets värde så rutan säger samma sak
-  // som kortet skulle ha gjort för samma sökning. Den ingår därför i cachenyckeln: annars
-  // hade en ändrad körsträcka fått tillbaka gamla laddintervallet ur cachen.
-  var milEl = document.getElementById('ca-km');
-  var km = milEl && parseInt(milEl.value) > 0 ? parseInt(milEl.value) * 10 : 12430;
-  var nyckel = namn + '@' + km;
+  // Laddintervallet räknas när rutan ritas (caSattLaddning), så svaret gäller för alla körsträckor.
+  var nyckel = namn;
   if (caFcSpecCache[nyckel] !== undefined) { visa(caFcSpecCache[nyckel]); return; }
 
-  fetch(CA_API_BASE + '/api/ev-spec?car=' + encodeURIComponent(namn) + '&kmPerYear=' + km)
+  fetch(CA_API_BASE + '/api/ev-spec?car=' + encodeURIComponent(namn))
     .then(function (r) { return r.json(); })
     .then(function (d) {
       caFcSpecCache[nyckel] = d;
@@ -6524,6 +6566,7 @@ function caFcRenderResult(recs, omrakning) {
   if (!result || !recs || recs.length < 2) return;
 
   if (!omrakning) caMinimizeResults();
+  caLasKm();
   caFcRecs = recs;
   caFcRitaTejp();
 
