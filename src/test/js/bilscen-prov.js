@@ -24,10 +24,10 @@ function klippUt(namn) {
   throw new Error("hittade inte slutet på " + namn);
 }
 
-const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caMyntVarde, caMyntRulle, caSakerhetHtml } = new Function(
+const { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caSakerhetHtml } = new Function(
   "function caPlattRubrik(i, t) { return t; }\nvar caFigurNr = 0, caIsLeasing = false, caCurrentKm = 15000;\nfunction caScenTco(r) { return r.tco ? { perMonth: r.tco } : null; }\n" +
-  ["caVerkligKm", "caMyntVarde", "caMyntRulle", "caEsc", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLaddKalender", "caLevandeFigur", "caSakerhetHtml"].map(klippUt).join("\n") +
-  "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caMyntVarde, caMyntRulle, caSakerhetHtml };")();
+  ["caVerkligKm", "caEsc", "caTejpRader", "caStallning", "caRing3d", "caMil", "caKmTillMil", "caRecIMil", "caFigur", "caCmpVinnare", "caIceSpec", "caParsePrice", "caScenMatt", "caScenFakta", "caStapelData", "caValueLabelCombustion", "caSpecSektioner", "caUppgiftSvg", "caUppgiftLada", "caLaddKalender", "caLevandeFigur", "caSakerhetHtml"].map(klippUt).join("\n") +
+  "\nreturn { caTejpRader, caStallning, caRing3d, caScenFakta, caStapelData, caSpecSektioner, caKmTillMil, caRecIMil, caFigur, caLevandeFigur, caSakerhetHtml };")();
 
 let fel = 0;
 function prov(namn, fn) {
@@ -43,9 +43,12 @@ const phev   = { title: "Kia Sportage", evSpec: { carType: "PHEV", wltpKm: 70 },
 
 console.log("Bilscenens siffror");
 
-prov("bäst märks på rätt bil: lägst kostnad, störst bagage", () => {
+prov("korten visar batteriet i stället för totalkostnaden, och bäst märks på rätt bil", () => {
   const f = caScenFakta([diesel, bensin, el]);
-  assert.deepStrictEqual(f.map((x) => rad(x, "Totalkostnad").bast), [false, false, true]);
+  assert.ok(f.every((x) => !rad(x, "Totalkostnad")));
+  const ev = (batteryKwh, carType = "EV") => ({ title: "El", evSpec: { carType, wltpKm: 400, batteryKwh } });
+  const b = caScenFakta([ev(55.4), ev(77), ev(18, "PHEV"), bensin]).map((x) => rad(x, "Batteri"));
+  assert.deepStrictEqual(b.map((x) => x && [x.varde, x.bast]), [["55,4 kWh", false], ["77 kWh", true], undefined, undefined]);
   assert.strictEqual(rad(f[1], "Bagage").bast, true);
 });
 
@@ -88,10 +91,13 @@ prov("strecket mäts mot det största värdet, och ett ensamt värde får inget 
   assert.strictEqual(rad(f[2], "Verklig räckvidd").andel, 0);
 });
 
-prov("myntrullen har ett mynt per påbörjad skiva och ryms på 40 mynt", () => {
-  const antal = (n) => (caMyntRulle(n, "#fff").match(/ca-lf-mynt/g) || []).length;
-  assert.deepStrictEqual([33.6, 3, 0.4, 0].map(antal), [34, 3, 1, 0]);
-  assert.deepStrictEqual([168000, 200000, 201000, 600000].map(caMyntVarde), [5000, 5000, 10000, 25000]);
+prov("elbilskortet länkar till samma bil i Elbilsladdning, laddhybriden och bensinbilen inte", () => {
+  const caElappBanner = new Function("caEsc", "caValIkon", "var caCurrentKm = 5000;\n" + klippUt("caElappLank") + "\n" + klippUt("caElappBanner") + "\nreturn caElappBanner;")((t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"), () => "");
+  const html = caElappBanner({ title: "Tesla Model 3 (2021)", evSpec: { carType: "EV", wltpKm: 430, batteryKwh: 55.4 } }, 0);
+  assert.ok(html.includes("/elbilsladdning/?bil=Tesla%20Model%203&amp;kwh=55.4&amp;km=430&amp;mil=500"), html.slice(0, 200));
+  assert.ok(html.includes("Allt om Tesla Model 3<"));
+  assert.strictEqual(caElappBanner({ title: "Volvo XC60 T8", evSpec: { carType: "PHEV", wltpKm: 80 } }, 0), "");
+  assert.strictEqual(caElappBanner({ title: "Skoda Kamiq" }, 0), "");
 });
 
 const stapel = (bilar, etikett) => rad(caStapelData(bilar), etikett);
