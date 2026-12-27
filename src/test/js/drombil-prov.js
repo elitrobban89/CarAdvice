@@ -68,14 +68,14 @@ function varv(hk, forare) {
   for (let t = 0; t < 70 && !g.slut; t += 1 / 60) { const styr = { gas: true, broms: false }; forare(g, styr); korSteg(g, styr, 1 / 60, 4.8); topp = Math.max(topp, g.v); }
   return { g, topp };
 }
-const ledig = (g, fil) => Math.min(...g.trafik.filter(t => t.fil === fil && t.x > -t.l / 2 - 5).map(t => t.x - (t.l - 4.5) / 2), 999);
+const ledig = (g, fil) => Math.min(...g.trafik.filter(t => !t.trasig && t.fil === fil && t.x > -t.l / 2 - 5).map(t => t.x - (t.l - 4.5) / 2), 999);
 /** Byter fil när bilen framför är nära och den andra filen är fri. Annars bromsar den. */
 function forsiktig(g, styr) {
   const vav = g.fil > 1 && g.stracka > BANA.smal - 140 && g.stracka < BANA.smal + 60;
-  const framme = f => Math.min(...g.trafik.filter(t => t.x > 0 && (t.fil === f || (vav && t.fil > 1))).map(t => t.x - (t.l - 4.5) / 2), 999);
+  const framme = f => Math.min(...g.trafik.filter(t => !t.trasig && t.x > 0 && (t.fil === f || (vav && t.fil > 1))).map(t => t.x - (t.l - 4.5) / 2), 999);
   const andra = [1, 0, 3, 2][g.fil], pafart = g.fil > 1 && g.stracka > BANA.smal - 40;
   // Accelerationsfältet: in när det är fritt bredvid
-  if (pafart) { if (g.stracka > BANA.ihop && g.trafik.every(t => t.fil || Math.abs(t.x) > t.l / 2 + 9)) g.fil = 0; }
+  if (pafart) { if (g.stracka > BANA.ihop && g.trafik.every(t => t.trasig || t.fil || Math.abs(t.x) > t.l / 2 + 9)) g.fil = 0; }
   if (g.fil === 3 && vav && ledig(g, 2) > 12) g.fil = 2;
   const fram = framme(g.fil), bredvid = ledig(g, andra), fart = Math.max(0, g.v - [22, 27, 18, 20][g.fil]);
   if (!pafart && !vav && Math.abs(g.z - filZ(g.fil, g.stracka)) < .3 && fram < 30 + fart && bredvid > fram + 6) g.fil = andra;
@@ -123,6 +123,31 @@ prov('fler hästkrafter ger snabbare bil, och den som bara gasar krockar men fas
   assert.ok(tid(300) < tid(150) && tid(150) < tid(75) && tid(204) > 5 && tid(204) < 12, [75, 150, 204, 300].map(tid).map(x => x.toFixed(1)).join(' '));
   const { g } = varv(150, () => {});
   assert.ok(g.krockar > 0 && g.stracka > 600 && Number.isFinite(g.v), g.krockar + ' ' + g.stracka);
+});
+
+prov('den man rammar går sönder, kanar ur filen och går att köra om', () => {
+  const T = (x, fil, kat, z) => ({ x, fil, kat, l: (TUNGA[kat] || { L: 4.5 }).L, raknad: false, z });
+  // [fil, det man rammar, plats, mitt i ett filbyte]
+  for (const [fil, kat, plats] of [[2, 'suv', 200], [3, 'elbil', 200], [0, 'sport', 1900], [1, 'elbil', 1900], [0, 'lastbil', 1900], [1, 'skapbil', 1900]]) {
+    const g = korStart(200), t = T(TUNGA[kat] ? 14 : 9, fil, kat); g.start = 0; g.stracka = plats; g.v = 34; g.fil = g.forra = g.fran = fil; g.z = filZ(fil, plats); g.trafik = [t];
+    let smallar = 0, innan = 0;
+    for (let i = 0; i < 60 * 5 && g.trafik[0] === t; i++) { innan = g.v; if (korSteg(g, { gas: true }, 1 / 60, 4.8)) { smallar++; assert.ok(g.v < innan && g.v > innan * .4, 'tappar fart men stannar inte'); }
+      if (t.trasig && Math.abs(t.x) < (4.8 + t.l) / 2 - .3) assert.ok(Math.abs(t.z - g.z) > 1.75, kat + ' i fil ' + fil + ' står i vägen: ' + (t.z - g.z).toFixed(2) + ' vid ' + t.x.toFixed(1)); }
+    assert.ok(t.trasig && smallar === 1 && g.krossade === 1 && g.omkorda === 0 && t.x < 0, kat + ' i fil ' + fil + ': ' + smallar + ' ' + g.omkorda + ' ' + t.x);
+    assert.ok(g.fil === fil && [t.x, t.z, t.gir].every(Number.isFinite));
+  }
+  // Från sidan: en personbil går sönder, en lastbil håller och man studsar tillbaka
+  for (const kat of ['suv', 'lastbil']) {
+    const g = korStart(200), t = T(0, 0, kat, 0); g.start = 0; g.stracka = 1900; g.v = 22; g.forra = 1; g.fran = 1; g.z = -3.5; g.fil = 0; g.trafik = [t];
+    for (let i = 0; i < 60; i++) korSteg(g, {}, 1 / 60, 4.8);
+    assert.strictEqual(!!t.trasig, kat === 'suv', kat); assert.strictEqual(g.fil, kat === 'suv' ? 0 : 1, kat);
+  }
+});
+
+prov('det lönar sig att köra snyggt i stället för att ramma alla', () => {
+  let ramma = 0, snyggt = 0, krossade = 0;
+  for (let i = 0; i < 25; i++) { const a = varv(200, () => {}).g; ramma += a.omkorda; krossade += a.krossade; snyggt += varv(200, forsiktig).g.omkorda; }
+  assert.ok(krossade / 25 > 2 && snyggt > ramma, 'krossade ' + krossade / 25 + ', omkörda ' + ramma / 25 + ' mot ' + snyggt / 25);
 });
 
 prov('snabba bilar är snabbare än långsamma, med 0-100 nära verkligheten', () => {
