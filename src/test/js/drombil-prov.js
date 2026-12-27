@@ -106,9 +106,10 @@ prov('MG5 är mörkblå och väger som den riktiga', () => {
 
 prov('varje tecknad bil har en egen front i shadern', () => {
   const fronter = MODELLER.map(r => r[5 + 1]).filter(f => f > 9);
-  assert.strictEqual(new Set(fronter).size, fronter.length); assert.strictEqual(fronter.length, 9);
+  assert.strictEqual(new Set(fronter).size, fronter.length); assert.strictEqual(fronter.length, 13);
   // 13 är den som ligger i #else
   fronter.filter(f => f !== 13).forEach(f => assert.strictEqual((kod.match(new RegExp('#(el)?if FRONT==' + f + '\\b', 'g')) || []).length, 2, 'fram och bak: ' + f));
+  assert.ok(BILAR[modell('MG ZS EV Long Range')].stil[0] === 19 && BILAR[modell('MG ZS')].stil[0] < 9 && BILAR[modell('Toyota Corolla Touring Sports')].stil[0] === 20 && BILAR[modell('Škoda Enyaq iV 80')].stil[0] === 21 && BILAR[modell('Škoda Kamiq')].stil[0] === 22);
   assert.ok(BILAR[modell('Volvo EX30')].stil[0] === 17 && BILAR[modell('Volvo XC60 T8')].stil[0] === 16 && BILAR[modell('Tesla Model 3')].stil[0] === 18);
 });
 
