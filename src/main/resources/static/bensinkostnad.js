@@ -372,7 +372,8 @@ var BC_CAR_DB = {
   },
   "MG": {
     "MG3 1.5 106 hk":0.65,
-    "MG ZS 1.5 106 hk":0.70, "MG ZS EV Standard Range (el)":1.60, "MG ZS EV Long Range (el)":1.72,
+    "MG ZS 1.5 106 hk":0.70, "MG ZS EV 44.5 kWh 2019–2021 (el)":1.86,
+    "MG ZS EV Standard Range 51 kWh från 2022 (el)":1.60, "MG ZS EV Long Range 72.6 kWh från 2022 (el)":1.72,
     "MG4 EV Standard 51 kWh (el)":1.48, "MG4 EV Long Range 64 kWh (el)":1.55, "MG4 EV Extended 77 kWh (el)":1.62, "MG4 EV XPOWER AWD (el)":1.75,
     "MG5 EV Standard Range (el)":1.58, "MG5 EV Long Range (el)":1.68,
     "MG Marvel R (el)":1.85, "MG HS 1.5 T 162 hk":0.80, "MG HS PHEV 258 hk":0.50,
@@ -763,11 +764,14 @@ function bcLoadEvConsumption() {
 // WLTP-värden: MG5 Long Range 1,53 -> 1,76 (uppgivet 1,75), Model 3 RWD 1,12 -> 1,29 (1,30-1,32).
 var BC_LADDFORLUST = 1.15;
 
-// Samma bil med olika namn i den statiska listan och hos CarAdvice. Bara MG4 behöver det här;
+// Samma bil med olika namn i den statiska listan och hos CarAdvice. Bara MG4 och MG ZS behöver det här;
 // övriga hittas av bcBilOrd, som bortser från "EV" ("MG5 EV Long Range" = "MG5 Long Range").
 var BC_BIL_ALIAS = {
   'mg4 long range 64 kwh': 'mg4 long range', 'mg4 standard 51 kwh': 'mg4 standard range',
-  'mg4 extended 77 kwh': 'mg4 extended range', 'mg4 xpower awd': 'mg4 xpower'
+  'mg4 extended 77 kwh': 'mg4 extended range', 'mg4 xpower awd': 'mg4 xpower',
+  // CarAdvices "MG ZS EV" utan tillägg är Long Range (72,6 kWh, 440 km)
+  'mg zs': 'mg zs long range', 'mg zs long range 72 6 kwh fran 2022': 'mg zs long range',
+  'mg zs standard range 51 kwh fran 2022': 'mg zs standard range', 'mg zs 44 5 kwh 2019 2021': 'mg zs 44 5 kwh'
 };
 function bcDubblettNyckel(brand, model) {
   var n = bcBilOrd(brand, model).join(' ');
