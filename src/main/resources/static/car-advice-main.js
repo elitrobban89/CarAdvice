@@ -1456,19 +1456,12 @@ function caUpdateFuelVisibility() {
   if (hide) {
     document.getElementById('ca-fuel').value = 'spelar ingen roll';
   } else {
-    // LADDBOX HEMMA => EL, oavsett kategori. Regeln fanns förut bara för familjebil, utan att
-    // det fanns något som gjorde familjebilar mer elbenägna än SUV:ar eller småbilar — den som
-    // säger sig ha laddbox hemma har svarat på drivmedelsfrågan i praktiken.
-    //
-    // "Nej" tar tillbaka förvalet i stället för att låsa kvar el: annars hade ett felklick på
-    // Ja lämnat sökningen elbilsbunden utan att något syntes.
+    // EL ÄR FÖRVALET, med eller utan laddbox. Den som svarar nej laddar publikt, och servern
+    // väljer då bilar med lång räckvidd. Raden under laddarfrågan visar drivmedlet.
     //
     // Rör aldrig ett eget val (dataset.rord) — samma regel som växellådan och åldern.
-    var charger = document.getElementById('ca-charger');
     var fuel = document.getElementById('ca-fuel');
-    if (!caForvalPaus && charger && fuel && !fuel.dataset.rord) {
-      fuel.value = (charger.value === 'true') ? 'el' : 'spelar ingen roll';
-    }
+    if (!caForvalPaus && fuel && !fuel.dataset.rord) fuel.value = 'el';
   }
 
   // VÄXELLÅDAN följer numera drivmedlet också, inte bara kategorin. Kategorivägen dolde den
@@ -1498,7 +1491,7 @@ function caUpdateFuelVisibility() {
   if (chgField) chgField.style.display = laddbart ? '' : 'none';
 
   caUpdateMaxAgeVisibility();
-  // Drivmedlet sätts här PROGRAMMATISKT (laddbox hemma blir "el"), och en tilldelning
+  // Drivmedlet sätts här PROGRAMMATISKT (förvalet är "el"), och en tilldelning
   // i JS utlöser inget change-event. Utan de här anropen visade budgetrutan bensinkombiernas
   // priser — och bagagestegen bensinbilarnas ankare — för en sökning appen själv just gjort
   // till en elbilssökning.
@@ -1611,13 +1604,12 @@ function caMaxAgeYears() {
 // kvar och den utan.
 var CA_MAXAGE_FORVAL = '5';
 
-// Körsträckan förvald till genomsnittssvenskens 1 243 mil i stället för den runda 1 500:an.
-// Samma siffra som Elbilsassistenten använder — står två appar på samma sida och säger olika
-// saker om vad en normal körsträcka är, är minst en av dem fel.
+// Förvalet är 500 mil om året. Snittet, 1 243 mil, är samma siffra som Elbilsassistenten använder
+// och står kvar som knapp under reglaget och i raden under fältet.
 //
-// step=1 hör ihop med talet: markupen hade step=100, och 1243 är inte en multipel av det.
+// step=1 hör ihop med snittet: markupen hade step=100, och 1243 är inte en multipel av det.
 // Fältet blir då stepMismatch (alltså :invalid) och pilarna hoppar till 1200/1300.
-var CA_KM_FORVAL = '1243';
+var CA_KM_FORVAL = '500', CA_KM_SNITT = '1243';
 function caForvalKorstracka() {
   var km = document.getElementById('ca-km');
   if (!km) return;
@@ -1947,11 +1939,10 @@ function caUtanForval(fn) {
 }
 
 /**
- * Startläget VARJE landning möter: Familjebil, laddare hemma <b>Ja</b>, El och 200 000 kr.
+ * Startläget VARJE landning möter: Familjebil, El, laddare hemma <b>Nej</b>, 500 mil och 200 000 kr.
  *
- * <p><b>Varför Ja.</b> Laddarfrågan svarar på drivmedelsfrågan (se caUpdateFuelVisibility):
- * Ja ger El i alla kategorier. Med Familjebil som kategori är "Familjebil · El · 200 000 kr"
- * alltså färdigt att söka på direkt — ett klick mindre för den som inte vill ställa in något.
+ * <p><b>Varför Nej.</b> Förvalet är den som laddar publikt. El är förvalt ändå (se
+ * caUpdateFuelVisibility), och då väljer servern bilar med lång räckvidd.
  *
  * <p><b>Beloppet kommer ur kategorin</b> (CA_KAT_FORVAL), inte ur markupen. Förut gällde
  * kategoriförvalet först när man BYTTE kategori, så reglaget och Familjebil-knappen kunde
@@ -1972,13 +1963,13 @@ function caForvalStartlage() {
     var p = new URLSearchParams(window.location.search);
     if (p.has('charger') || p.has('fuelType') || p.has('category') || p.has('budget')) return;
   } catch (e) {}
-  chg.value = 'true';
+  chg.value = 'false';
   // Kategorins förval gäller från FÖRSTA bildrutan, inte först när man byter kategori.
   // Annars står reglaget på markupens belopp medan Familjebil-knappen lovar sitt eget, och
   // knappen ljuger för den som inte rör något.
   caKategoriForval();
   // Utan det här anropet står drivmedlet kvar på "spelar ingen roll": en tilldelning i JS
-  // utlöser inget change-event, och det är lyssnaren som kör regeln laddbox → el.
+  // utlöser inget change-event, och det är lyssnaren som sätter el.
   //
   // Anropet låg förut efter en retur på `chg.value === "true"` med motiveringen "markupen
   // är redan omklistrad — inget att göra". Men det fanns något att göra, och sedan sidan
@@ -2911,7 +2902,7 @@ function caResetForm() {
   var startBudget = (CA_KAT_FORVAL[startKat] || {}).budget || 200000;
   document.getElementById('ca-category').value   = startKat;
   document.getElementById('ca-budget-slider').value = startBudget;
-  document.getElementById('ca-charger').value    = 'true';
+  document.getElementById('ca-charger').value    = 'false';
   document.getElementById('ca-km').value         = CA_KM_FORVAL;
   document.getElementById('ca-usage').value      = 'pendling';
   document.getElementById('ca-passengers').value = 4;
@@ -7091,7 +7082,7 @@ function caKmPanel(ruta, km) {
   function andel(mil) { return Math.max(0, Math.min(1, (mil - CA_MIL_MIN) / (CA_MIL_MAX - CA_MIL_MIN))); }
   var marken = document.createElement('div');
   marken.className = 'ca-km-val';
-  [[500], [CA_KM_FORVAL, 'snitt'], [2500], [3500]].forEach(function(v) {
+  [[500], [CA_KM_SNITT, 'snitt'], [2500], [3500]].forEach(function(v) {
     var k = document.createElement('button');
     k.type = 'button';
     k.dataset.mil = v[0];

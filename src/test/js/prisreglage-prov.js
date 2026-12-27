@@ -214,7 +214,7 @@ prov("startläget sätter kategorins förval, inte bara laddboxen", () => {
   if (!/caKategoriForval\s*\(\s*\)\s*;/.test(f))
     throw new Error("caForvalStartlage sätter inte kategorins förval — reglaget står kvar på markupens tal");
   if (!/caUpdateFuelVisibility\s*\(\s*\)\s*;/.test(f))
-    throw new Error("regeln laddbox → el körs inte vid start");
+    throw new Error("drivmedlet el sätts inte vid start");
   if (/if \(chg\.value === .true.\) return/.test(f))
     throw new Error("returen på chg.value === true är tillbaka — då hoppas hela startläget över");
 });
@@ -222,6 +222,13 @@ prov("startläget sätter kategorins förval, inte bara laddboxen", () => {
 prov("startläget är Familjebil för 200 000 kr, och knappen visar samma belopp", () => {
   if (!/familjebil: \{ budget: 200000, drivmedel: 'el', hint: 'el · 200k' \}/.test(kalla))
     throw new Error("familjebilens förval är inte 200 000 kr");
+});
+
+prov("startläget är el på publik laddning och 500 mil, och Nollställ ger samma", () => {
+  if (!/CA_KM_FORVAL = '500', CA_KM_SNITT = '1243'/.test(kalla)) throw new Error("körsträckans förval är inte 500 mil");
+  for (const n of ["caForvalStartlage", "caResetForm"])
+    if (!/(chg|getElementById\('ca-charger'\))\.value\s*= 'false'/.test(utanKommentarer(klippUt(n)))) throw new Error(n + " förväljer laddare hemma");
+  if (!/!fuel\.dataset\.rord\) fuel\.value = 'el';/.test(utanKommentarer(klippUt("caUpdateFuelVisibility")))) throw new Error("el är inte förvalt utan laddare");
 });
 
 prov("ett jämnt belopp får nivån det avslutar, inte nästa", () => {
