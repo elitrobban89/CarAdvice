@@ -3549,6 +3549,7 @@ function caEmblemHtml(title) {
     '#ca-cards .ca-platta .ca-con{padding:0;border:0;background:none;font-size:.93rem;color:#fde9b8;}#ca-cards .ca-platta .ca-fit,#ca-cards .ca-platta .ca-expert-text{padding:0;font-size:.93rem;font-style:normal;line-height:1.55;}',
     '.ca-ncap-topp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;}.ca-ncap-topp svg{flex:none;width:124px!important;height:23px!important;overflow:visible;}.ca-ncap-topp b{font-size:.95rem;color:#fff;}.ca-ncap-topp small{margin-left:auto;font-size:.78rem;color:#bdb3e6;}',
     '.ca-ncap-st{fill:#3b2f78;}.ca-ncap-pa{fill:#fbbf24;}.ca-ncap-rad{display:grid;grid-template-columns:86px minmax(0,1fr) 42px;align-items:center;gap:10px;margin-top:9px;font-size:.84rem;color:#ddd6fe;}.ca-ncap-rad i{display:block;height:8px;border-radius:4px;overflow:hidden;background:rgba(8,5,26,.55);}.ca-ncap-rad u{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#0ea5e9,#7dd3fc);}.ca-ncap-rad b{text-align:right;color:#fff;font-variant-numeric:tabular-nums;}',
+    '.ca-cmp-prov{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px;}.ca-cmp-provbil{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:12px;border-radius:16px;background:rgba(255,255,255,.06);text-align:center;}.ca-cmp-provbil[hidden]{display:none!important;}.ca-cmp-provbild img{display:block;width:100%!important;max-width:210px;height:auto!important;}.ca-cmp-provbil strong{display:flex;align-items:center;gap:8px;flex:1;color:#fff;font-size:.95rem;line-height:1.25;}.ca-cmp-provbil .ca-kor-rad{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%;}.ca-cmp .ca-kor-bil{flex:1 1 110px;min-height:46px;padding:8px 12px;border:0;border-radius:13px;font-family:inherit;font-size:.95rem;font-weight:800;color:#3b1a5a;cursor:pointer;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 4px 0 #a8573f;}.ca-cmp .ca-kor-bil:active{transform:translateY(3px);}',
     '#ca-cards .ca-kor-rad{display:flex;flex-wrap:wrap;gap:0 14px;}#ca-cards .ca-titta-bil{padding-left:20px;}#ca-cards .ca-kor-bil{display:flex;align-items:center;gap:12px;min-height:58px;margin:16px 0 0;padding:8px 20px 8px 14px;border:0;border-radius:15px;text-align:left;font-family:inherit;font-size:1.02rem;font-weight:800;line-height:1.25;color:#3b1a5a;cursor:pointer;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 5px 0 #a8573f,0 16px 24px -10px rgba(10,4,30,.7);transition:transform .15s;}#ca-cards .ca-kor-bil:hover{transform:translateY(-2px);}#ca-cards .ca-kor-bil:active{transform:translateY(4px);}.ca-kor-bil small{display:block;font-size:.8rem;font-weight:600;color:#6b3a5e;}.ca-kor-bil[hidden]{display:none!important;}.ca-kor-bil img{flex:none;display:block;width:118px!important;height:52px!important;margin:-4px 0;}.ca-kor-bil .ca-spec-ikon{width:30px!important;height:30px!important;}@media(max-width:520px){#ca-cards .ca-kor-bil{width:100%;}}',
     // Vägen vidare: annonserna är det man ska trycka på och ser ut så.
     '#ca-cards .ca-kort-gor .ca-market-links{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}#ca-cards .ca-kort-gor .ca-market-links a{justify-content:space-between;gap:10px;min-height:60px;padding:9px 17px;border:0;border-radius:15px;font-size:1.12rem;font-weight:800;line-height:1.2;color:#fff;text-decoration:none;' +
@@ -3776,9 +3777,25 @@ function caKopplaScen(container) {
 
 var CA_PROV_LACK = ['#a894ff', '#2f9df2', '#1fd08a'];
 /** Bilen i 3D på provkörknappen, i samma färg som förslaget. */
-function caProvkorBild(r, i) {
-  var bild = window.caDrom3d.bild ? window.caDrom3d.bild(r.title, document.getElementById('ca-category').value, CA_PROV_LACK[i % 3]) : '';
+function caProvkorBild(r, i, kat) {
+  var bild = window.caDrom3d.bild ? window.caDrom3d.bild(r.title, kat || document.getElementById('ca-category').value, CA_PROV_LACK[i % 3]) : '';
   return bild ? '<img src="' + bild + '" alt="" width="118" height="52">' : caSpecIkon('Provkör');
+}
+
+/** Bilen som 3D-scenen vill ha den: förslagets egen färg och bilens riktiga hästkrafter. */
+function caProvBil(r, i, kat, tillbaka) {
+  var ice = caIceSpec(r);
+  return { kat: kat, namn: r.title.replace(/\s*\(\d{4}\)\s*$/, ''), hk: r.horsepower || (ice && ice.horsepower) || 0, el: !!r.evSpec, lack: CA_PROV_LACK[i % 3], tillbaka: tillbaka };
+}
+
+/**
+ * Karossen för en bil utan egen modell i den fria jämförelsen. Den går efter bilens drivlina,
+ * för formulärets biltyp har inget med de två valda bilarna att göra.
+ */
+function caProvKat(r) {
+  if (r.evSpec) return r.evSpec.carType === 'PHEV' ? 'laddhybrid' : 'elbil';
+  var vald = document.getElementById('ca-category').value;
+  return /^(smaabil|familjebil|suv)$/.test(vald) ? vald : 'familjebil';
 }
 
 /** Provkörknapparna visas när 3D-scenen är igång, även när sökningen blev klar före den. */
@@ -3789,7 +3806,10 @@ function caVisaProvkor() {
     btn._vantar = true;
     window.caDrom3d.forbered(btn._bil.title, function() {
       if (!window.caDrom3d.klar) return;
-      if (!btn.classList.contains('ca-titta-bil')) btn.insertAdjacentHTML('afterbegin', caProvkorBild(btn._bil, +btn.dataset.idx));
+      // I jämförelsen har bilen en egen ruta med bilden ovanför knapparna
+      var ruta = btn.closest('.ca-cmp-provbil'), plats = ruta && ruta.querySelector('.ca-cmp-provbild');
+      if (ruta) { ruta.hidden = false; if (!plats.firstChild) plats.innerHTML = caProvkorBild(btn._bil, +btn.dataset.idx, btn._kat); }
+      else if (!btn.classList.contains('ca-titta-bil')) btn.insertAdjacentHTML('afterbegin', caProvkorBild(btn._bil, +btn.dataset.idx));
       btn.hidden = false;
     });
   });
@@ -3927,8 +3947,8 @@ function caRenderCards(recommendations) {
     container.querySelectorAll('.ca-kor-bil').forEach(function(btn) {
       btn._bil = recommendations[+btn.dataset.idx];
       btn.addEventListener('click', function() {
-        var i = +btn.dataset.idx, r = recommendations[i], ice = caIceSpec(r);
-        window.caDrom3d[btn.classList.contains('ca-titta-bil') ? 'visa' : 'kor']({ kat: provKat, namn: r.title.replace(/\s*\(\d{4}\)\s*$/, ''), hk: r.horsepower || (ice && ice.horsepower) || 0, el: !!r.evSpec, lack: CA_PROV_LACK[i % 3], tillbaka: document.getElementById('ca-kort-' + i) });
+        var i = +btn.dataset.idx;
+        window.caDrom3d[btn.classList.contains('ca-titta-bil') ? 'visa' : 'kor'](caProvBil(recommendations[i], i, provKat, document.getElementById('ca-kort-' + i)));
       });
     });
     caVisaProvkor();
@@ -4441,6 +4461,14 @@ function caRenderCompare(recs, targetEl) {
       (r.expertOpinion ? '<p>' + caEsc(r.expertOpinion) + '</p>' : '') + '</section>';
   }).join('');
 
+  // Bilarna i 3D. Rutorna är dolda tills scenen högst upp är igång, precis som korten.
+  var prov = '<div class="ca-cmp-prov">' + recs.map(function(r, i) {
+    var namn = caEsc(namnen[i]);
+    return '<div class="ca-cmp-provbil ca-u-k' + i + '" data-kol="' + i + '" hidden><div class="ca-cmp-provbild" aria-hidden="true"></div><strong><b class="ca-u-nr">' + (i + 1) + '</b><span>' + namn + '</span></strong><div class="ca-kor-rad">' +
+      (!caStillaRorelse() ? '<button type="button" class="ca-kor-bil" hidden data-idx="' + i + '" aria-label="Provkör ' + namn + '">Provkör</button>' : '') +
+      '<button type="button" class="ca-kor-bil ca-titta-bil" hidden data-idx="' + i + '" aria-label="Titta runt på ' + namn + '">Titta runt</button></div></div>';
+  }).join('') + '</div>';
+
   // Staplarna visar det som går att mäta. Plattorna med alla uppgifter är infällda i resultatet, där
   // korten redan säger det mesta, och öppna i den fria jämförelsen, där de är det man bad om.
   var fotoId = targetEl ? 'ca-tavla-fri' : 'ca-tavla';
@@ -4452,11 +4480,22 @@ function caRenderCompare(recs, targetEl) {
         '<span class="ca-cmp-titel">J\xe4mf\xf6r bilar</span>' +
         (nagonVinnare ? '<span class="ca-cmp-legend"><b>&#x2605;</b> b\xe4st av bilarna</span>' : '') +
       '</div>' +
+      prov +
       staplar +
       (staplar ? '<button type="button" class="ca-cmp-fall" aria-expanded="' + oppen + '"><span></span><i aria-hidden="true"></i></button>' : '') +
       '<div class="ca-u' + (recs.length > 2 ? ' ca-u-tre' : '') + '"' + (oppen ? '' : ' hidden') + '><div>' + nyckel + '<div class="ca-u-plattor">' + plattor + '</div></div><div class="ca-u-omdomen">' + omdomen + '</div></div>' +
       caTcoRingar(recs) +
     '</div>';
+
+  cmp.querySelectorAll('.ca-kor-bil').forEach(function(btn) {
+    var i = +btn.dataset.idx;
+    btn._bil = recs[i];
+    btn._kat = targetEl ? caProvKat(recs[i]) : document.getElementById('ca-category').value;
+    btn.addEventListener('click', function() {
+      window.caDrom3d[btn.classList.contains('ca-titta-bil') ? 'visa' : 'kor'](caProvBil(recs[i], i, btn._kat, cmp.querySelector('.ca-cmp')));
+    });
+  });
+  caVisaProvkor();
 
   if (staplar) recs.forEach(function(r, i) { caFetchOneImage(r.title, fotoId + '-ram-' + i, fotoId + '-bild-' + i); });
 

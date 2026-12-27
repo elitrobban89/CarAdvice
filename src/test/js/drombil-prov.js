@@ -123,6 +123,16 @@ prov('den valda bilen ligger kvar efter körningen, och bilkortet kan visa den u
   assert.strictEqual(fonster.caDrom3d.visa({ namn: 'MG5' }), false, 'innan grafikkortet svarat');
 });
 
+prov('jämförelsen har provkör och titta runt för varje bil, och fri jämförelse går efter drivlinan', () => {
+  assert.ok(huvud.includes('ca-cmp-provbil') && huvud.includes('targetEl ? caProvKat(recs[i])'));
+  const kalla = huvud.slice(huvud.indexOf('function caProvKat(r)')), fn = kalla.slice(0, kalla.indexOf('\n}') + 2);
+  const kat = vald => new Function('document', fn + ';return caProvKat')({ getElementById: () => ({ value: vald }) });
+  assert.strictEqual(kat('suv')({ evSpec: { carType: 'BEV' } }), 'elbil');
+  assert.strictEqual(kat('elbil')({ evSpec: { carType: 'PHEV' } }), 'laddhybrid');
+  assert.strictEqual(kat('elbil')({}), 'familjebil');
+  assert.strictEqual(kat('suv')({}), 'suv');
+});
+
 prov('filbytet lyssnar på pointerdown, så att det går att gasa och svänga samtidigt', () => {
   // click skickas bara för första fingret
   assert.ok(/function ratta\(k, fil\) \{[^}]*addEventListener\('pointerdown'[^}]*byt\(fil\)/.test(kod));
