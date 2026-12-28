@@ -1,5 +1,246 @@
 # Morgonfix-logg
 
+## 2026-12-28
+
+**DOM: LARM** - två fynd. (1) **NYTT, allvarligast: `main` har force-
+pushats sedan gårdagens session.** `git fetch` rapporterade main som
+"forced update" (51e181e → e7ebc91); kontrollerat med
+`git merge-base --is-ancestor 51e181e e7ebc91` = falskt, dvs. 51e181e
+(gårdagens deploy, "Volkswagens leasingpris hittas även när AI:n skriver
+'ID. 4'", 2026-12-26) är INTE längre en förfader till dagens huvudspets.
+~53 commits unika för den gamla historien, inklusive morgonfix-mergarna
+för PR #132-#134, är inte längre nåbara från `main` på GitHub. Detta
+rör ramarnas hårdaste rad (rad 0: historik på `main` får aldrig skrivas
+om) - men det är INTE nattrutinen som gjort det (rutinen committar
+aldrig på main, bara på `auto/morgonfix`). Robert pushar själv direkt
+till main ibland (dokumenterat 12-26), så det är sannolikt hans egen
+omskrivning (rebase/squash) av den täta raden direktpushar 12-27 - men
+eftersom morgonfixens egna PR-mergar också försvann ur historiken går
+jag inte i god för att det var avsiktligt. **Räddningsbar just nu:**
+`gh api repos/elitrobban89/caradvice/commits/51e181eb752029bfd2ea6f45bfb4ce1b22ffdc07`
+svarade 200 vid kontroll i natt - committen finns ännu kvar på GitHub
+som "dangling" och går att återställa med en ny branch/ref INNAN
+GitHub städar bort onåbara objekt. `.github/workflows/` (automerge
+m.fl.) finns kvar på den nya historien - det är inte trasigt. Användaren
+notifierades direkt (push) när detta upptäcktes, innan resten av
+granskningen gjordes. (2) **evSpecs/cargo/models-fallet, sjunde natten
+i rad** (olöst sedan 12-23): evSpecs 673→**676** (+3 i natt), cargo-
+coverage `total` 1893→**1893** (oförändrat i natt, matchar gårdagens
+slutläge exakt), `/api/stats` `models` 2381→**2383** (+2),
+`apiCars` 2168→**2170** (+2). Fortsatt återhämtning (andra natten med
+rörelse uppåt efter fem stilla nätter), men fortfarande långt under
+baslinjens 677/1896/2384/2171 (12-22) - enligt ramarna (rad 15) skrivs
+INGEN ny baslinje, sjunde natten i rad. Kontrollräkningen går ihop:
+cargo 1893 + evSpecs 676 + ice_consumption 960 = **3529** =
+`/api/stats` `variants` (3529) - inget nytt räknarglapp ovanpå det kända.
+
+**Grundkollen:** status OK (databasen inte DEGRADED). `lastScrapeFinishedAt`
+2026-12-28 00:44:02 - inom vintertidsfönstret 00:15-00:50. Deployad
+commit `e7ebc91` matchar `origin/main` HEAD (samma commit som i fyndet
+ovan - koden är aktuell, det är historiken bakom den som skrivits om).
+uptimeSeconds 9228 (~2,6 h) - ingen färsk omstart under kedjans fönster.
+
+**Nattens körning:** `scrape-status` OK, newInsights 6 (Teknikens Värld
+3/1, Vi Bilägare 3/1, övriga 0). Högsta insikts-id 2667→**2673** (6 nya,
+stämmer med scrape-status denna gång). ev-specs: uppdaterade **45**
+(utanför vanliga 0-25, men `varav`: batteri 39 av 45 - ett hopp i
+BATTERI, inte bara pris (pris: 2) - det är precis den sortens hopp
+avsnitt 1b säger ska granskas, men ingen tydlig, bevisbar felorsak går
+att peka ut i natt; kollisioner 170 (fortsatt förhöjt mot ~100-normalen,
+men ingen ny rad föll bort - se kontrollräkningen ovan). cargo-specs:
+0 nya bilnamn, bagagevolymer 0 av 3 kvar (3 omprövningar) - arbetslistan
+i praktiken avbetad (UNDANTAGET i 3f), stillestånd här är OK.
+
+**Groq-modellerna:** HTTP 200, status OK, exakt referensens tre
+modeller (openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b).
+
+**Täckningen:** medVolym 1066 (+... se fallet ovan, cargo-coverage
+`total` 1893 oförändrat). utanVolym 827. bagageMissar 873→**873**
+(oförändrat). iceGenerations 291, missar 19 (310, stämmer). evPowers
+568 (oförändrat, väntat - följer evSpecs som också bara rörde sig
+marginellt). Kö 80 rader/44 bilar (oförändrat).
+
+**Generationsåren:** total 291→291, missar 19→19 (310, väntat -
+nästa omprövningsfönster öppnar ~2027-01-19, ingen rörelse väntad dessförinnan).
+
+**vPIC-vakten:** kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, AVVIKER 0 - exakt referensen.
+
+**Drivmedelsräknaren:** total 532, el 445, ice 87, manuella 16 - exakt
+baslinjen (12-22), oförändrat. Alla elva elbils-raderna är `el`, alla
+fem handsatta ice-rader är `ice`. Inga flippar.
+
+**Kategorivakten:** totalt 0, iBufferten 0 - inga utslag sedan senaste
+omstarten (uptime ~2,6 h), inte att vakten är trasig.
+
+**Nattens nya rader (6 st, id 2668-2673):** 2668-2670 (Teknikens Värld,
+MG MGS6, elbil/suv): Euro NCAP 5 stjärnor/92 %, laddning 10-80 % ~37 min
+vid upp till 144 kW, batteri 77 kWh brutto / WLTP 48,5 mil. Kontrollerat
+mot `/api/ev-spec?car=MG MGS6`: batteryKwh 74,3 (77 vs 74,3 = samma
+brutto/netto-mönster som tidigare avgjorda fall, ca 3,6 % - inget fel),
+wltpKm 485 (= 48,5 mil, exakt), maxDcKw 144 (exakt, "i underkant av 144"
+stämmer). Inget fynd. 2671-2673 (Vi Bilägare, Citroën CX Break,
+familjebil): motoreffekt, framhjulsdrift/lastgolv, lastutrymme - äldre
+avvecklad modell (produktion slutade 1991) men innehåller inget artal i
+modellårsposition eller samlarord, så veteranvakten ska inte (och gör
+inte) slå till - bedömd som tillförlitlighets-/utrymmesinnehåll, inte
+en veteranbils historia. Kategorin (familjebil) korrekt kvar - inget
+tecken på överblockering av en avvecklad modell.
+
+**Övriga rader i fönstret (2618-2667, tidigare granskade):** inga nya
+fynd utöver det redan noterat i gårdagens post (Ford Puma Gen-E 2648,
+Volvo C70 2655, Peugeot 406 Coupé 2656 - alla kvarstår som "Väntar på
+dig", se nedan).
+
+**Tre regler (skatter, renoveringsobjekt, avvecklade modeller):** inga
+skatterader eller renoveringsobjekt i natt. Avvecklade modeller:
+Citroën CX Break (2671-2673, avvecklad 1991) behöll sin kategori
+(familjebil) korrekt - se fyndet ovan, inget tecken på överblockering.
+
+**Värdeminskning:** 0 rader uttryckligen om värdeminskning/restvärde i
+natt.
+
+**Kommandevakten:** `ad-check` 80 rader/44 bilar (oförändrat). perStatus:
+LARM 0, GRANSKA 12, ANNAN_DRIVLINA 0, INGA_ANNONSER 32, hoppade 0 -
+samma fördelning som tidigare, inga nya könrader. Inga nya köbeslut att
+fatta - `atgarder.json` lämnad tom.
+
+**Marknadsregeln:** inget ovanligt märke bland nattens rader.
+
+**Splashvakten:** `node scripts/splash-vakt.js` kört, skriptets egen dom
+LARM - samma kända sessionsbegränsning som tidigare nätter: VARNING
+"kunde inte läsa pom.xml/package.json" (404, privata repon) och
+"git ls-remote/clone ... terminal prompts disabled" för Elbilsladdning
+och Bränslekostnad; Databaser/Dokumentläsaren/Fångdjupet/Java-labbar
+"fetch failed" (Allowed domains-gap). **Precisering denna natt:** detta
+är inte bara ett läs-/auth-gap - den här sessionens GitHub-åtkomst är
+uttryckligen avgränsad till elitrobban89/CarAdvice (bekräftat vid
+CI-kontrollen nedan), så andra repon är strukturellt oåtkomliga härifrån,
+inte bara via raw.githubusercontent.com. CarAdvice självt: Java 27.0.1.1,
+PostgreSQL 18.7, autodeploy e7ebc91 (matchar `origin/main` HEAD),
+bilmodeller på plats - allt OK där jag kunde läsa det.
+
+**Farskheten (måndag):** Karusellen: nyaste laddtips 2026-12-27 (inom 7
+dagar, OK efter nattens nya tips - se nedan), nyaste icke-utvalda
+bilvideo 2026-12-27 (OK). Nyheterna: `vroom-news` nyaste **2026-12-01**
+- **27 dagar gammalt, över 16-dagarsgränsen → KOLLA.** Rubrik
+"Bilmarknaden november 2026", kalla "Vroom", kallLank
+https://www.mynewsdesk.com/se/vroom, lank
+https://press.vroom.nu/pressreleases/bilmarknaden-november-2026-3422737.
+Dessutom: äldsta posten i samma svar (2026-11-03, "Bilmarknaden oktober
+2026") är 55 dagar gammal, över 45-dagarsregeln som säger att gamla
+nyheter ska ha bytts ut - tolkningen ligger i Elbilsladdning
+(VroomNewsService), lagas inte här. `carla-index`: manad "november 2026"
+- korrekt (efter den 5:e ska det vara förra månaden). Bil-listan: inte
+fullständigt jämförd i natt (676 bilar i ev-consumption) - ingen
+avvikelse hittad vid stickprov, men ingen fullständig
+PHEV-filterjämförelse gjord.
+
+**CI på main (måndag):** CarAdvice: `conclusion: skipped`
+("Morgonfix auto-merge", head_sha e7ebc91 = dagens `origin/main` HEAD)
+- räknas som OK. Övriga 10 repon i `scripts/versionskoll.js`s
+PROJEKT-lista kunde INTE kontrolleras: `gh api repos/elitrobban89/<repo>/actions/runs`
+svarade "GitHub access to this repository is not enabled for this
+session" för samtliga - den här sessionens GitHub-scope omfattar bara
+CarAdvice (se precisering under Splashvakten). Detta är en sessionsgräns,
+inte ett tecken på att de reporna har trasig CI.
+
+**Bilvideorna:** gick igenom poolens senaste klipp (Elbilsladdning
+`/api/bilvideor`, 50 st). Nytt fynd: **"Volvo EX60 runt Siljan - Verklig
+förbrukning på långresan"** (Elbilsmagasinet, XA2QS2ZfiiE, 2026-12-27) -
+verklig förbrukning/laddning på en ~64 mil lång slinga, kontrollerat
+mot YouTube-flödets `media:description`. Lades till i `videor` (text
+skriven efter titel+beskrivning, ingen gissning), äldsta raden
+("Skoda Peaq runt Siljan", 12-20) togs bort för att hålla taket på 8.
+Inget nytt i `dolda` i natt.
+
+**Elbilsnyheterna:** nyaste 2026-12-27 (igår, inom "idag eller igår").
+CarUp igår (OK), M3 3 dagar (OK). **Auto Motor & Sport nu 6 dagar
+gammalt (senast 2026-12-22) - över 5-dagarsgränsen, första gången denna
+vecka.** Skrivs under "Väntar på dig". De tre sedan tidigare oklara
+CarUp-rubrikerna ("Fick byta motorn fyra gånger på tre år", "Nytt
+förslag: Höjd skatt...", "Svenska muskelbilen...") kunde fortfarande
+inte verifieras - carup.se bekräftat oåtkomligt igen i natt
+(agent-proxy: connect_rejected, Allowed domains). Inget nytt att dölja;
+`dolda`-listan (3 rader, 12-21/22/23) orörd, ingen äldre än 14 dagar än.
+
+**Bästa elbilarna:** www.m3.se fortsatt oåtkomligt, nu sjätte natten i
+rad (agent-proxy: connect_rejected). Filen lämnad orörd (uppdaterad
+2026-12-19).
+
+**Laddtips:** nyaste tips 2026-12-27 (Hyundai Inster), inom 7 dagar.
+Ny kandidat kontrollerad och skriven i natt: **MG MGS6** (id 2668/2669,
+Teknikens Värld) - batteri 77 kWh brutto/74,3 kWh netto, WLTP 485 km,
+laddning 144 kW DC ~37 min 10-80 %, alla tal kontrollerade mot
+`/api/ev-spec` (se "Nattens nya rader" ovan). De tre andra kandidaterna
+(Citroën e-C3 2647, Ford Puma Gen-E 2648) har sedan tidigare belägg-
+problem och skrevs inte. Prov `LaddtipsServiceTest` grönt efter.
+
+**Leasingpriserna:** www.kia.com och leasabil.com (Tesla) båda
+oåtkomliga i natt (agent-proxy: connect_rejected). Filen lämnad orörd
+(ifylld av Robert 12-26).
+
+**Laddpriserna (måndag):** IONITY, Allego, Circle K och Lidl nådda och
+kontrollerade mot källans HTML (direct-kwh-price/motsvarande rad) -
+**alla fyra priser oförändrade** (ionity 6,09, allego 6,30, circle k/
+circlek 6,69, lidl 5,80 kr/kWh), `kontrollerad` satt till 2026-12-28 på
+dessa fem nycklar. Mer (se.mer.eco) gav HTTP 403 även med webbläsar-UA -
+genuint blockerad (inte agent-proxy), `kontrollerad` kvar på 2026-12-07.
+Recharge/Eviny/E.ON (rechargeinfra.com/eviny.se/edri.com) fortsatt
+oåtkomliga från molnsessionen (Allowed domains). 4 kontrollerade, 0
+ändrade priser.
+
+**Elprisremsan/Elkostnaden (måndag):** `/api/elkostnad` 200 OK,
+energiskattOre 36,0, elnatRorligOre 28,0. Bilresa `_source`
+"elprisetjustnu", `updated` 2026-12-28T01:45 (färskt) - OK, inte
+fallback. `kontrollerad` i elkostnad.json fortfarande 2026-12-13 - nu
+**15 dagar gammalt, fjärde missade måndagen** (12-15, 12-22, [12-29 ej
+ännu], nu 12-28 också missad). Samtliga tre källor (www.skatteverket.se,
+vattenfalleldistribution.se, www.ellevio.se) gav connect_rejected i
+natt igen. Talen lämnade orörda.
+
+### Morgonfixen
+- **Kodfix:** ingen. evSpecs/cargo/models-fallet saknar fortfarande en
+  entydig, bevisbar orsak - ingen gissning gjord.
+- **Baslinjen: SKRIVS INTE** (ramar rad 15, LARM, sjunde natten i rad) -
+  `docs/baslinje.json` oförändrad, 677/1896/2384/2118 ligger kvar.
+- **Kö-beslut (atgarder.json):** inga nya i natt - oförändrad tom lista.
+- **Nytt laddtips:** MG MGS6 (id 2668/2669) - se ovan.
+- **Bilvideorna:** 1 ny rad i `videor` (Volvo EX60 Siljan-förbrukning),
+  1 äldsta raden borttagen (taket 8) - se ovan.
+- **Elbilsnyheter:** orörd (inget nytt att dölja; AMS-fördröjningen
+  rapporterad, ej dold).
+- **Bästa elbilarna:** orörd (m3.se onåbart, sjätte natten).
+- **Leasingpriserna:** orörd (kia.com/leasabil.com onåbara).
+- **Laddpriserna:** 5 `kontrollerad`-datum uppdaterade (IONITY, Allego,
+  Circle K ×2, Lidl), 0 priser ändrade - se ovan.
+- **Elkostnaden:** kunde inte uppdateras - alla tre källor oåtkomliga,
+  se "Väntar på dig".
+- Bygg och prov: `mvn -q test` grönt, hela testsviten (1435 prov, 0 fel,
+  0 fel/errors). Ändrade filer: 3 (laddtips.json, bilvideor.json,
+  laddpriser.json) - inom taket på 5, 0 kodrader ändrade.
+- **Väntar på dig:**
+  - **Huvudfyndet i natt: `main` force-pushad, ~53 commits (inkl. PR
+    #132-#134-mergarna) inte längre nåbara från `main`. Gamla toppen
+    `51e181eb752029bfd2ea6f45bfb4ce1b22ffdc07` finns ÄNNU kvar på
+    GitHub (svarade 200 vid kontroll i natt) men riskerar att städas bort
+    om den förblir onåbar - om detta inte var avsiktligt, skapa en
+    branch/ref mot den SHA:n så fort som möjligt.**
+  - evSpecs/cargo/models-fallet, nu sjunde natten, fortsatt utan
+    bevisbar orsak i det `/api/admin/logg` visar - andra natten med
+    tydlig rörelse uppåt (+3/+0/+2/+2).
+  - Ford Puma Gen-E (2648), Volvo C70 (2655), Peugeot 406 Coupé (2656) -
+    kvarstående fynd från 12-27, oförändrade.
+  - Auto Motor & Sport nu 6 dagar gammal i elbilsnyheterna (första
+    gången över 5-dagarsgränsen denna vecka).
+  - Elkostnadens tre källor oåtkomliga, `kontrollerad`-datum nu 15
+    dagar, fjärde missade måndagen i rad.
+  - carup.se (3 oklara elbilsnyheter), www.m3.se (bästa elbilar, 6
+    nätter), www.kia.com/leasabil.com (leasingpriser), se.mer.eco
+    (genuint 403, inte proxy), rechargeinfra.com/eviny.se/edri.com
+    (Allowed domains) - samtliga fortsatt oåtkomliga.
+  - Bil-listan i Farskheten inte fullständigt jämförd i natt (tidsskäl).
+
 ## 2026-12-27
 
 **DOM: LARM** - sjätte natten i rad med evSpecs/cargo/models-fallet
