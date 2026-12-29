@@ -1458,6 +1458,12 @@ public class CarController {
         }
     }
 
+    @GetMapping("/admin/cache-stats")
+    public ResponseEntity<?> cacheStats(@RequestHeader(value = "X-Admin-Key", required = false) String key) {
+        if (isAdminUnauthorized(key)) return ResponseEntity.status(403).body(Map.of("error", "Unauthorized"));
+        return ResponseEntity.ok(groqService.cacheStatistik());
+    }
+
     @GetMapping("/admin/token-usage")
     public ResponseEntity<?> tokenUsage(@RequestHeader(value = "X-Admin-Key", required = false) String key) {
         if (isAdminUnauthorized(key)) return ResponseEntity.status(403).body(Map.of("error", "Unauthorized"));

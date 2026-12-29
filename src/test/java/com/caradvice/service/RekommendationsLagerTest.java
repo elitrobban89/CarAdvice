@@ -40,9 +40,12 @@ class RekommendationsLagerTest {
     }
 
     @Test
-    void utgangetSvarHittasInteOchRensas() {
+    void svarLiggerKvarSomReservISjuDagarOchRensasSedan() {
         lager.ensureTable();
-        lager.spara("gammal", svar("Kia EV6", 13));
+        lager.spara("reserv", svar("Kia EV6", 6 * 24));
+        assertThat(lager.hamta("reserv")).isNotNull();
+        jdbc.update("DELETE FROM rekommendation_cache");
+        lager.spara("gammal", svar("Kia EV6", 8 * 24));
         assertThat(lager.hamta("gammal")).isNull();
         lager.spara("ny", svar("Volvo EX30", 0));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM rekommendation_cache", Integer.class)).isEqualTo(1);

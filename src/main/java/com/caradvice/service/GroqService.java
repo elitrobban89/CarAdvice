@@ -329,7 +329,22 @@ public class GroqService {
      * priserna som är hela poängen med raden. Null för vanliga poster.
      */
     private record CacheEntry(List<CarRecommendation> result, long timestamp, Integer budgetShortfallFromKr,
-                              Map<String, BlocketPriceService.PriceRange> alternativeRanges, long ttlMs) {}
+                              Map<String, BlocketPriceService.PriceRange> alternativeRanges, long ttlMs,
+                              long prisTid) {
+        CacheEntry(List<CarRecommendation> result, long timestamp, Integer budgetShortfallFromKr,
+                   Map<String, BlocketPriceService.PriceRange> alternativeRanges, long ttlMs) {
+            this(result, timestamp, budgetShortfallFromKr, alternativeRanges, ttlMs, timestamp);
+        }
+    }
+
+    private final RekommendationsStatistik sokStatistik = new RekommendationsStatistik();
+
+    public Map<String, Object> cacheStatistik() { return sokStatistik.rapport(); }
+
+    /** Sökningar som pågår just nu, se {@link #getRecommendation}. */
+    private final Map<String, CompletableFuture<Result>> pagaende = new ConcurrentHashMap<>();
+    /** Så länge väntar en sökning på en likadan. Sidan ger upp efter 75 s. */
+    private static final long VANTA_PA_LIKADAN_S = 70;
 
     /** Rekommendationssvaren i databasen. Fältinjektion av samma skäl som {@link #vektor}: null i GroqServiceTest. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -1372,6 +1387,40 @@ public class GroqService {
      * äldre sparat svar eller ur våra egna prismätningar. Felet visas bara när inget av dem har en enda bil.
      */
     public Result getRecommendation(CarPreferences prefs) throws Exception {
+        return ihopslagen(buildCacheKey(prefs), () -> sokOchFyll(prefs));
+    }
+
+    /**
+     * Görs samma sökning redan i en annan tråd väntar vi på det svaret, eller felet, i stället för
+     * att fråga AI:n två gånger.
+     */
+    Result ihopslagen(String key, java.util.concurrent.Callable<Result> sok) throws Exception {
+        CompletableFuture<Result> min = new CompletableFuture<>();
+        CompletableFuture<Result> annan = pagaende.putIfAbsent(key, min);
+        if (annan != null) {
+            sokStatistik.ihopslagna.increment();
+            try {
+                return annan.get(VANTA_PA_LIKADAN_S, TimeUnit.SECONDS);
+            } catch (java.util.concurrent.ExecutionException e) {
+                if (e.getCause() instanceof Exception fel) throw fel;
+                throw e;
+            } catch (java.util.concurrent.TimeoutException e) {
+                throw new RateLimitedException("AI-tjänsten svarade inte i tid. Vänta en stund och försök igen.", 10);
+            }
+        }
+        try {
+            Result r = sok.call();
+            min.complete(r);
+            return r;
+        } catch (Throwable t) {
+            min.completeExceptionally(t);
+            throw t;
+        } finally {
+            pagaende.remove(key, min);
+        }
+    }
+
+    private Result sokOchFyll(CarPreferences prefs) throws Exception {
         long start = System.currentTimeMillis();
         Result r;
         try {
@@ -1437,9 +1486,14 @@ public class GroqService {
         try {
             return sokMedAi(prefs);
         } catch (RateLimitedException | java.net.http.HttpTimeoutException e) {
-            CacheEntry sparat = cache.get(buildCacheKey(prefs));
-            if (sparat != null) return new Result(sparat.result(), true,
-                    (System.currentTimeMillis() - sparat.timestamp()) / 1000, sparat.budgetShortfallFromKr());
+            String key = buildCacheKey(prefs);
+            CacheEntry sparat = sparatSvar(key);
+            if (sparat != null) {
+                sokStatistik.gamlaSomReserv.increment();
+                sparat = medFarskaPriser(key, sparat, prefs);
+                return new Result(sparat.result(), true,
+                        (System.currentTimeMillis() - sparat.timestamp()) / 1000, sparat.budgetShortfallFromKr());
+            }
             List<CarRecommendation> egna = narmastBudgeten(List.of(), prefs);
             if (egna.size() < 3) egna = narmastBudgeten(medFamiljeelbil(fyllTillTre(egna, prefs), prefs), prefs);
             egna = egna.stream().filter(r -> !redanVisad(r.title(), prefs)).toList();
@@ -1455,11 +1509,15 @@ public class GroqService {
     Result sokMedAi(CarPreferences prefs) throws Exception {
         if (!prefs.undvik().isEmpty()) log.info("Ny omgång: {} bilar är redan visade", prefs.undvik().size());
         String key = buildCacheKey(prefs); //Skapar cachen etiketten
+        boolean urMinnet = isFresh(cache.get(key));
         CacheEntry cached = sparatSvar(key); //Slår upp cachen i lådan av sparade svar, först minnet och sedan databasen (rå post — 429-vägen nedan får använda även en utgången)
         if (isFresh(cached)) { //Fanns det något cachat och isf är det inom 12 timmar?
+            sokStatistik.traff(urMinnet, System.currentTimeMillis() - cached.timestamp());
+            cached = medFarskaPriser(key, cached, prefs);
             long ageSeconds = (System.currentTimeMillis() - cached.timestamp()) / 1000;
             return new Result(cached.result(), true, ageSeconds, cached.budgetShortfallFromKr()); //Ja på båda då returneras det cachade svaret går alltså inte en fråga till LLM
         } //Annars blir det alltså en fråga till LLM om cachat svar inte finns --> Sparar alltså tid o pengar
+        sokStatistik.ai();
 
         String prompt = buildPrompt(prefs);
         String expertContext = "";
@@ -2574,8 +2632,13 @@ public class GroqService {
 
     /** Ett svar från AI:n: gäller i tolv timmar och sparas även i databasen. */
     private void storeRekommendation(String key, List<CarRecommendation> result, long timestamp, Integer budgetShortfallFromKr) {
+        storeRekommendation(key, result, timestamp, budgetShortfallFromKr, timestamp);
+    }
+
+    private void storeRekommendation(String key, List<CarRecommendation> result, long timestamp,
+                                     Integer budgetShortfallFromKr, long prisTid) {
         evictIfNeeded();
-        cache.put(key, new CacheEntry(result, timestamp, budgetShortfallFromKr, null, RekommendationsLager.TTL_MS));
+        cache.put(key, new CacheEntry(result, timestamp, budgetShortfallFromKr, null, RekommendationsLager.TTL_MS, prisTid));
         // Ett tomt svar ska inte följa med över en omstart
         if (lager != null && !result.isEmpty())
             lager.spara(key, new RekommendationsLager.Sparat(result, timestamp, budgetShortfallFromKr));
@@ -2589,20 +2652,75 @@ public class GroqService {
     private void storeFyllda(String key, List<CarRecommendation> fyllda) {
         CacheEntry grund = cache.get(key);
         if (grund != null && grund.ttlMs() == RekommendationsLager.TTL_MS)
-            storeRekommendation(key, fyllda, grund.timestamp(), null);
+            storeRekommendation(key, fyllda, grund.timestamp(), null, grund.prisTid());
         else store(key, fyllda, null);
     }
 
-    /** Posten i minnet, eller den i databasen när minnet saknar en färsk. Kan vara utgången eller null. */
+    /** Posten i minnet, eller den i databasen när minnet saknar en färsk. Kan vara utgången (reserv när AI:n inte svarar) eller null. */
     private CacheEntry sparatSvar(String key) {
         CacheEntry iMinnet = cache.get(key);
         if (isFresh(iMinnet) || lager == null) return iMinnet;
         RekommendationsLager.Sparat s = lager.hamta(key);
-        if (s == null) return iMinnet;
+        if (s == null || (iMinnet != null && iMinnet.timestamp() >= s.skapad())) return iMinnet;
         CacheEntry post = new CacheEntry(s.bilar(), s.skapad(), s.budgetShortfallFromKr(), null, RekommendationsLager.TTL_MS);
         evictIfNeeded();
         cache.put(key, post);
         return post;
+    }
+
+    /** Så gamla får priserna på ett sparat svar bli innan de hämtas på nytt. */
+    static final long PRISER_GALLER_MS = 3 * 60 * 60 * 1000L;
+
+    /**
+     * Ett sparat svar med dagens Blocket-priser, utan nytt AI-anrop. En bil som hunnit bli för dyr
+     * tas bort, och {@link #alltidFem} fyller på. Svarar Blocket inte står de gamla priserna kvar.
+     *
+     * <p>Bara begagnatköp: nypris och leasing kommer ur märkenas kataloger och rör sig långsamt.
+     */
+    private CacheEntry medFarskaPriser(String key, CacheEntry post, CarPreferences prefs) {
+        long nu = System.currentTimeMillis();
+        if (!harGolvvakt(prefs) || post.result().isEmpty() || nu - post.prisTid() < PRISER_GALLER_MS) return post;
+
+        BlocketPriceService.AdFilter filter = adFilterFor(prefs.fuelType(), prefs.carCategory(), prefs.transmission());
+        Map<String, CompletableFuture<BlocketPriceService.PriceRange>> hamtas = new LinkedHashMap<>();
+        for (CarRecommendation r : post.result())
+            hamtas.put(r.title(), CompletableFuture.supplyAsync(() -> blocketPriceService.fetchPriceRange(r.title(), filter)));
+        Map<String, BlocketPriceService.PriceRange> priser = new LinkedHashMap<>();
+        hamtas.forEach((titel, f) -> {
+            try {
+                BlocketPriceService.PriceRange p = f.get(Math.max(0, nu + 6_000 - System.currentTimeMillis()), TimeUnit.MILLISECONDS);
+                if (p != null) priser.put(titel, p);
+            } catch (Exception ignored) {}
+        });
+
+        List<CarRecommendation> bilar = new ArrayList<>();
+        for (CarRecommendation r : post.result()) {
+            BlocketPriceService.PriceRange p = priser.get(r.title());
+            bilar.add(p == null ? r : new CarRecommendation(r.title(), correctedPrice(r.price(), p, r.title(), false),
+                    r.whyRecommended(), r.pros(), r.con(), r.fitSummary(), r.expertOpinion(), r.safetyRating(), r.evSpec(),
+                    r.cargoSpec(), r.fuelSpec(), p.formatted(), r.horsepower(), r.engineOptions()));
+        }
+        // Låg svaret över budgeten räknas bara en bil med pris som bevis på att något numera ryms
+        boolean varOver = post.budgetShortfallFromKr() != null;
+        List<CarRecommendation> ryms = bilar.stream().filter(r -> {
+            BlocketPriceService.PriceRange p = priser.get(r.title());
+            return !exceedsBudgetCeiling(p, prefs.budget()) && (!varOver || (p != null && p.count() >= 2));
+        }).toList();
+        Integer shortfall = null;
+        if (!ryms.isEmpty()) bilar = ryms;
+        else {
+            shortfall = cheapest(bilar, priser);
+            if (shortfall == null) shortfall = post.budgetShortfallFromKr();
+        }
+
+        // Svarade Blocket inte alls görs ett nytt försök om en halvtimme, inte vid nästa klick
+        long prisTid = priser.isEmpty() ? nu - PRISER_GALLER_MS + 30 * 60 * 1000L : nu;
+        CacheEntry ny = new CacheEntry(bilar, post.timestamp(), shortfall, null, post.ttlMs(), prisTid);
+        cache.put(key, ny);
+        sokStatistik.prisuppdateringar.increment();
+        log.info("Sparat svar fick nya priser: {} av {} bilar hade annonser, {} ryms i budgeten",
+                priser.size(), post.result().size(), ryms.size());
+        return ny;
     }
 
     /** Budgetalternativen cachas med sina Blocket-priser — se {@link CacheEntry}. */

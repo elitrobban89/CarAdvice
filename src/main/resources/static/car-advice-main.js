@@ -5939,7 +5939,7 @@ async function caGetRecommendation() {
       caShowSaveBtn(true);
       if (d.cached) {
         var age = d.cachedAgeMinutes;
-        var ageText = age < 1 ? 'precis' : age < 60 ? age + ' min sedan' : Math.floor(age / 60) + ' tim sedan';
+        var ageText = age < 1 ? 'precis' : age < 60 ? age + ' min sedan' : age < 2880 ? Math.floor(age / 60) + ' tim sedan' : Math.floor(age / 1440) + ' dagar sedan';
         var badge = document.getElementById('ca-cache-badge');
         badge.textContent = '⚡ Cachat svar (' + ageText + ')';
         badge.style.display = 'inline-block';

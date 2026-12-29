@@ -35,6 +35,8 @@ public class RekommendationsLager {
 
     /** Så länge gäller ett svar, både här och i minnet. */
     static final long TTL_MS = 12 * 60 * 60 * 1000L;
+    /** Så länge ligger det kvar som reserv, för sökningar när AI-tjänsten är full eller nere. */
+    static final long BEHALL_MS = 7 * 24 * 60 * 60 * 1000L;
 
     private static final Logger log = LoggerFactory.getLogger(RekommendationsLager.class);
     private static final TypeReference<List<CarRecommendation>> BILAR = new TypeReference<>() {};
@@ -68,7 +70,7 @@ public class RekommendationsLager {
         }
     }
 
-    /** Svaret om det finns och är yngre än {@link #TTL_MS}, annars null. */
+    /** Svaret om det finns och är yngre än {@link #BEHALL_MS}, annars null. Anroparen avgör om det är färskt. */
     public Sparat hamta(String sokning) {
         try {
             List<Sparat> rader = jdbc.query("""
@@ -77,7 +79,7 @@ public class RekommendationsLager {
                     """,
                     (rs, i) -> new Sparat(mapper.readValue(rs.getString(1), BILAR), rs.getLong(3),
                             rs.getObject(2) == null ? null : rs.getInt(2)),
-                    nyckel(sokning), System.currentTimeMillis() - TTL_MS);
+                    nyckel(sokning), System.currentTimeMillis() - BEHALL_MS);
             return rader.isEmpty() ? null : rader.get(0);
         } catch (DataAccessException | JacksonException e) {
             log.warn("Sparat rekommendationssvar kunde inte läsas: {}", e.getMessage());
@@ -85,12 +87,12 @@ public class RekommendationsLager {
         }
     }
 
-    /** Sparar eller skriver över svaret, och tar bort alla som gått ut. */
+    /** Sparar eller skriver över svaret, och tar bort alla äldre än {@link #BEHALL_MS}. */
     public void spara(String sokning, Sparat s) {
         try {
             String nyckel = nyckel(sokning);
             String json = mapper.writeValueAsString(s.bilar());
-            jdbc.update("DELETE FROM rekommendation_cache WHERE skapad_ms <= ?", System.currentTimeMillis() - TTL_MS);
+            jdbc.update("DELETE FROM rekommendation_cache WHERE skapad_ms <= ?", System.currentTimeMillis() - BEHALL_MS);
             // UPDATE och sedan INSERT i stället för ON CONFLICT, som H2 inte kan
             if (skrivOver(nyckel, json, s) > 0) return;
             try {

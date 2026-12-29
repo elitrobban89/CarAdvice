@@ -21,7 +21,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -3006,10 +3008,11 @@ class GroqServiceTest {
                 (java.util.Map<String, Object>) ReflectionTestUtils.getField(s, "cache");
 
         // Bygg en likadan post men med tidsstämpel 5 timmar tillbaka (TTL:n är 4 h)
-        var ctor = cache.get("nyckel").getClass().getDeclaredConstructors()[0];
+        var ctor = java.util.Arrays.stream(cache.get("nyckel").getClass().getDeclaredConstructors())
+                .filter(c -> c.getParameterCount() == 6).findFirst().orElseThrow();
         ctor.setAccessible(true);
         Object gammal = ctor.newInstance(List.of(), System.currentTimeMillis() - 5 * 60 * 60 * 1000L, null, null,
-                4 * 60 * 60 * 1000L);
+                4 * 60 * 60 * 1000L, 0L);
 
         assertThat((Boolean) ReflectionTestUtils.invokeMethod(GroqService.class, "isFresh", gammal)).isFalse();
     }
@@ -3043,6 +3046,92 @@ class GroqServiceTest {
         assertThat(r.recommendations()).containsExactly(bil);
         assertThat(r.budgetShortfallFromKr()).isEqualTo(310_000);
         assertThat(r.cacheAgeSeconds()).isBetween(5 * 3600L - 5, 5 * 3600L + 60);
+    }
+
+    private static CarRecommendation bil(String titel, String pris) {
+        return new CarRecommendation(titel, pris, "bra", List.of("rymlig"), "dyr", "passar",
+                null, null, null, null, null, null, 229, null);
+    }
+
+    private static final CarPreferences BEGAGNAT = prefs(300_000, "suv", true, 15_000, false, "el", "automat", "köp", null);
+
+    private GroqService medSparat(long timmar, CarRecommendation... bilar) {
+        GroqService s = service();
+        s.lager = lager();
+        s.lager.spara(s.buildCacheKey(BEGAGNAT), new RekommendationsLager.Sparat(List.of(bilar),
+                System.currentTimeMillis() - timmar * 60 * 60 * 1000L, null));
+        return s;
+    }
+
+    @Test
+    void gammaltSvarFarNyaPriserOchForDyrBilForsvinner() throws Exception {
+        GroqService s = medSparat(5, bil("Kia EV6 (2022)", "300 000 kr"), bil("Skoda Enyaq (2021)", "290 000 kr"));
+        when(blocketPriceService.fetchPriceRange(eq("Kia EV6 (2022)"), any()))
+                .thenReturn(new BlocketPriceService.PriceRange(400_000, 450_000, 9, "400 000–450 000 kr"));
+        when(blocketPriceService.fetchPriceRange(eq("Skoda Enyaq (2021)"), any()))
+                .thenReturn(new BlocketPriceService.PriceRange(250_000, 270_000, 9, "250 000–270 000 kr"));
+
+        GroqService.Result r = s.sokMedAi(BEGAGNAT);
+        s.sokMedAi(BEGAGNAT); // priserna är färska nu och hämtas inte igen
+
+        assertThat(r.recommendations()).extracting(CarRecommendation::title).containsExactly("Skoda Enyaq (2021)");
+        assertThat(r.recommendations().get(0).blocketPrice()).isEqualTo("250 000–270 000 kr");
+        assertThat(r.budgetShortfallFromKr()).isNull();
+        assertThat(r.cacheAgeSeconds()).isGreaterThan(4 * 3600); // svarets ålder är oförändrad
+        verify(blocketPriceService, times(2)).fetchPriceRange(any(), any());
+        assertThat(s.cacheStatistik()).containsEntry("urDatabasen", 1L).containsEntry("urMinnet", 1L)
+                .containsEntry("traffarAldreAn4h", 2L).containsEntry("tillAi", 0L);
+    }
+
+    @Test
+    void harAllaBlivitForDyraSagsDetIStalletForAttSvaretBlirTomt() throws Exception {
+        GroqService s = medSparat(5, bil("Kia EV6 (2022)", "300 000 kr"));
+        when(blocketPriceService.fetchPriceRange(any(), any()))
+                .thenReturn(new BlocketPriceService.PriceRange(400_000, 450_000, 9, "400 000–450 000 kr"));
+        GroqService.Result r = s.sokMedAi(BEGAGNAT);
+        assertThat(r.recommendations()).hasSize(1);
+        assertThat(r.budgetShortfallFromKr()).isEqualTo(400_000);
+    }
+
+    @Test
+    void svararInteBlocketStarGamlaPriserKvar() throws Exception {
+        GroqService s = medSparat(5, bil("Kia EV6 (2022)", "300 000 kr"));
+        assertThat(s.sokMedAi(BEGAGNAT).recommendations()).containsExactly(bil("Kia EV6 (2022)", "300 000 kr"));
+    }
+
+    @Test
+    void utgangetSvarArReservMenInteFarskt() {
+        GroqService s = medSparat(48, bil("Kia EV6 (2022)", "300 000 kr"));
+        Object post = ReflectionTestUtils.invokeMethod(s, "sparatSvar", s.buildCacheKey(BEGAGNAT));
+        assertThat(post).isNotNull();
+        assertThat((Boolean) ReflectionTestUtils.invokeMethod(GroqService.class, "isFresh", post)).isFalse();
+    }
+
+    @Test
+    void likadanaSamtidigaSokningarBlirEn() throws Exception {
+        GroqService s = service();
+        var antal = new java.util.concurrent.atomic.AtomicInteger();
+        var igang = new java.util.concurrent.CountDownLatch(1);
+        var slapp = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.Callable<GroqService.Result> sok = () -> {
+            antal.incrementAndGet();
+            igang.countDown();
+            slapp.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            throw new GroqService.RateLimitedException("fullt", 7);
+        };
+        try (var trad = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var a = trad.submit(() -> s.ihopslagen("k", sok));
+            assertThat(igang.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            var b = trad.submit(() -> s.ihopslagen("k", sok));
+            for (int i = 0; i < 500 && !Long.valueOf(1).equals(s.cacheStatistik().get("ihopslagnaSokningar")); i++) Thread.sleep(10);
+            slapp.countDown();
+            // Felet når båda med sin egen typ, så att sidan kan räkna ner väntetiden
+            assertThatThrownBy(a::get).hasCauseInstanceOf(GroqService.RateLimitedException.class);
+            assertThatThrownBy(b::get).hasCauseInstanceOf(GroqService.RateLimitedException.class);
+        }
+        assertThat(antal).hasValue(1);
+        GroqService.Result nasta = new GroqService.Result(List.of(), false, 0, null);
+        assertThat(s.ihopslagen("k", () -> nasta)).isSameAs(nasta); // nyckeln är släppt efter felet
     }
 
     @Test
