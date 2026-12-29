@@ -45,6 +45,9 @@ public class DataLoader implements CommandLineRunner {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     com.caradvice.service.VektorService vektorService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    com.caradvice.service.RekommendationsLager rekommendationsLager;
+
     public DataLoader(JdbcTemplate jdbc,
                       ExpertInsightRepository expertRepo, SafetyRatingRepository safetyRepo,
                       EvSpecRepository evSpecRepo, CargoSpecRepository cargoRepo,
@@ -78,6 +81,7 @@ public class DataLoader implements CommandLineRunner {
         carVideoService.ensureTable();
         // pgvector och vektor_dokument; gör ingenting utan VOYAGE_API_KEY eller på H2
         if (vektorService != null) vektorService.ensureTable();
+        if (rekommendationsLager != null) rekommendationsLager.ensureTable();
         if (expertRepo.count() == 0)  seedInsights();
         if (safetyRepo.count() == 0)  seedSafetyRatings();
         if (evSpecRepo.count() == 0)  seedEvSpecs();

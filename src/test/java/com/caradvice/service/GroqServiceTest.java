@@ -3008,9 +3008,52 @@ class GroqServiceTest {
         // Bygg en likadan post men med tidsstämpel 5 timmar tillbaka (TTL:n är 4 h)
         var ctor = cache.get("nyckel").getClass().getDeclaredConstructors()[0];
         ctor.setAccessible(true);
-        Object gammal = ctor.newInstance(List.of(), System.currentTimeMillis() - 5 * 60 * 60 * 1000L, null, null);
+        Object gammal = ctor.newInstance(List.of(), System.currentTimeMillis() - 5 * 60 * 60 * 1000L, null, null,
+                4 * 60 * 60 * 1000L);
 
         assertThat((Boolean) ReflectionTestUtils.invokeMethod(GroqService.class, "isFresh", gammal)).isFalse();
+    }
+
+    // --- rekommendationssvaren i databasen ---
+
+    private static RekommendationsLager lager() {
+        var ds = new org.springframework.jdbc.datasource.SimpleDriverDataSource(new org.h2.Driver(),
+                "jdbc:h2:mem:rek_" + java.util.UUID.randomUUID() + ";DB_CLOSE_DELAY=-1", "sa", "");
+        RekommendationsLager l = new RekommendationsLager(new org.springframework.jdbc.core.JdbcTemplate(ds));
+        l.ensureTable();
+        return l;
+    }
+
+    @Test
+    void svaretOverleverEnOmstart() throws Exception {
+        RekommendationsLager lager = lager();
+        CarPreferences p = prefs(300_000, "suv", true, 15_000, false, "el", "automat", "köp", null);
+        CarRecommendation bil = new CarRecommendation("Kia EV6 (2022)", "300 000 kr", "bra", List.of("rymlig"), "dyr",
+                "passar", null, null, null, null, null, null, 229, null);
+        GroqService fore = service();
+        fore.lager = lager;
+        long femTimmarSedan = System.currentTimeMillis() - 5 * 60 * 60 * 1000L;
+        ReflectionTestUtils.invokeMethod(fore, "storeRekommendation", fore.buildCacheKey(p), List.of(bil), femTimmarSedan, 310_000);
+
+        GroqService efter = service(); // tomt minne, samma databas
+        efter.lager = lager;
+        GroqService.Result r = efter.sokMedAi(p);
+
+        assertThat(r.fromCache()).isTrue();
+        assertThat(r.recommendations()).containsExactly(bil);
+        assertThat(r.budgetShortfallFromKr()).isEqualTo(310_000);
+        assertThat(r.cacheAgeSeconds()).isBetween(5 * 3600L - 5, 5 * 3600L + 60);
+    }
+
+    @Test
+    void reservlistanSparasInteIDatabasen() {
+        RekommendationsLager lager = lager();
+        GroqService s = service();
+        s.lager = lager;
+        CarRecommendation bil = new CarRecommendation("Kia EV6 (2022)", null, null, List.of(), null,
+                null, null, null, null, null, null, null, null, null);
+        ReflectionTestUtils.invokeMethod(s, "storeFyllda", "nyckel", List.of(bil));
+        assertThat(lager.hamta("nyckel")).isNull();
     }
 
     // --- missingModels / configuredModels (hälsokoll mot Groqs /models-lista) ---

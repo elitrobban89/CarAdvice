@@ -329,7 +329,11 @@ public class GroqService {
      * priserna som är hela poängen med raden. Null för vanliga poster.
      */
     private record CacheEntry(List<CarRecommendation> result, long timestamp, Integer budgetShortfallFromKr,
-                              Map<String, BlocketPriceService.PriceRange> alternativeRanges) {}
+                              Map<String, BlocketPriceService.PriceRange> alternativeRanges, long ttlMs) {}
+
+    /** Rekommendationssvaren i databasen. Fältinjektion av samma skäl som {@link #vektor}: null i GroqServiceTest. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    RekommendationsLager lager;
 
     /**
      * Utfallet av budgetkontrollen. {@code shortfallFromKr} är satt bara när INGEN bil gick
@@ -1382,7 +1386,7 @@ public class GroqService {
         boolean over = r.budgetShortfallFromKr() != null;
         List<CarRecommendation> fyllda = alltidFem(over ? List.of() : r.recommendations(), prefs, start);
         if (fyllda.isEmpty() || (!over && fyllda.size() == r.recommendations().size())) return r;
-        store(buildCacheKey(prefs), fyllda, null);
+        storeFyllda(buildCacheKey(prefs), fyllda);
         return new Result(fyllda, r.fromCache(), r.cacheAgeSeconds(), null);
     }
 
@@ -1451,8 +1455,8 @@ public class GroqService {
     Result sokMedAi(CarPreferences prefs) throws Exception {
         if (!prefs.undvik().isEmpty()) log.info("Ny omgång: {} bilar är redan visade", prefs.undvik().size());
         String key = buildCacheKey(prefs); //Skapar cachen etiketten
-        CacheEntry cached = cache.get(key); //Slår upp cachen i lådan av sparade svar (rå post — 429-vägen nedan får använda även en utgången)
-        if (isFresh(cached)) { //Fanns det något cachat och isf är det inom 4 timmar?
+        CacheEntry cached = sparatSvar(key); //Slår upp cachen i lådan av sparade svar, först minnet och sedan databasen (rå post — 429-vägen nedan får använda även en utgången)
+        if (isFresh(cached)) { //Fanns det något cachat och isf är det inom 12 timmar?
             long ageSeconds = (System.currentTimeMillis() - cached.timestamp()) / 1000;
             return new Result(cached.result(), true, ageSeconds, cached.budgetShortfallFromKr()); //Ja på båda då returneras det cachade svaret går alltså inte en fråga till LLM
         } //Annars blir det alltså en fråga till LLM om cachat svar inte finns --> Sparar alltså tid o pengar
@@ -1599,7 +1603,7 @@ public class GroqService {
         }
         if (shortfall == null) result = narmastBudgeten(result, prefs);
 
-        store(key, result, shortfall);
+        storeRekommendation(key, result, System.currentTimeMillis(), shortfall);
         return new Result(result, false, 0, shortfall);
     }
 
@@ -2559,20 +2563,53 @@ public class GroqService {
 
     /** Färsk = finns och är yngre än TTL:n. Enda stället TTL-aritmetiken står — anropas från båda cachevägarna. */
     private static boolean isFresh(CacheEntry entry) {
-        return entry != null && System.currentTimeMillis() - entry.timestamp() < CACHE_TTL_MS;
+        return entry != null && System.currentTimeMillis() - entry.timestamp() < entry.ttlMs();
     }
 
     /** Städa vid behov och lägg in svaret med färsk tidsstämpel. */
     private void store(String key, List<CarRecommendation> result, Integer budgetShortfallFromKr) {
         evictIfNeeded();
-        cache.put(key, new CacheEntry(result, System.currentTimeMillis(), budgetShortfallFromKr, null));
+        cache.put(key, new CacheEntry(result, System.currentTimeMillis(), budgetShortfallFromKr, null, CACHE_TTL_MS));
+    }
+
+    /** Ett svar från AI:n: gäller i tolv timmar och sparas även i databasen. */
+    private void storeRekommendation(String key, List<CarRecommendation> result, long timestamp, Integer budgetShortfallFromKr) {
+        evictIfNeeded();
+        cache.put(key, new CacheEntry(result, timestamp, budgetShortfallFromKr, null, RekommendationsLager.TTL_MS));
+        // Ett tomt svar ska inte följa med över en omstart
+        if (lager != null && !result.isEmpty())
+            lager.spara(key, new RekommendationsLager.Sparat(result, timestamp, budgetShortfallFromKr));
+    }
+
+    /**
+     * Listan sedan {@link #alltidFem} fyllt på den. Bygger den på ett AI-svar behåller den svarets
+     * ålder, annars hade ett gammalt svar blivit nytt av påfyllningen. Reservlistan som visas när
+     * AI-tjänsten är full stannar i minnet med den kortare tiden, så att AI:n snart får försöka igen.
+     */
+    private void storeFyllda(String key, List<CarRecommendation> fyllda) {
+        CacheEntry grund = cache.get(key);
+        if (grund != null && grund.ttlMs() == RekommendationsLager.TTL_MS)
+            storeRekommendation(key, fyllda, grund.timestamp(), null);
+        else store(key, fyllda, null);
+    }
+
+    /** Posten i minnet, eller den i databasen när minnet saknar en färsk. Kan vara utgången eller null. */
+    private CacheEntry sparatSvar(String key) {
+        CacheEntry iMinnet = cache.get(key);
+        if (isFresh(iMinnet) || lager == null) return iMinnet;
+        RekommendationsLager.Sparat s = lager.hamta(key);
+        if (s == null) return iMinnet;
+        CacheEntry post = new CacheEntry(s.bilar(), s.skapad(), s.budgetShortfallFromKr(), null, RekommendationsLager.TTL_MS);
+        evictIfNeeded();
+        cache.put(key, post);
+        return post;
     }
 
     /** Budgetalternativen cachas med sina Blocket-priser — se {@link CacheEntry}. */
     private void storeAlternatives(String key, List<CarRecommendation> result,
                                    Map<String, BlocketPriceService.PriceRange> ranges) {
         evictIfNeeded();
-        cache.put(key, new CacheEntry(result, System.currentTimeMillis(), null, ranges));
+        cache.put(key, new CacheEntry(result, System.currentTimeMillis(), null, ranges, CACHE_TTL_MS));
     }
 
     private void evictIfNeeded() {
