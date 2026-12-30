@@ -2010,9 +2010,9 @@ class GroqServiceTest {
     }
 
     @Test
-    void utanKatalogtraffStarAiPrisetKvarILeasinglage() throws Exception {
+    void utanKatalogtraffOchAnnonserVisasIngetLeasingpris() throws Exception {
         // Saknas modellen i markets utbud betyder det att den inte gar att privatleasa dar -
-        // da far AI:ns siffra sta, precis som forut. Overstyrningen galler bara en TRAFF.
+        // da visas inget pris, for AI:ns siffra ar en gissning.
         GroqService s = service();
         when(leasingPriceService.offerForTitle(anyString())).thenReturn(null);
 
@@ -2022,11 +2022,11 @@ class GroqServiceTest {
         @SuppressWarnings("unchecked")
         List<CarRecommendation> result = (List<CarRecommendation>) ReflectionTestUtils.invokeMethod(
                 s, "enrichRecommendations", parsed, 15000, "spelar ingen roll", true);
-        assertThat(result.get(0).price()).isEqualTo("4 800–5 200 kr/mån");
+        assertThat(result.get(0).price()).isEqualTo("Pris saknas");
     }
 
     @Test
-    void aiFritextBehallsUtanEvSpecTraff() throws Exception {
+    void aiFritextVisasInteUtanEvSpecTraff() throws Exception {
         GroqService s = service();
         when(evSpecService.formatForTitle(anyString(), anyInt())).thenReturn(null);
 
@@ -2034,11 +2034,11 @@ class GroqServiceTest {
         @SuppressWarnings("unchecked")
         List<CarRecommendation> result = (List<CarRecommendation>)
                 ReflectionTestUtils.invokeMethod(s, "enrichRecommendations", parsed, 15000);
-        assertThat(result.get(0).engineOptions()).isEqualTo("51 kWh 272hk (344km)");
+        assertThat(result.get(0).engineOptions()).isNull();
     }
 
     @Test
-    void laddhybridensLagaForbrukningTiodubblasInte() throws Exception {
+    void aiForbrukningVisasInteForKodiaqIvUtanRad() throws Exception {
         /*
          * Skarpt 2026-09-17: "Skoda Kodiaq iV" visade 22 l/100 km pa kortet. AI:n hade svarat
          * 2,2 - helt korrekt WLTP for en laddhybrid - men trosklen "under 3 kan inte vara
@@ -2062,11 +2062,11 @@ class GroqServiceTest {
         List<CarRecommendation> result = (List<CarRecommendation>)
                 ReflectionTestUtils.invokeMethod(s, "enrichRecommendations", parsed, 15000);
 
-        assertThat(result.get(0).fuelSpec().consumptionLiterPerMil()).isEqualTo(2.2);
+        assertThat(result.get(0).fuelSpec().consumptionLiterPerMil()).isNull();
     }
 
     @Test
-    void laddhybridUnderEttLiterArLmilOchSKA_tiodubblas() throws Exception {
+    void aiForbrukningVisasInteForLaddhybridUtanRad() throws Exception {
         /*
          * Rattelse av min egen forsta version, som undantog ALLA laddhybrider fran troskeln.
          * Under 1,0 ar talet l/mil aven pa en laddhybrid: tabellens 85 laddhybridsrader ligger
@@ -2086,13 +2086,11 @@ class GroqServiceTest {
         List<CarRecommendation> result = (List<CarRecommendation>)
                 ReflectionTestUtils.invokeMethod(s, "enrichRecommendations", parsed, 15000);
 
-        assertThat(result.get(0).fuelSpec().consumptionLiterPerMil()).isEqualTo(5.0);
+        assertThat(result.get(0).fuelSpec().consumptionLiterPerMil()).isNull();
     }
 
     @Test
-    void bensinbilensLmilSiffraNormaliserasFortfarande() throws Exception {
-        // Tosklen finns av en anledning och far inte forsvinna: en bensinbil som svarar 0,58
-        // menar l/mil, och 0,58 l/100 km ar omojligt. Bara laddbara bilar ar undantagna.
+    void aiForbrukningVisasInteForBensinbilUtanRad() throws Exception {
         GroqService s = service();
         when(evSpecService.formatForTitle(anyString(), anyInt())).thenReturn(null);
 
@@ -2106,7 +2104,7 @@ class GroqServiceTest {
         List<CarRecommendation> result = (List<CarRecommendation>)
                 ReflectionTestUtils.invokeMethod(s, "enrichRecommendations", parsed, 15000);
 
-        assertThat(result.get(0).fuelSpec().consumptionLiterPerMil()).isEqualTo(5.8);
+        assertThat(result.get(0).fuelSpec().consumptionLiterPerMil()).isNull();
     }
 
     // --- enrichRecommendations: verifierad systemeffekt ersätter AI:ns hk-gissning ---
@@ -2126,7 +2124,7 @@ class GroqServiceTest {
     }
 
     @Test
-    void aiGissningBehallsUtanVerifieradSystemeffekt() throws Exception {
+    void aiGissningVisasInteUtanVerifieradSystemeffekt() throws Exception {
         GroqService s = service();
         when(evSpecService.formatForTitle(anyString(), anyInt())).thenReturn(null);
         when(evSpecService.getSystemPowerHk(anyString())).thenReturn(null);
@@ -2135,7 +2133,7 @@ class GroqServiceTest {
         @SuppressWarnings("unchecked")
         List<CarRecommendation> result = (List<CarRecommendation>)
                 ReflectionTestUtils.invokeMethod(s, "enrichRecommendations", parsed, 15000);
-        assertThat(result.get(0).horsepower()).isEqualTo(272); // GILTIG_BIL:s AI-värde, oförändrat
+        assertThat(result.get(0).horsepower()).isNull();
     }
 
     // --- enrichRecommendations: verifierad hk/motorbeteckning ersätter AI:ns gissning för ICE-bilar ---
@@ -2209,7 +2207,7 @@ class GroqServiceTest {
     }
 
     @Test
-    void aiGissningBehallsForIceBilUtanVerifieradVariant() throws Exception {
+    void aiGissningVisasInteForIceBilUtanVerifieradVariant() throws Exception {
         GroqService s = service();
         when(evSpecService.formatForTitle(anyString(), anyInt())).thenReturn(null);
         when(evSpecService.getSystemPowerHk(anyString())).thenReturn(null);
@@ -2221,9 +2219,9 @@ class GroqServiceTest {
                 ReflectionTestUtils.invokeMethod(s, "enrichRecommendations", parsed, 15000);
 
         CarRecommendation r = result.get(0);
-        assertThat(r.horsepower()).isEqualTo(999);
-        assertThat(r.fuelSpec().horsepower()).isEqualTo(999);
-        assertThat(r.engineOptions()).isEqualTo("1.4 TFSI 999hk manuell");
+        assertThat(r.horsepower()).isNull();
+        assertThat(r.engineOptions()).isNull();
+        assertThat(r.fuelSpec()).isEqualTo(new com.caradvice.model.FuelSpecDto(null, "Manuell", null, null, null));
     }
 
     @Test
@@ -2234,8 +2232,7 @@ class GroqServiceTest {
          * förbrukningen räknas dessutom om till kronor i ägandekostnaden. Vakten kan bara bita
          * om året faktiskt når fram — därför verifieras argumentet, inte bara utfallet.
          *
-         * Faller raden bort behåller kortet AI:ns egen text. Det är samma utfall som för en bil
-         * vi saknar helt, och det är med flit: ett tomt påstående är bättre än ett falskt.
+         * Faller raden bort visar kortet ingen siffra alls: ett tomt påstående är bättre än ett falskt.
          */
         GroqService s = service();
         when(evSpecService.formatForTitle(anyString(), anyInt())).thenReturn(null);
@@ -2251,7 +2248,7 @@ class GroqServiceTest {
         // Ingen verifierad rad ⇒ motorlistan får inte hämtas fram bakvägen. Fallbacken skrev
         // förr ut den fällda radens EGEN beteckning när listan tystnade, alltså precis den
         // generation vi just vägrade visa.
-        assertThat(result.get(0).engineOptions()).isEqualTo("1.4 TFSI 999hk manuell");
+        assertThat(result.get(0).engineOptions()).isNull();
     }
 
     @Test
@@ -4111,6 +4108,29 @@ class GroqServiceTest {
         var pros = List.of("förbrukning 6,9 l/100 km (bensin)", "bra körkomfort");
         assertThat(GroqService.utanDubblerandeSpec(pros, null, null, BENSIN_072, "Skoda Kamiq")).containsExactly("bra körkomfort");
         assertThat(GroqService.utanDubblerandeSpec(pros, null, null, null, "Skoda Kamiq")).isEqualTo(pros);
+    }
+
+    @Test
+    void meningarMedTalSomKortetInteKanStyrkaStryks() {
+        var tomt = new GroqService.KortetsSiffror(null, null, null, null);
+        for (String t : List.of("Stark motor på 190 hk.", "Drar 0,58 l/mil.", "Bagage på 520 liter.", "Räckvidd 45 mil.", "Batteri på 60 kWh.",
+                "Motorer på 110–150 hk.")) {
+            assertThat(GroqService.medBelagdaTal(t, tomt)).as(t).isEmpty();
+            assertThat(GroqService.medBelagdaTal("Bekväm på långresa. " + t, tomt)).isEqualTo("Bekväm på långresa.");
+        }
+        assertThat(GroqService.medBelagdaTal("Garanti i 7 år eller 15 000 mil.", tomt)).isEqualTo("Garanti i 7 år eller 15 000 mil.");
+        assertThat(GroqService.medBelagdaTal("Stark motor på 190 hk.", new GroqService.KortetsSiffror(null, null, null, 150)))
+                .isEqualTo("Stark motor på 150 hk.");
+    }
+
+    @Test
+    void vaxelantalOchMotorvolymKommerInteFranAi() {
+        assertThat(GroqService.utanVaxelantal("Automat 8-växlad")).isEqualTo("Automat");
+        assertThat(GroqService.utanVaxelantal("6-stegad manuell")).isEqualTo("Manuell");
+        assertThat(GroqService.utanVaxelantal("Manuell")).isEqualTo("Manuell");
+        assertThat(GroqService.utanVaxelantal(null)).isNull();
+        assertThat(GroqService.motorvolym("Golf 1.5 TSI 150 hk")).isEqualTo(1.5);
+        assertThat(GroqService.motorvolym("V60 D4 190 hk")).isNull();
     }
 
     @Test

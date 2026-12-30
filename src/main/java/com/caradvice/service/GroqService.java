@@ -1066,57 +1066,25 @@ public class GroqService {
                 }
             }
 
-            // Ersätt AI:ns gissade förbrukning med verifierad siffra från ice_consumption om matchning finns.
+            // Förbrukning, drivmedel, effekt och volym kommer bara ur ice_consumption. AI:ns hk används
+            // till att välja bland tabellens motorer men visas aldrig. Saknas raden visas ingen siffra.
             // OBS enhetskonventionen: consumptionLiterPerMil bär l/100km (frontend delar med 10 vid visning
             // och räknar ägandekostnad på l/100km) — ice_consumption lagrar l/mil, därav ×10 här.
             com.caradvice.model.FuelSpecDto fuelSpec = r.fuelSpec();
-            // fuel nollställs medvetet: AI:ns egen gissning kastas och fältet fylls bara av
-            // den verifierade ice_consumption-raden nedan. Samma linje som förbrukning och hk.
-            if (fuelSpec != null) fuelSpec = new com.caradvice.model.FuelSpecDto(
-                    fuelSpec.consumptionLiterPerMil(), rensaVaxellada(fuelSpec.gearbox(), r.title()),
-                    fuelSpec.horsepower(), fuelSpec.engineVolumeLiters(), null);
             IceConsumptionService.Variant iceVariant = null;
-            if (fuelSpec != null && fuelSpec.consumptionLiterPerMil() != null) {
+            if (!arRenElbil(evSpec)) {
                 try {
-                    Integer hp = fuelSpec.horsepower() != null ? fuelSpec.horsepower() : r.horsepower();
-                    // Årsmodellen skickas med av samma skäl som till motorlistan nedan: tabellen
-                    // bär EN generations motorer per modell. Utan den fick en Kia Sportage (2020)
-                    // gen 5:ans (2022+) förbrukning märkt som verifierad, och den siffran räknas
-                    // vidare till kronor i ägandekostnaden.
-                    iceVariant = iceConsumptionService.consumptionForTitle(
-                            r.title(), hp, fuelPref, CarTitle.year(r.title()));
+                    Integer hp = fuelSpec != null && fuelSpec.horsepower() != null ? fuelSpec.horsepower() : r.horsepower();
+                    // Årsmodellen skickas med för att tabellen bär EN generations motorer per modell. Utan den
+                    // fick en Kia Sportage (2020) gen 5:ans (2022+) förbrukning märkt som verifierad.
+                    iceVariant = iceConsumptionService.consumptionForTitle(r.title(), hp, fuelPref, CarTitle.year(r.title()));
                 } catch (Exception ignored) {}
-
-                Double consumption = iceVariant != null ? iceVariant.literPerMil() * 10 : null;
-                // Ingen verifierad match men AI:n svarade i l/mil-skala (< 3 kan inte vara l/100km)
-                // — normalisera. MEN INTE PÅ EN LADDBAR BIL: under 3 l/100 km är själva
-                // definitionen av en laddhybrid (WLTP 1,4–2,2 är normalt), så tröskelns premiss
-                // är falsk just där. Skarpt 2026-09-17: "Škoda Kodiaq iV" fick 22 l/100 km på
-                // kortet, för AI:ns korrekta 2,2 tolkades som l/mil och tiodubblades. Felet låg
-                // och väntade bakom drivmedelsbuggen — så länge uppslaget (fel) stämplade raden
-                // som bensin fanns en verifierad siffra och tröskeln kördes aldrig. Att laga det
-                // ena avtäckte det andra.
-                // Undantaget gäller BARA 1,0–3,0, och det är en rättelse av min egen första
-                // version: under 1,0 är talet l/mil även på en laddhybrid. Tabellens 85
-                // laddhybridsrader ligger på 0,45–0,75 l/mil, alltså 4,5–7,5 l/100 km — ett kort
-                // som visar 0,5 l/100 km bredvid ett som visar 5,8 jämför inte samma sak.
-                // WLTP-talet (0,4–2,5 l/100 km) hör hemma i spannet ovanför, och DET är det
-                // tröskeln inte får röra.
-                boolean laddbar = "phev".equals(ExpertInsightService.drivetrainOf(
-                                ExpertInsightService.flattenSpaces(CarTitle.stripYear(r.title()))))
-                        || IceConsumptionService.barElektrifieringsbadge(r.title());
-                boolean troligenWltp = laddbar && fuelSpec.consumptionLiterPerMil() >= 1;
-                if (consumption == null && !troligenWltp && fuelSpec.consumptionLiterPerMil() > 0
-                        && fuelSpec.consumptionLiterPerMil() < 3) {
-                    consumption = fuelSpec.consumptionLiterPerMil() * 10;
-                }
-                // Drivmedlet kommer ur SAMMA rad som förbrukningssiffran. Frontenden gissade
-                // tidigare på tröskeln "> 7 l/100 km = diesel", vilket gjorde en Kia Sportage
-                // 1.6 T-GDI (8,0) till diesel och en snål diesel till bensin.
-                String fuel = iceVariant != null ? iceVariant.fuel() : null;
-                if (consumption != null || fuel != null) fuelSpec = new com.caradvice.model.FuelSpecDto(
-                        consumption != null ? consumption : fuelSpec.consumptionLiterPerMil(),
-                        fuelSpec.gearbox(), fuelSpec.horsepower(), fuelSpec.engineVolumeLiters(), fuel);
+                String lada = fuelSpec == null ? null : utanVaxelantal(rensaVaxellada(fuelSpec.gearbox(), r.title()));
+                fuelSpec = iceVariant == null && lada == null ? null : new com.caradvice.model.FuelSpecDto(
+                        iceVariant == null ? null : iceVariant.literPerMil() * 10, lada,
+                        iceVariant == null ? null : IceConsumptionService.parseHp(iceVariant.variant()),
+                        iceVariant == null ? null : motorvolym(iceVariant.variant()),
+                        iceVariant == null ? null : iceVariant.fuel());
             }
 
             // En elbil visas bara med tabellens siffror, samma tabell som elbilsappen. Finns den inte där
@@ -1135,7 +1103,7 @@ public class GroqService {
             // Ersätt AI:ns "Motor & batterialternativ"-fritext med verifierade kWh/räckvidd-varianter
             // ur ev_spec om bilen har en träff — fångar t.ex. EX30 med fabricerade 58/77/44 kWh
             // istället för de riktiga 51/65/65 kWh-varianterna.
-            String engineOptions = okandElbil ? null : r.engineOptions();
+            String engineOptions = null;
             if (evSpec != null) {
                 try {
                     String verified = evSpecService.verifiedEngineOptions(r.title());
@@ -1145,7 +1113,7 @@ public class GroqService {
 
             // Ersätt AI:ns gissade systemeffekt med verifierad hk för modeller där gissningen
             // historiskt varit fel (t.ex. MG Marvel R "150hk" mot riktiga 180/288).
-            Integer horsepower = okandElbil || arRenElbil(evSpec) ? null : r.horsepower();   // elbilens hk kommer bara ur tabellen
+            Integer horsepower = null;
             try {
                 Integer verifiedHp = evSpecService.getSystemPowerHk(r.title());
                 if (verifiedHp != null) horsepower = verifiedHp;
@@ -1159,12 +1127,7 @@ public class GroqService {
             // Marvel R hade innan engineOptions verifierades där).
             if (evSpec == null && iceVariant != null) {
                 Integer verifiedHp = IceConsumptionService.parseHp(iceVariant.variant());
-                if (verifiedHp != null) {
-                    horsepower = verifiedHp;
-                    if (fuelSpec != null) fuelSpec = new com.caradvice.model.FuelSpecDto(
-                            fuelSpec.consumptionLiterPerMil(), fuelSpec.gearbox(), verifiedHp,
-                            fuelSpec.engineVolumeLiters(), fuelSpec.fuel());
-                }
+                if (verifiedHp != null) horsepower = verifiedHp;
                 // Hela motorutbudet, inte bara den variant förbrukningssiffran togs från —
                 // elbilskorten har alltid visat sina batterivarianter som lista, medan
                 // förbränningskorten visade en enda motor fast databasen bar flera.
@@ -1199,12 +1162,14 @@ public class GroqService {
 
             if (arRenElbil(evSpec)) r = utanVaxlar(r);
             KortetsSiffror tal = new KortetsSiffror(cargo, evSpec, fuelSpec, horsepower);
+            // Varken annonser, nypris eller katalog: då finns inget pris att visa
+            if (blocketRange == null && (leasing || nypris == null || CarTitle.year(r.title()) == null && !newCar)) price = "Pris saknas";
             List<String> pros = r.pros() == null ? null
-                    : r.pros().stream().filter(java.util.Objects::nonNull).map(p -> medKortetsSiffror(p, tal)).toList();
+                    : r.pros().stream().filter(java.util.Objects::nonNull).map(p -> medBelagdaTal(p, tal)).filter(p -> !p.isBlank()).toList();
             result.add(new CarRecommendation(
-                    r.title(), price, medKortetsSiffror(bagageUtanMm(utanMarknadspastaende(r.whyRecommended(), r.title())), tal),
-                    fordelarUtanMm(utanDubblerandeSpec(pros, cargo, evSpec, fuelSpec, r.title())), medKortetsSiffror(bagageUtanMm(r.con()), tal),
-                    medKortetsSiffror(bagageUtanMm(utanFormularval(r.fitSummary())), tal), medKortetsSiffror(bagageUtanMm(r.expertOpinion()), tal), safety, evSpec, cargo, fuelSpec, blocketPrice, horsepower, engineOptions));
+                    r.title(), price, medBelagdaTal(bagageUtanMm(utanMarknadspastaende(r.whyRecommended(), r.title())), tal),
+                    fordelarUtanMm(utanDubblerandeSpec(pros, cargo, evSpec, fuelSpec, r.title())), medBelagdaTal(bagageUtanMm(r.con()), tal),
+                    medBelagdaTal(bagageUtanMm(utanFormularval(r.fitSummary())), tal), medBelagdaTal(bagageUtanMm(r.expertOpinion()), tal), safety, evSpec, cargo, fuelSpec, blocketPrice, horsepower, engineOptions));
         }
         return result;
     }
@@ -1331,6 +1296,37 @@ public class GroqService {
             if (km > 0) ut = STRACKA_TAL.matcher(ut).replaceAll(m -> m.group(2).equalsIgnoreCase("mil") ? Math.round(km / 10.0) + " mil" : km + " km");
         }
         return ut;
+    }
+
+    private static final Pattern NAGON_HK = Pattern.compile("(?iu)\\d\\s*(?:hk|hästkrafter)\\b");
+    private static final Pattern ANTAL_VAXLAR = Pattern.compile("(?iu)\\(?\\b\\d{1,2}\\s*[-‐‑–]?\\s*(?:växlad|växlar|stegad|steg|vxl)\\w*\\)?");
+    private static final Pattern MOTORVOLYM = Pattern.compile("(?<![\\d.])(\\d\\.\\d)(?![\\d.])");
+
+    /** Rättar talen efter kortet och stryker meningar med tal som kortet inte kan styrka. */
+    static String medBelagdaTal(String text, KortetsSiffror k) {
+        if (text == null) return null;
+        StringBuilder ut = new StringBuilder();
+        for (String m : medKortetsSiffror(text, k).split("(?<=[.!?])\\s+")) {
+            boolean obelagd = k.hk() == null && NAGON_HK.matcher(m).find()
+                    || literPerHundra(k.ev(), k.fuel()) == 0 && FORBRUKNING_TAL.matcher(m).find()
+                    || k.ev() == null && (KWH_TAL.matcher(m).find() || RACKVIDD_UPPREPNING.matcher(m).find() && STRACKA_SIFFRA.matcher(m).find())
+                    || (k.cargo() == null || k.cargo().cargoLiters() <= 0) && BAGAGE_UPPREPNING.matcher(m).find() && LITER_SIFFRA.matcher(m).find();
+            if (!obelagd) ut.append(ut.isEmpty() ? "" : " ").append(m);
+        }
+        return ut.toString();
+    }
+
+    /** "Automat 8-växlad" blir "Automat": antalet växlar finns inte i databasen. */
+    static String utanVaxelantal(String lada) {
+        if (lada == null) return null;
+        String s = ANTAL_VAXLAR.matcher(lada).replaceAll("").replaceAll("\\s{2,}", " ").replaceAll("^[\\s,–-]+|[\\s,–-]+$", "");
+        return s.isEmpty() ? null : s.substring(0, 1).toUpperCase() + s.substring(1);
+    }
+
+    /** Motorvolymen ur tabellens motornamn: "Golf 1.5 TSI 150 hk" är 1,5 liter. Null när namnet inte säger den. */
+    static Double motorvolym(String variant) {
+        Matcher m = MOTORVOLYM.matcher(variant);
+        return m.find() ? Double.valueOf(m.group(1)) : null;
     }
 
     private static String svensktTal(double tal) {

@@ -413,7 +413,7 @@ public class DataLoader implements CommandLineRunner {
             java.util.Map.entry("Opel Mokka Electric 50 kWh",        new double[]{46.3, 318, 101}),
             java.util.Map.entry("Peugeot e-2008 50 kWh",             new double[]{46.3, 318, 101}),
             // Vanliga begagnade elbilar som saknades, ev-database 2026-12-30. Bilar från före WLTP bär verklig räckvidd.
-            java.util.Map.entry("Tesla Model Y RWD 57.5 kWh", new double[]{57.5, 455, 0}),   // DC-effekten obelagd
+            java.util.Map.entry("Tesla Model Y RWD 57.5 kWh", new double[]{57.5, 455, 170}),
             java.util.Map.entry("Audi e-tron 55", new double[]{86.5, 367, 155}),
             java.util.Map.entry("Audi e-tron 50", new double[]{64.7, 282, 120}),
             java.util.Map.entry("BMW iX3 74 kWh", new double[]{74.0, 450, 155}),

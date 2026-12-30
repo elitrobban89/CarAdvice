@@ -1797,6 +1797,7 @@ public class EvSpecService {
      */
     public Integer getSystemPowerHk(String title) {
         if (title == null) return null;
+        for (Versionseffekt v : VERSIONSEFFEKTER) if (v.galler(title)) return v.hk();
 
         // Hämtad effekt först: den gäller den RAD titeln matchar, så den ärver årsmodellfiltret i
         // matchByTitle och blir generationsrätt utan egen årslogik. En 2019 års MG ZS EV matchar
@@ -1887,8 +1888,63 @@ public class EvSpecService {
      * <p>Källor kontrollerade 2026-08-14 (auto-data.net + EVKX/automobile-catalog):
      * e-Golf 24,2 kWh = 85 kW, 35,8 kWh = 100 kW; ZS EV 44,5 kWh = 105 kW, 72,6 kWh = 115 kW.
      */
+    /**
+     * Versioner som delar rad i tabellen med en annan motor. {@code hk} null = effekten är inte belagd, och då visas
+     * ingen siffra i stället för radens. Åren är 0 när de inte spelar någon roll.
+     */
+    private record Versionseffekt(Pattern namn, int fran, int till, Integer hk) {
+        boolean galler(String title) {
+            if (!namn.matcher(title).find()) return false;
+            if (fran == 0 && till == 0) return true;
+            Integer ar = CarTitle.year(title);
+            return ar != null && ar >= fran && (till == 0 || ar <= till);
+        }
+    }
+
+    private static final List<Versionseffekt> VERSIONSEFFEKTER = List.of(
+            new Versionseffekt(Pattern.compile("(?i)\\bEQB\\b.*\\b350\\b"), 0, 0, 292),
+            new Versionseffekt(Pattern.compile("(?i)\\bEQB\\b.*\\b250"), 0, 0, null),
+            new Versionseffekt(Pattern.compile("(?i)\\bQ8\\b.*\\be-tron 50\\b"), 0, 0, 340),
+            new Versionseffekt(Pattern.compile("(?i)\\bModel S\\b.*\\bPlaid\\b"), 0, 0, null),
+            new Versionseffekt(Pattern.compile("(?i)\\bModel S\\b"), 1, 2020, null),
+            new Versionseffekt(Pattern.compile("(?i)\\bModel 3 Long Range\\b"), 2024, 0, null),
+            new Versionseffekt(Pattern.compile("(?i)\\bZoe\\b.*\\bR135\\b"), 0, 0, 135),
+            new Versionseffekt(Pattern.compile("(?i)\\bZoe\\b.*\\bR90\\b"), 0, 0, 92),
+            new Versionseffekt(Pattern.compile("(?i)\\bZoe\\b"), 2017, 2017, 92),   // R110 kom 2018
+            new Versionseffekt(Pattern.compile("(?i)\\bID\\.3\\b.*\\b(Pure|GTX)\\b"), 0, 0, null),
+            new Versionseffekt(Pattern.compile("(?i)\\bID\\.3\\b(?!.*\\b(Neo|58)\\b)"), 2024, 0, null),   // 204 eller 231
+            new Versionseffekt(Pattern.compile("(?i)\\bPolestar 2\\b.*\\bDual\\b"), 1, 2023, 408));
+
     private static final Map<String, Integer> SYSTEM_POWER_PER_RAD = Map.ofEntries(
         // Utgångna versioner som nattsynken inte når, tillverkarnas uppgifter
+        Map.entry("audi q8 e-tron", 408),
+        Map.entry("bmw ix xdrive50", 523),
+        Map.entry("cupra tavascan endurance", 286),
+        Map.entry("cupra tavascan vz", 340),
+        Map.entry("hyundai ioniq 5 70 kwh", 217),
+        Map.entry("maxus euniq 6", 177),
+        Map.entry("mercedes eqb", 228),
+        Map.entry("mercedes eqc", 408),
+        Map.entry("mercedes-benz eqt 200 long", 122),
+        Map.entry("mercedes-benz eqt 200 standard", 122),
+        Map.entry("mercedes-benz eqv 250 long", 204),
+        Map.entry("mg marvel r", 180),
+        Map.entry("mg marvel r performance", 288),
+        Map.entry("polestar 2 long range 75 kwh", 231),
+        Map.entry("renault zoe", 108),
+        Map.entry("renault zoe 22 kwh", 88),
+        Map.entry("renault zoe ze40 41 kwh", 108),
+        Map.entry("skywell be11 long range", 204),
+        Map.entry("skywell be11 standard range", 204),
+        Map.entry("tesla model 3", 283),
+        Map.entry("tesla model 3 long range 82 kwh", 441),
+        Map.entry("tesla model 3 standard range plus 55 kwh", 283),
+        Map.entry("tesla model s", 670),
+        Map.entry("tesla model y", 299),
+        Map.entry("tesla model y long range 75 kwh", 514),
+        Map.entry("tesla model y rwd 57.5 kwh", 299),
+        Map.entry("volkswagen id.3", 204),
+        Map.entry("škoda enyaq iv 85", 286),
         Map.entry("mg4 standard range", 170),
         Map.entry("mg4 long range", 204),
         Map.entry("mg4 extended range", 245),

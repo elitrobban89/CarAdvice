@@ -1286,6 +1286,21 @@ class EvSpecServiceTest {
     }
 
     @Test
+    void effektenFoljerVersionenOchInteBaraRaden() {
+        when(repo.findAll()).thenReturn(List.of(
+                new EvSpec("Mercedes EQB", 11.0, 100.0, 66.5, 419, 0), new EvSpec("Audi Q8 e-tron", 22.0, 170.0, 95.0, 582, 0),
+                new EvSpec("Tesla Model S", 11.0, 175.0, 95.0, 649, 0), new EvSpec("Volkswagen ID.3", 11.0, 130.0, 77.0, 550, 0),
+                new EvSpec("Renault Zoe", 22.0, 50.0, 50.0, 395, 0)));
+        var s = service();
+        s.setEvPowerService(org.mockito.Mockito.mock(EvPowerService.class, i -> null));
+        java.util.Map.of("Mercedes EQB (2022)", 228, "Mercedes EQB 300 (2022)", 228, "Mercedes EQB 350 (2022)", 292, "Audi Q8 e-tron (2023)", 408,
+                "Audi Q8 e-tron 50 (2023)", 340, "Tesla Model S (2023)", 670, "Volkswagen ID.3 (2021)", 204, "Renault Zoe (2021)", 108,
+                "Renault Zoe R135 (2021)", 135).forEach((t, hk) -> assertThat(s.getSystemPowerHk(t)).as(t).isEqualTo(hk));
+        for (String t : List.of("Tesla Model S Plaid (2023)", "Tesla Model S (2016)", "Volkswagen ID.3 GTX (2024)", "Volkswagen ID.3 (2024)"))
+            assertThat(s.getSystemPowerHk(t)).as(t).isNull();
+    }
+
+    @Test
     void namnAiSkriverPaSittSattTraffarRattBil() {
         when(repo.findAll()).thenReturn(List.of(
                 new EvSpec("BMW iX3", 11.0, 400.0, 108.7, 806, 0), new EvSpec("BMW iX3 74 kWh", 11.0, 155.0, 74.0, 450, 0),
