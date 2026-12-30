@@ -2895,6 +2895,68 @@ function caBytbilUrl(title) {
     : 'https://www.bytbil.com/bil/' + make;
 }
 
+/** Riddermarks märkes- och modellsidor ur deras sitemap 2026-12-30. * = märket har en egen sida. */
+var CA_RIDDERMARK = {
+  'audi': '* a1 a3 a4 a5 a6 e-tron q2 q3 q4-e-tron q5 q7',
+  'bmw': '* 1-serien 2-serien 3-serien 4-serien 5-serien 7-serien i3 i5 ix3 x1 x2 x3 x5',
+  'chevrolet': '*',
+  'citroen': 'berlingo jumpy',
+  'cupra': '* born formentor',
+  'dacia': 'duster',
+  'fiat': '500',
+  'ford': '* fiesta focus kuga mondeo puma ranger transit transit-connect transit-custom',
+  'honda': '* accord civic cr-v hr-v',
+  'hyundai': '* i10 i20 i30 ioniq kona santa-fe tucson',
+  'isuzu': '* d-max',
+  'iveco': '* daily',
+  'jaguar': '*',
+  'jeep': '* compass renegade',
+  'kia': '* ceed ceed-sw ev6 niro optima picanto rio sorento sportage xceed',
+  'land-rover': '*',
+  'lexus': '* ct nx ux',
+  'lynk-co': '* 01',
+  'maxus': '* t90-ev',
+  'mazda': '3',
+  'mercedes-benz': '* a-klass b-klass c-klass cla e-klass eqa gla glc gle s-klass sprinter t-klass vito x-class',
+  'mg': '* ehs mg4 mg5',
+  'mini': '* countryman hatch',
+  'mitsubishi': 'l200 outlander',
+  'nissan': '* leaf navara nv200 qashqai',
+  'opel': 'combo insignia vivaro',
+  'peugeot': '* 208 3008 308 5008 expert partner',
+  'polestar': '* 2 4',
+  'porsche': '911 porsche',
+  'ram': '* 1500',
+  'renault': '* captur clio kangoo megane trafic zoe',
+  'seat': 'leon',
+  'skoda': '* enyaq fabia kamiq karoq kodiaq octavia superb',
+  'subaru': '* levorg outback xv',
+  'suzuki': '* swace vitara',
+  'tesla': '* model-3 model-s model-x model-y',
+  'toyota': '* auris avensis aygo c-hr corolla corolla-cross hilux prius rav4 verso yaris yaris-cross',
+  'volkswagen': '* amarok caddy crafter golf id3 id4 id7 passat polo t-cross t-roc tiguan touareg transporter up',
+  'volvo': '* c40 ex30 ex40 ex60 s60 s90 v40 v60 v70 v90 xc40 xc60 xc90'
+};
+
+/**
+ * Riddermark Bil: begagnat med hemleverans. En okänd adress ger "Sidan kunde inte hittas", så bara sidor
+ * som finns länkas: modellen, annars märket, annars alla elbilar eller hela utbudet.
+ */
+function caRiddermarkUrl(title, elbil) {
+  var ord = title.replace(/\s*\(\d{4}\+?\)\s*$/, '').toLowerCase().replace(/[éèë]/g, 'e').replace(/š/g, 's').replace(/å|ä/g, 'a').replace(/ö/g, 'o')
+    .replace(/^(vw)\b/, 'volkswagen').replace(/^mercedes(-benz)?\b/, 'mercedes-benz').replace(/^land rover/, 'land-rover').replace(/^lynk\s*&\s*co/, 'lynk-co').replace(/^(mg)(\d)/, '$1 $1$2')
+    .replace(/\./g, '').trim().split(/\s+/);
+  var bas = 'https://www.riddermarkbil.se/bilar/', marke = ord.shift(), sidor = (CA_RIDDERMARK[marke] || '').split(' ');
+  if (marke === 'bmw' && /^[1-7]\d\d/.test(ord[0] || '')) ord[0] = ord[0].charAt(0) + '-serien';
+  if (marke === 'mercedes-benz' && /^[abcegs]\s?\d{3}/.test(ord[0] || '')) ord[0] = ord[0].charAt(0) + '-klass';
+  if (marke === 'mg' && /^\d$/.test(ord[0] || '')) ord[0] = 'mg' + ord[0];
+  for (var n = Math.min(3, ord.length); n > 0; n--) {
+    var del = ord.slice(0, n), traff = [del.join('-').replace(/-serie$/, '-serien'), del.join('')].filter(function(x) { return x !== '*' && sidor.indexOf(x) >= 0; })[0];
+    if (traff) return bas + marke + '/' + traff + '/';
+  }
+  return sidor.indexOf('*') >= 0 ? bas + marke + '/' : elbil ? bas + 'elbil/' : 'https://www.riddermarkbil.se/kopa-bil/';
+}
+
 function caResetForm() {
   // Samma läge som en ny besökare möter (se caForvalStartlage) — Nollställ ska ge appens
   // förval, inte ett tredje läge som varken är förvalet eller det man hade.
@@ -4065,6 +4127,7 @@ function caRenderCards(recommendations, vald) {
           '<div class="ca-market-links">' +
             '<a class="ca-blocket-btn" href="' + caBlocketUrl(r.title) + '" target="_blank" rel="noopener"><span><small>Annonser på</small>Blocket</span><i>&#x2197;</i></a>' +
             '<a class="ca-bytbil-btn" href="' + caBytbilUrl(r.title) + '" target="_blank" rel="noopener"><span><small>Annonser på</small>Bytbil</span><i>&#x2197;</i></a>' +
+            '<a class="ca-ridd-btn" href="' + caRiddermarkUrl(r.title, r.evSpec && !caIceSpec(r)) + '" target="_blank" rel="noopener"><span><small>Byt bil med hemleverans</small>Riddermark</span><i>&#x2197;</i></a>' +
           '</div>' +
           '<button class="ca-ask-btn" data-idx="' + i + '" data-title="' + caEsc(r.title) + '">' + caSpecIkon('Expert') + 'Fr\xe5ga om ' + caEsc(r.title.replace(/\s*\(\d{4}\)\s*$/, '')) + '</button>' +
           '<div class="ca-fb" data-title="' + caEsc(r.title) + '" style="margin-top:12px;padding:10px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
@@ -7697,6 +7760,13 @@ function caLyftFormular() {
       '#ca-hero .ca-dia{gap:8px;padding:14px 16px 10px;}.ca-dia-namn strong{text-align:right;line-height:1.15;}.ca-dia-namn strong small{display:block;font-size:.76rem;font-weight:600;color:#cfc7f0;}#ca-hero .ca-dia-val{gap:2px;padding-top:8px;}#ca-hero .ca-dia-val button{min-height:34px;padding:3px 9px;font-size:.8rem;}',
     '@media(max-width:699px){#ca-wrap #ca-cards .ca-elapp{grid-template-columns:minmax(0,1fr) 92px;padding-left:12px;}#ca-wrap #ca-cards .ca-elapp-scen{width:92px;}#ca-wrap #ca-cards .ca-elapp-scen img{width:82px;}.ca-elapp .ca-elapp-text{grid-template-columns:minmax(0,1fr);gap:3px;}#ca-wrap .ca-elapp-text>span{display:none;}#ca-wrap .ca-elapp-text b{font-size:.96rem;}#ca-wrap #ca-cards .ca-elapp-text>em{grid-column:1;grid-row:auto;justify-self:start;margin-top:3px;padding:5px 11px;font-size:.82rem;}' +
       '#ca-wrap #ca-cards .ca-elapp-scen{align-self:start;}#ca-wrap .ca-ncap-topp{justify-content:flex-end;gap:2px 8px;}#ca-wrap .ca-ncap-topp svg{width:108px!important;}#ca-wrap .ca-ncap-topp b{white-space:nowrap;font-size:.86rem;}#ca-wrap .ca-ncap-topp small{margin-left:0;}#ca-wrap #ca-cards .ca-ncap{gap:8px;}#ca-wrap .ca-ncap>h4 .ca-spec-ikon,.ca-dia-namn .ca-cmp-lag{display:none!important;}#ca-wrap #ca-cards .ca-tal .ca-spec-del{padding:8px 9px 9px;}#ca-wrap #ca-cards .ca-tal .ca-lf-ruta,#ca-wrap #ca-cards .ca-tal .ca-lf{height:40px;}}',
+    // Riddermark bredvid Blocket och Bytbil: tre i bredd, på mobilen en egen rad under dem.
+    '#ca-wrap #ca-cards .ca-kort-gor .ca-market-links{grid-template-columns:repeat(3,minmax(0,1fr));}#ca-wrap #ca-cards .ca-kort-gor .ca-market-links .ca-ridd-btn{background:linear-gradient(180deg,#12936f,#0b6b52);box-shadow:inset 0 2px 0 rgba(255,255,255,.28),0 6px 0 #06402f,0 18px 26px -12px rgba(16,185,129,.6);}' +
+      '@media(max-width:699px){#ca-wrap #ca-cards .ca-kort-gor .ca-market-links{grid-template-columns:repeat(2,minmax(0,1fr));}#ca-wrap .ca-market-links .ca-ridd-btn{grid-column:1/-1;}}',
+    // Jämförelsens figurer: en låg rad, fyra i bredd på datorn och två på mobilen.
+    '#ca-wrap #ca-hero .ca-rum .ca-rum-golv{gap:12px 10px;}#ca-wrap #ca-hero .ca-rum .ca-rum-golv>.ca-rum-kub{flex:0 1 calc((100% - 30px)/4);max-width:210px;padding:0 0 7px;transform:none;}#ca-wrap #ca-hero .ca-rum-kub figcaption{padding:7px 6px 0;line-height:1.2;}#ca-wrap #ca-hero .ca-rum-kub figcaption b{font-size:.86rem;}#ca-wrap #ca-hero .ca-rum-kub figcaption span{font-size:.7rem;}' +
+      '#ca-wrap #ca-hero .ca-rum-scen{margin:3px 8px 0;}#ca-wrap #ca-hero .ca-rum-scen .ca-fig-svg{width:auto;max-width:100%;height:66px;margin:0 auto;}#ca-wrap #ca-hero .ca-rum-kub .ca-rum-tal{margin:4px 6px 0;}#ca-wrap #ca-hero .ca-rum-kub .ca-rum-tal span{font-size:.9rem;}' +
+      '@media(max-width:640px){#ca-wrap #ca-hero .ca-rum .ca-rum-golv>.ca-rum-kub{flex-basis:calc((100% - 10px)/2);max-width:none;}#ca-wrap #ca-hero .ca-rum-scen .ca-fig-svg{height:54px;}#ca-wrap #ca-hero .ca-rum-kub .ca-rum-tal span{flex-direction:row;font-size:.84rem;}}',
     // Bilkortets levande figurer (caLevandeFigur). Grundläget är alltid det rätta värdet, rörelsen går dit.
     '.ca-lf-ruta{margin:2px 0 9px;}.ca-lf{display:block;width:100%;max-width:230px;height:auto;margin:0 auto;overflow:visible;}.ca-spec-bred .ca-lf{max-width:460px;}.ca-lf-ruta small{display:block;margin-top:5px;font-size:.72rem;line-height:1.3;text-align:center;color:#bdb3e6;}',
     '.ca-lf-sken{opacity:.55;animation:ca-lf-sken 2.4s ease-in-out infinite;}@keyframes ca-lf-sken{0%,100%{opacity:.3}50%{opacity:.75}}.ca-lf-blixt{fill:#fde047;stroke:#3b1a5a;stroke-width:1.5;stroke-linejoin:round;transform-box:fill-box;transform-origin:50% 50%;animation:ca-lf-blixt 1.9s ease-in-out infinite;}@keyframes ca-lf-blixt{0%,100%{transform:none;opacity:.8}45%{transform:scale(1.13);opacity:1}56%{opacity:.65}66%{opacity:1}}',

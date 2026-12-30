@@ -68,6 +68,7 @@ Appen öppnas i ett eget fönster utan adressfält och kräver internet. Stänge
 - Historik-badge "📋 Sparad sökning (X min sedan)" visas när resultat kommer från historik
 - "Sök igen →"-knapp tillgänglig för att hämta färska resultat efter historik-visning
 - Blocket- och Bytbil-länk på varje bilkort — öppnar färdig sökning på märke och modell
+- **Riddermark-länk för den som vill byta bil med hemleverans** (2026-12-30, `caRiddermarkUrl`) — går till modellens sida hos Riddermark Bil, annars märkets, annars alla elbilar eller hela utbudet. Sidorna står i `CA_RIDDERMARK` (ur deras sitemap), för en okänd adress ger en tom sida
 - Nollställ-knapp som återställer formuläret till standardvärden
 - Kopiera-knapp som kopierar alla rekommendationer till clipboard
 - Dela-knapp som genererar en delbar länk med alla sökinställningar som URL-parametrar
