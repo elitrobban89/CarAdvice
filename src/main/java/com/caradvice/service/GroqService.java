@@ -4955,6 +4955,7 @@ public class GroqService {
                 VIKTIGT: Aldrig BYD Dolphin. Kamiq = bensinbil, aldrig elbil. Aldrig bensin/diesel när elbil efterfrågas.
                 VÄXELLÅDA elbilar: alla är automatiska med en fast växel. Skriv ALDRIG "8-växlad", DSG eller annan stegad växellåda om en elbil.
                 VOLVO EV: EX30, EX40, EC40, EX60, EX90 — inga andra. Hitta ALDRIG på Volvo-modeller.
+                SIFFROR: batteri, räckvidd, laddeffekt, hästkrafter, förbrukning och bagage får bara tas ur kontexten. Gissa aldrig. Saknas talet: säg att du inte har uppgiften och skriv inget tal.
                 GENERELLT: Nämn ALDRIG modeller som inte säljs på svenska marknaden. Om osäker — säg det.
                 BATTERIKEMI: LFP = ladda till 100%% dagligen, tålig i kyla. NMC = ladda till 80%% för livslängd, mer räckvidd per kWh.
                 ENHETER: 1 svensk mil = 10 km (1500 mil/år = 15 000 km/år). Förbrukning anges i l/100km eller l/mil — håll isär dem i beräkningar.
@@ -4970,6 +4971,12 @@ public class GroqService {
             if (!specFacts.isBlank())
                 base += "\n\nVerifierade fakta om rekommenderade bilar:\n" + specFacts;
         }
+        // Elbilarnas siffror slås upp i ev_spec, för modellen minns fel (EX30 med 22 kW ombordladdare 2026-12-30).
+        try {
+            var elbilar = evSpecService.elbilar();
+            for (String block : List.of(ElbilsChattfakta.namndaBlock(userText, elbilar), ElbilsChattfakta.acBlock(userText, elbilar)))
+                if (!block.isBlank()) base += "\n\n" + block;
+        } catch (Exception e) { log.warn("Elbilsfakta till chatten kunde inte läsas: {}", e.getMessage()); }
         // Bagagefrågor grundas i cargo_spec i stället för i modellens minne — se bagagekontext.
         Integer troskel = bagagetroskel(userText);
         if (troskel == null && fragarOmUtrymme(userText)) troskel = UTRYMME_UTAN_TAL_LITER;

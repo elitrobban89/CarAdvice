@@ -2026,6 +2026,11 @@ public class EvSpecService {
         new Systemeffekt("MG5 Standard Range",      0, 177)
     );
 
+    /** Alla rena elbilar i tabellen. Saknad typ räknas som elbil, som i elbilsappen. */
+    public List<EvSpec> elbilar() {
+        return repo.findAll().stream().filter(e -> e.getCarName() != null && !"PHEV".equals(e.getCarType())).toList();
+    }
+
     /** Radens egen belagda effekt. Null = saknas, och då visar kortet ingen siffra. */
     private Integer hkForRad(String carName) {
         Integer hamtad = evPowerService == null ? null : evPowerService.hkFor(carName);
