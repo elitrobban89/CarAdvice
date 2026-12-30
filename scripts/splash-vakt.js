@@ -43,6 +43,8 @@ const APPAR = [
   { namn: 'CarAdvice', repo: 'CarAdvice', gren: 'main', rot: '',
     system: 'https://caradvice.onrender.com/api/system', db: true,
     splash: ['src/main/resources/static/car-advice-splash.js'],
+    // Timpriserna används bara till årssnittet i /api/elpris/snitt, inte i bilrådgivningen.
+    sekundar: { 'Elpriset just nu': 'elprisets årssnitt i /api/elpris/snitt' },
     extra: { url: 'https://caradvice.onrender.com/api/stats', namn: 'bilmodeller', ok: j => j && j.models > 0 } },
   { namn: 'VäderKläder', repo: 'VaderKlader', gren: 'main', rot: '',
     system: 'https://vaderklader-1.onrender.com/api/system', db: false,
@@ -100,6 +102,7 @@ const INTEGRATIONER = [
     namn: 'Bildata (registreringar, VIN, specar, nypriser)', ord: ['bildatabas'], sekundar: 'källor bakom Bildatabas-raden' },
   { vard: /globalpetrolprices\.com$/,         namn: 'GlobalPetrolPrices',            ord: ['globalpetrolprices'] },
   { vard: /voyageai\.com$/,                   namn: 'Voyage AI',                     ord: ['voyage'] },
+  { vard: /naturvardsverket\.se$/,            namn: 'Naturvårdsverket',              ord: ['naturvårdsverket'], sekundar: 'källänkar till ETS2 och elbilspremien, inget API' },
   { vard: /elprisetjustnu\.se$/,              namn: 'Elpriset just nu',              ord: ['elprisetjustnu'] },
   // Nominatim före den allmänna OSM-raden — första träffen vinner.
   { vard: /nominatim\.openstreetmap\.org$/,   namn: 'Nominatim',                     ord: ['nominatim'] },

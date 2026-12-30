@@ -86,6 +86,12 @@ const b2 = v.bedomIntegrationer(['api.trafikinfo.trafikverket.se'], 'ingenting h
 prov('känd huvudkälla som saknas → VARNING', b2[0] && b2[0].niva === 'VARNING', JSON.stringify(b2));
 const b3 = v.bedomIntegrationer(['www.blocket.se'], 'ingenting', { 'Blocket': 'begagnatpriser' });
 prov('per-app-undantag gör huvudkällan sekundär', b3[0] && b3[0].niva === 'INFO', JSON.stringify(b3));
+const b4 = v.bedomIntegrationer(['www.naturvardsverket.se'], 'ingenting');
+prov('Naturvårdsverkets källänkar → INFO, ingen okänd värd', b4[0] && b4[0].niva === 'INFO', JSON.stringify(b4));
+// CarAdvice egen splash ska visa Voyage AI (varnade 2026-12-29 och 12-30)
+const caSplash = require('fs').readFileSync(require('path').join(__dirname, '../../main/resources/static/car-advice-splash.js'), 'utf8');
+const b5 = v.bedomIntegrationer(['api.voyageai.com'], v.splashText(caSplash).toLowerCase());
+prov('CarAdvice splash visar Voyage AI', b5[0] && b5[0].niva === 'OK', JSON.stringify(b5));
 
 // --- omförsök (2026-10-06: 503/503/403 under en samtidig uppvakning blev LARM) ---
 prov('503 under uppvakning → försök igen', v.forsokIgen(503, null) === true, '');

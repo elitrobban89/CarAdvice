@@ -8,6 +8,7 @@
 //   • Säkerhet     — Euro NCAP + Folksam
 //   • Expertdata   — Teknikens Värld, Vi Bilägare, car.info, Auto Motor & Sport m.fl.
 //   • Marknadspris — Blocket (dagsaktuella priser)
+//   • Smart sökning — Voyage AI (vektorsökning bland insikter och bilprofiler)
 // models/variants/insights hämtas LIVE från /api/stats (klampas mot golvvärdena nedan så
 // siffran aldrig undersäljer, och cachas för direkt "aktuellt värde" nästa besök).
 // Visas första besöket per webbläsare (gäst som inloggad); tvinga fram med ?splash=1 eller
@@ -52,7 +53,8 @@
     { ic: '🔌', t: 'Elpriser',       kind: 'el', an: 'kontakt' },
     { ic: '💸', t: 'Br\xe4nslepriser', kind: 'fuel', an: 'sedel' },
     { ic: '🎬', t: 'Videotester',    s: 'YouTube-recensioner per modell', an: 'klappa' },
-    { ic: '🔵', t: 'Marknadspriser', s: 'Dagsaktuella priser fr\xe5n Blocket', an: 'puls' }
+    { ic: '🔵', t: 'Marknadspriser', s: 'Dagsaktuella priser fr\xe5n Blocket', an: 'puls' },
+    { ic: '🧭', t: 'Smart s\xf6kning', s: 'Voyage AI hittar insikter som liknar fr\xe5gan', an: 'kontakt' }
   ];
 
   // Live-datapunkter från /api/stats.live — tomma tills servern svarat.
@@ -610,7 +612,8 @@
     // ~5,5 s total: rader tickar in (loading-känsla), sen "boot complete"-flärt.
     // STAGGER sänktes från 500 till 380 när raderna blev tio — total tid före "klar" ska
     // ligga kvar där den var, annars betalar besökaren för de nya datapunkterna i väntan.
-    var START = 420, STAGGER = 380, FLIP = 300;
+    // 345 sedan Voyage-raden blev den tolfte (2026-12-30), av samma skäl.
+    var START = 420, STAGGER = 345, FLIP = 300;
     rows.forEach(function (row, i) {
       var appear = START + i * STAGGER;
       timers.push(setTimeout(function () {

@@ -2,6 +2,22 @@
 
 ## 2026-12-30
 
+### Uppföljning samma dag (för hand, efter nattens rapport)
+- **evSpecs/cargo/models-fallet är förklarat: avsiktlig radering, inget datafel.**
+  `f466c3d` (2026-12-22 15:00, efter baslinjens mätning) lade "MG IM" i
+  `EXCLUDED_BRANDS`, och uppstarten tog då bort IM5/IM6. ev-database listar 6
+  varianter. Samma dag lade `81f44a7` till MG5 Standard Range: 677 − 6 + 1 =
+  **672**, exakt talet natten mot 12-23. Kontrollerat mot `/api/admin/ev-specs`:
+  inga MG IM-rader, MG5 Standard Range finns. cargo_spec rensas av samma kod och
+  föll med 5, men där är antalet IM-rader inte belagt i efterhand.
+- **Ny baslinje mätt** med `scripts/mat-baslinje.js` (evSpecs 676, cargo 1895,
+  models 2385, kontrollräkningen 3531 = 3531).
+- **`main` är hel:** `rescue/pre-forcepush-51e181e` är en förfader till
+  `origin/main`, så ingen commit saknas. Inget att återställa.
+- **Splashvakten:** Voyage AI har fått en rad i CarAdvice-splashen. Elpriset
+  just nu (årssnittet) och Naturvårdsverket (källänkar i Bränslekostnad) är
+  inlagda som sekundära källor.
+
 **DOM: LARM** — evSpecs/cargo/models-fallet (se gårdagens och tidigare
 loggposter) fortsätter, nu nionde natten i rad utan bevisbar orsak:
 evSpecs **676** (oförändrat sedan 12-23), cargo-coverage `total`
