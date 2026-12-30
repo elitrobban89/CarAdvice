@@ -205,5 +205,16 @@ prov("BÅDA HTML-kopiorna har laddhybridsalternativet", () => {
   }
 });
 
+prov("länken till Bränslekostnad: elbil mot Kamiq, bensinbil mot MG5, laddhybrid ingen", () => {
+  const lank = new Function("caCurrentKm", klippUt("caIsDiesel") + "\n" + klippUt("caBilresaLank") + "\nreturn caBilresaLank;")(12000);
+  const las = (r) => Object.fromEntries(new URLSearchParams(lank(r).split("#bc=")[1]));
+  const el = las({ title: "MG5 Long Range (2022)", evSpec: { batteryKwh: 61.1, wltpKm: 400, carType: "BEV" } });
+  if (el.mot !== "MG5 Long Range" || el.motkwh !== "1.80" || el.ar !== "1200" || !/Kamiq/.test(el.bil)) throw new Error(JSON.stringify(el));
+  const bensin = las({ title: "Mazda CX-30 (2021)", fuelSpec: { consumptionLiterPerMil: 6.3, fuel: "bensin" } });
+  if (bensin.bil !== "Mazda CX-30" || bensin.cons !== "0.63" || bensin.mode !== "bensin" || bensin.mot !== "MG5 Long Range") throw new Error(JSON.stringify(bensin));
+  if (las({ title: "Volvo V60", fuelSpec: { consumptionLiterPerMil: 4.8, fuel: "diesel" } }).mode !== "diesel") throw new Error("diesel");
+  if (lank({ title: "X", evSpec: { batteryKwh: 18, wltpKm: 80, carType: "PHEV" } }) || lank({ title: "X" })) throw new Error("länk utan underlag");
+});
+
 console.log(fel ? "\n" + fel + " prov FÖLL\n" : "\nAlla prov gröna\n");
 process.exit(fel ? 1 : 0);

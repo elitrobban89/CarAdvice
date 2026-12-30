@@ -3916,6 +3916,7 @@ function bcBilAttJamfora(namn, kwh) {
   return { brand: '', model: '', bransle: 'electric', cons: cons, namn: String(namn).slice(0, 60) };
 }
 
+var bcLankBil = null;   // bilen ur en länk som inte finns i listan: namnet gäller så länge förbrukningen står kvar
 function bcApplySharedLink() {
   if (location.hash.indexOf('#bc=') !== 0) return false;
   var p;
@@ -3926,6 +3927,9 @@ function bcApplySharedLink() {
   bcApplyFuelFilter();   // markes- och modellistan ska folja lankens bransle
   var bil = bcBilMedNamn(p.get('bil'));
   if (bil) bcValjBil(bil);
+  // CarAdvice skickar bilen på kortet med dess förbrukning. Finns den inte i listan ska den ändå heta rätt.
+  var egenCons = parseFloat(p.get('cons'));
+  bcLankBil = !bil && p.get('bil') && egenCons > 0 ? { namn: p.get('bil').slice(0, 60), cons: egenCons, bransle: bcValtBransle() } : null;
   bcBil2 = bcBilAttJamfora(p.get('mot'), p.get('motkwh'));
   bcFlerBilar = [];
   function setVal(id, v) { var el = document.getElementById(id); if (el && v) el.value = v; }
@@ -4306,6 +4310,7 @@ function bcNuvarandeBil() {
   var kand = brand && model && BC_CAR_DB[brand] && BC_CAR_DB[brand][model] && bcModellensBransle(model) === bransle;
   var bil = kand ? bcSomBil(brand, model) : { brand: '', model: '', bransle: bransle,
     namn: bransle === 'electric' ? 'Din elbil' : bransle === 'diesel' ? 'Din dieselbil' : 'Din bensinbil' };
+  if (!kand && !brand && bcLankBil && bcLankBil.bransle === bransle && bcLankBil.cons === cons) bil.namn = bcLankBil.namn;
   bil.cons = cons;
   bil.pris = pris;
   return bil;

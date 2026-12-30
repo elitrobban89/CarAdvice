@@ -3438,6 +3438,7 @@ function caEmblemHtml(title) {
     '.ca-scenkort[aria-selected="true"] .ca-scen-val{background:var(--ca-ton);color:#0d0a26;}',
     // Bilens uppgifter i små sektioner.
     '#ca-cards .ca-elapp{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:6px;padding:14px 10px 15px 16px;border-radius:14px;background:linear-gradient(115deg,#0b5f5c 0%,#13407e 62%,#3b2a8c 100%);box-shadow:0 5px 0 #071d33;color:#fff;text-decoration:none;overflow:hidden;transition:transform .16s,box-shadow .16s;}#ca-cards .ca-elapp:hover{transform:translateY(-2px);box-shadow:0 7px 0 #071d33;}#ca-cards .ca-elapp:active{transform:translateY(4px);box-shadow:0 1px 0 #071d33;}#ca-cards .ca-elapp:focus-visible{outline:3px solid #5eead4;outline-offset:3px;}',
+    '#ca-cards .ca-bilresa{background:linear-gradient(115deg,#8a3a12 0%,#6b2461 58%,#3b2a8c 100%);box-shadow:0 5px 0 #240d33;}#ca-cards .ca-bilresa:hover{box-shadow:0 7px 0 #240d33;}#ca-cards .ca-bilresa:active{box-shadow:0 1px 0 #240d33;}#ca-cards .ca-bilresa:focus-visible{outline-color:#fde047;}.ca-bilresa .ca-elapp-text small{color:#fed7aa;}.ca-bilresa .ca-elapp-text>span{color:#ffe9dc;}.ca-bilresa .ca-elapp-text em{background:#fbbf24;box-shadow:0 3px 0 #92400e;color:#2b1600;}',
     '.ca-elapp-text{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;}.ca-elapp-text small{display:flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;color:#99f6e4;}.ca-elapp-text .ca-val-ikon{width:16px;height:16px;}.ca-elapp-text b{font-size:1.06rem;line-height:1.2;color:#fff;}.ca-elapp-text>span{font-size:.84rem;line-height:1.35;color:#d5e9ff;}.ca-elapp-text em{display:inline-flex;gap:6px;margin-top:6px;padding:7px 12px;border-radius:9px;background:#5eead4;box-shadow:0 3px 0 #0f766e;font-style:normal;font-size:.84rem;font-weight:800;color:#06302e;white-space:nowrap;}.ca-elapp-text i{font-style:normal;}',
     '.ca-elapp-scen{position:relative;display:block;width:150px;}.ca-elapp-scen svg{display:block;width:100%;height:auto;}#ca-cards .ca-elapp-scen img{position:absolute;left:-14px;bottom:8px;width:134px;height:auto;max-width:none;transition:transform .3s;}#ca-cards .ca-elapp:hover .ca-elapp-scen img{transform:translateX(4px);}.ca-elapp-strom{animation:ca-elapp-strom 1s linear infinite;}@keyframes ca-elapp-strom{to{stroke-dashoffset:-10;}}@media(prefers-reduced-motion:reduce){.ca-elapp-strom{animation:none;}#ca-cards .ca-elapp,#ca-cards .ca-elapp-scen img{transition:none;}}',
     '.ca-spec{margin:0 0 16px;}.ca-spec .ca-ev-badge{display:inline-block;margin-bottom:10px;}',
@@ -3903,6 +3904,46 @@ function caElappLank(r) {
     (r.evSpec.batteryKwh > 0 ? '&kwh=' + r.evSpec.batteryKwh : '') + (r.evSpec.wltpKm > 0 ? '&km=' + r.evSpec.wltpKm : '') + '&mil=' + Math.round(caCurrentKm / 10);
 }
 
+/**
+ * Länken till Bränslekostnad: bilen på kortet per år, mot en bil av andra sorten (2026-12-30). Elbilen ställs mot
+ * samma Skoda Kamiq som i elbilsappen, bensin- och dieselbilen mot en MG5 Long Range. En laddhybrid går på båda, så den får ingen.
+ * consumptionLiterPerMil är trots namnet liter per 100 km; kalkylatorn räknar i liter per mil.
+ */
+function caBilresaLank(r) {
+  var namn = r.title.replace(/\s*\(\d{4}\)\s*$/, ''), p = new URLSearchParams();
+  p.set('ar', String(Math.max(50, Math.round(caCurrentKm / 10))));
+  if (r.evSpec) {
+    if (r.evSpec.carType === 'PHEV' || !(r.evSpec.batteryKwh > 0 && r.evSpec.wltpKm > 0)) return '';
+    p.set('mode', 'bensin');
+    p.set('bil', 'Skoda Kamiq 1.0 TSI 110 hk DSG');
+    p.set('mot', namn);
+    p.set('motkwh', (r.evSpec.batteryKwh / (r.evSpec.wltpKm * 0.085)).toFixed(2));   // 85 % av WLTP, som i elbilsappen
+  } else {
+    var f = r.fuelSpec;
+    if (!f || !(f.consumptionLiterPerMil > 0) || /etanol|e85|gas/i.test(f.fuel || '')) return '';
+    p.set('mode', caIsDiesel(f) ? 'diesel' : 'bensin');
+    p.set('bil', namn);
+    p.set('cons', (f.consumptionLiterPerMil / 10).toFixed(2));
+    p.set('mot', 'MG5 Long Range');
+    p.set('motkwh', '1.68');
+  }
+  return 'https://elitrobban.se/branslekostnad-berakning/#bc=' + p.toString();
+}
+
+/** Bannern under kostnadsrutan, i samma form som den till elbilsappen. */
+function caBilresaBanner(r) {
+  var lank = caBilresaLank(r);
+  if (!lank) return '';
+  var bil = function(x, y, farg) {
+    return '<g transform="translate(' + x + ' ' + y + ')" color="' + farg + '"><path d="M4 23v-6q1-4 8-5l9-8q2-2 5-2h13q4 0 7 3l7 7q8 1 8 6v5z" fill="currentColor"/><path d="M19 12l6-6q1-1 3-1h3v7zM34 5h5q2 0 4 2l5 5H34z" fill="#1c1235"/><circle cx="17" cy="23" r="5.5" fill="#1c1235" stroke="#f1f5f9" stroke-width="2"/><circle cx="48" cy="23" r="5.5" fill="#1c1235" stroke="#f1f5f9" stroke-width="2"/></g>';
+  };
+  return '<a class="ca-elapp ca-bilresa" href="' + caEsc(lank) + '" target="_blank" rel="noopener" data-klar="1">' +
+    '<span class="ca-elapp-text"><small>' + caValIkon('bensin') + 'Bränslekostnad</small><b>' + (r.evSpec ? 'Vad sparar du per år mot bensin?' : 'Vad skulle du spara med en elbil?') + '</b>' +
+      '<span>' + caEsc(r.title.replace(/\s*\(\d{4}\)\s*$/, '')) + ' mot ' + (r.evSpec ? 'Skoda Kamiq' : 'MG5 Long Range') + ', med din körsträcka</span><em>Räkna per år<i aria-hidden="true">&#x2197;</i></em></span>' +
+    '<span class="ca-elapp-scen" aria-hidden="true"><svg viewBox="0 0 150 96" focusable="false"><path d="M4 45h142M4 86h142" stroke="#fff" stroke-opacity=".28" stroke-width="2" stroke-linecap="round" stroke-dasharray="9 7"/>' +
+      bil(58, 14, '#4ade80') + bil(16, 55, '#fb923c') + '</svg></span></a>';
+}
+
 /** Bannern ovanför elbilens siffror. Elbilsladdning har bara rena elbilar, så en laddhybrid får ingen. */
 function caElappBanner(r, i) {
   if (!r.evSpec || r.evSpec.carType === 'PHEV') return '';
@@ -4032,7 +4073,7 @@ function caRenderCards(recommendations) {
           caSpecHtml(r, egna.delar) +
           '<div class="ca-kort-par">' + (r.safetyRating ? caSakerhetHtml(r.safetyRating) : '') + caElappBanner(r, i) + '</div>' +
           (mer ? '<details class="ca-platta ca-mer"><summary>' + caSpecIkon('Expert') + '<span>Passar den dig?</span></summary>' + mer + '</details>' : '') +
-          '<div class="ca-kort-under">' + caTcoHtml(r, caCurrentKm) +
+          '<div class="ca-kort-under">' + caTcoHtml(r, caCurrentKm) + caBilresaBanner(r) +
           '<div id="ca-insights-'+i+'"></div>' +
           '<div id="ca-video-' + i + '"></div>' +
           '<div class="ca-kort-gor">' +
@@ -6448,8 +6489,9 @@ function caKortNyKm() {
     var kort = document.getElementById('ca-kort-' + i), rader = document.querySelector('#ca-scenkort-' + i + ' .ca-scen-fakta');
     if (rader) rader.innerHTML = caScenRader(fakta[i]);
     if (!kort) return;
-    var elapp = kort.querySelector('.ca-elapp');
+    var elapp = kort.querySelector('.ca-elapp:not(.ca-bilresa)'), bilresa = kort.querySelector('.ca-bilresa');
     if (elapp) elapp.href = caElappLank(r);
+    if (bilresa) bilresa.href = caBilresaLank(r);
     byt(kort.querySelector('.ca-tco'), caTcoHtml(r, caCurrentKm));
     byt(kort.querySelector('.ca-spec-del[data-del="Hur ofta ladda?"]'),
       caSpecHtml(r, caSpecSektioner(r).filter(function(d) { return d.rubrik === 'Hur ofta ladda?'; })));
@@ -7012,6 +7054,7 @@ function caRundaKnappar() {
       'AI EV Laddassistent — prova gratis');
     ev.id = 'ca-rund-ev';
     rad.appendChild(ev);
+    rad.appendChild(knapp('ca-rund-bransle', caValIkon('bensin') + 'Bränslekostnad', 'https://elitrobban.se/branslekostnad-berakning/', 'Räkna ut vad en resa eller ett år kostar'));
 
     sub.parentNode.insertBefore(rad, sub.nextSibling);
 
@@ -7572,7 +7615,7 @@ function caLyftFormular() {
     '.ca-km-val{--b:64px;position:relative;height:32px;margin-top:2px;}.ca-3d-pa .ca-km-val{--b:84px;}#ca-hero .ca-km-val button{position:absolute;left:calc(var(--b)/2 + var(--p)*(100% - var(--b)));transform:translateX(-50%);min-width:44px;height:32px;padding:0 5px;border:0;border-radius:8px;background:none;color:#c3bbe6;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;}#ca-hero .ca-km-val button:hover{color:#fff;background:rgba(196,181,253,.14);}#ca-hero .ca-km-val button[aria-pressed=true]{color:#9ff5e2;font-weight:800;}#ca-hero .ca-km-val button:focus-visible{outline:3px solid #c4b5fd;}',
     '#ca-hero .ca-km-dag{margin:8px 0 0;padding:9px 12px;border-radius:10px;background:rgba(13,9,36,.35);font-size:.8rem;line-height:1.45;color:#cfc6f7;}.ca-km-dag b{color:#fff;}',
     // Tätare: rubriken delar rad med knapparna, laddfrågan ligger på en låg rad och luften mellan rutorna är mindre
-    '.ca-rubrik-topp{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;}#ca-hero .ca-rubrik-topp .ca-hero-knappar{margin:0;gap:10px;}#ca-hero .ca-rubrik-topp .ca-rundknapp{height:40px;}#ca-hero .ca-rubrikrad{gap:10px;margin-bottom:12px;}#ca-hero p.ca-sub{margin:0 0 14px;text-wrap:balance;}',
+    '.ca-rubrik-topp{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;}#ca-hero .ca-rubrik-topp .ca-hero-knappar{margin:0;gap:10px;}#ca-hero .ca-rubrik-topp .ca-rundknapp{height:40px;}#ca-hero .ca-hero-knappar{flex-wrap:wrap;}#ca-hero .ca-rund-bransle{border-color:rgba(251,146,60,.55);}#ca-hero .ca-rubrikrad{gap:10px;margin-bottom:12px;}#ca-hero p.ca-sub{margin:0 0 14px;text-wrap:balance;}',
     '#ca-hero .ca-panel{padding:14px 16px;}#ca-hero.ca-3d-pa .ca-form-rad,#ca-hero .ca-form-rad{gap:20px 14px;margin-bottom:20px;}#ca-hero #ca-ev-budget-hint{margin-bottom:0;}',
     '#ca-hero .ca-hoger{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:6px 20px;}#ca-hero .ca-hoger>*{grid-column:2;}#ca-hero .ca-hoger>.ca-field:has(#ca-charger){grid-area:1/1/3/2;}#ca-hero .ca-hoger>#ca-fuel-sum{grid-row:1;align-self:end;}#ca-hero .ca-hoger>#ca-usedcar-note{grid-area:2/2!important;align-self:start;}',
     '#ca-hero #ca-fler-btn,#ca-hero .ca-hopfall-btn{min-height:50px!important;margin-bottom:16px!important;}#ca-hero #ca-smaval{margin-top:12px;margin-bottom:8px;}',
