@@ -140,8 +140,9 @@ public class EvSpecService {
      * strängregel kan skilja dem åt; det görs ett lager upp, av drivmedelsvakten och av regeln
      * att {@code ice_consumption} prövas före {@code ev_spec}.
      */
-    private EvSpec matchByTitle(String title) {
-        if (title == null) return null;
+    private EvSpec matchByTitle(String titel) {
+        if (titel == null) return null;
+        String title = medTabellnamn(titel);
         String cleaned = rensadTitel(title);
         String[] titleWords = cleaned.split("\\s+");
         java.util.Set<String> titleSet = new java.util.HashSet<>(java.util.Arrays.asList(titleWords));
@@ -188,7 +189,36 @@ public class EvSpecService {
                     .collect(java.util.stream.Collectors.toList()), year, true);
         }
 
+        // Pass 3: som pass 2 men utan radens batteristorlek, som ingen skriver: "Peugeot e-208 GT" är
+        // "Peugeot e-208 50 kWh". Bara när titeln inte själv säger ett batteri.
+        if (match == null && !KWH.matcher(cleaned).find()) {
+            match = pickForYear(all.stream()
+                    .filter(ev -> KWH.matcher(matchningsNamn(ev.getCarName())).find())
+                    .filter(ev -> !annanIoniq(cleaned, year, ev.getCarName()))
+                    .filter(ev -> !hybridtitelMotElbilsrad(hybridtitel, ev))
+                    .filter(ev -> !drivlinekrock(ev.getCarName(), raw))
+                    .filter(ev -> {
+                        String[] nameWords = KWH.matcher(matchningsNamn(ev.getCarName())).replaceAll("").trim().split("\\s+");
+                        for (String w : nameWords) if (!titleSet.contains(w)) return false;
+                        return !titelnUtokarNamnetMedSiffra(title, titleWords, nameWords);
+                    })
+                    .collect(java.util.stream.Collectors.toList()), year, true);
+        }
+
         return match;
+    }
+
+    private static final Pattern KWH = Pattern.compile("\\b\\d+(?:[.,]\\d+)? ?kwh\\b");
+
+    /**
+     * Är titeln en elbil som tabellen saknar? Falskt när tabellen är tom eller inte går att läsa: då vet vi inget.
+     */
+    public boolean okandElbil(String title) {
+        try {
+            return title != null && matchByTitle(title) == null && !repo.findAll().isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static final Pattern IONIQ_MED_SIFFRA = Pattern.compile("\\bioniq \\d\\b");
@@ -200,6 +230,8 @@ public class EvSpecService {
      * lämnas hellre utan siffror.
      */
     private static boolean annanIoniq(String rensad, int year, String radnamn) {
+        if (rensad.startsWith("audi tron")) return !rensad.startsWith("audi tron gt") && !matchningsNamn(radnamn).startsWith("audi tron 5");
+        if (matchningsNamn(radnamn).startsWith("audi tron 5")) return true;   // "Q4 e-tron 50" är en annan bil
         if (!rensad.contains("ioniq") || IONIQ_MED_SIFFRA.matcher(rensad).find()) return false;
         String rad = matchningsNamn(radnamn);
         return IONIQ_MED_SIFFRA.matcher(rad).find() || (year > 0 && year < 2020 && rad.equals("hyundai ioniq"));
@@ -395,6 +427,8 @@ public class EvSpecService {
     private static EvSpec pickForYear(List<EvSpec> kandidater, int year, boolean längstaNamnetVinner,
                                       java.util.Set<String> titleSet) {
         List<EvSpec> kvar = specsForYear(kandidater, year);
+        // En bil som inte fanns det året är fel bil: 2021 års iX3 fick 2026 års 806 km. Hellre inget svar.
+        if (year > 0) kvar = kvar.stream().filter(ev -> fromYear(ev) <= year).toList();
         if (kvar.isEmpty()) return null;
         if (titleSet != null) kvar = exaktNamnForst(kvar, titleSet);
         return längstaNamnetVinner
@@ -449,6 +483,8 @@ public class EvSpecService {
         // Namnet kokas ner på samma sätt som titelns ord ({@link #rawWords}) — annars jämförs
         // "gte"/"plug-in" i ett lagrat namn mot "phev" i titeln och spärren fäller raden mot
         // en rubrik som säger EXAKT samma drivlina med andra ord.
+        String krav = BENSINSYSKON.get(carName);
+        if (krav != null && !titelnsEgnaOrd.contains(krav)) return true;
         for (String w : phevNormalisera(normalize(carName)).split("\\s+")) {
             if (DRIVLINEORD.contains(w) && !titelnsEgnaOrd.contains(w)) return true;
         }
@@ -556,9 +592,13 @@ public class EvSpecService {
         return false;
     }
 
+    /** Rader vars modell också finns med bensinmotor, och ordet titeln måste bära för att mena elbilen. */
+    private static final Map<String, String> BENSINSYSKON = Map.of("Kia Soul EV 30 kWh", "ev", "Skoda Citigo iV", "iv",
+            "Seat Mii Electric", "electric", "DS 3 Crossback E-Tense", "e-tense", "Lexus UX 300e", "300e");
+
     private static final java.util.Set<String> DRIVLINEORD = java.util.Set.of(
             "phev", "hev", "gte", "plug-in",
-            "e-golf", "e-rifter", "e-tourneo", "e-caravelle", "e-transporter",
+            "e-golf", "e-up", "e-soul", "e-rifter", "e-tourneo", "e-caravelle", "e-transporter",
             "recharge",
             // t6/t8 tillkom 2026-09-20, hittade av ett prov som skulle bevisa nagot annat.
             // "Volvo XC60" mot "Volvo XC60 PHEV" var redan tatat av ordet phev, men
@@ -595,6 +635,14 @@ public class EvSpecService {
      * påverkas inte.
      */
     private static String matchningsNamn(String carName) {
+        if (MATCHNINGSNAMN.size() > 5000) MATCHNINGSNAMN.clear();
+        return MATCHNINGSNAMN.computeIfAbsent(carName, EvSpecService::raknaMatchningsnamn);
+    }
+
+    /** Samma ~700 radnamn städas vid varje uppslag, så svaret sparas. */
+    private static final Map<String, String> MATCHNINGSNAMN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static String raknaMatchningsnamn(String carName) {
         return utanEPrefix(phevNormalisera(normalize(
                 carName.replaceAll("(?i)\\bElectric\\b", ""))));
     }
@@ -701,10 +749,46 @@ public class EvSpecService {
         return rad.equals(borjan) || rad.startsWith(borjan + " ");
     }
 
+    /** Så skriver AI:n och säljarna, och så heter raden i tabellen. */
+    private static final List<Map.Entry<Pattern, String>> SKRIVSATT = List.of(
+            Map.entry(Pattern.compile("(?i)\\bC40 Recharge\\b"), "C40"),
+            Map.entry(Pattern.compile("(?i)\\bXC40 (?:Recharge )?(?:Pure Electric|P8(?: AWD)?)(?: Recharge)?\\b"), "XC40 Recharge"),
+            Map.entry(Pattern.compile("(?i)\\bMG[ -](?:MG)?([45])\\b"), "MG$1"),
+            Map.entry(Pattern.compile("(?i)\\bMG([45]) EV\\b"), "MG$1"),
+            Map.entry(Pattern.compile("(?i)\\bFiat 500 (?:Electric|Elbil|EV|e)\\b"), "Fiat 500e"),
+            Map.entry(Pattern.compile("(?i)\\bKona EV\\b"), "Kona Electric"),
+            Map.entry(Pattern.compile("(?i)\\b(Combo|Zafira|Vivaro)[- ]e(?: Life)?\\b"), "$1 Electric"),
+            Map.entry(Pattern.compile("(?i)\\bEuniq-?(\\d)\\b"), "Euniq $1"),
+            Map.entry(Pattern.compile("(?i)\\bCITIGOe iV\\b"), "Citigo iV"));
+
+    private static final Pattern NAKEN_ETRON = Pattern.compile("(?i)^Audi e[-\\u2010-\\u2015]tron\\b(?! GT)");
+
+    private static final Pattern OPEL_E = Pattern.compile("(?i)\\b(?:(mokka|corsa)[-\\u2010-\\u2015]e|(mokka) e)\\b");
+
+    /**
+     * Bilens äldre säljnamn översatt till tabellens. Opel Mokka-e och Corsa-e heter "Electric" där, och
+     * e-prefixregeln ser bara ett e som står först. Utan träff fick Mokka-e AI:ns gissning: MG5:ans batteri
+     * (2026-12-30). Namnet med -e slutade säljas 2023, så utan årtal gäller den äldre bilen.
+     */
+    static String medTabellnamn(String title) {
+        Matcher m = OPEL_E.matcher(title);
+        if (m.find()) {
+            String ut = m.replaceAll(r -> (r.group(1) != null ? r.group(1) : r.group(2)) + " Electric");
+            return modelYear(ut) == 0 ? ut + " (2021)" : ut;
+        }
+        String ut = title;
+        for (Map.Entry<Pattern, String> n : SKRIVSATT) ut = n.getKey().matcher(ut).replaceAll(n.getValue());
+        // Första e-tron (2019–2022) hette bara så. Dagens namn har alltid en modell framför.
+        // Utan siffra gäller 55, den som fanns från start.
+        Matcher e = NAKEN_ETRON.matcher(ut);
+        if (e.find() && !ut.matches("(?i).*\\b5[05]\\b.*")) ut = e.replaceFirst("Audi e-tron 55");
+        return ut;
+    }
+
     private static String rensadTitel(String title) {
         // Samma ordning som matchningsNamn, och den är inte fri — se utanEPrefix.
         return utanEPrefix(phevNormalisera(normalize(title
-                .replaceAll("\\s*(?<!\\w)\\(?(19|20)\\d{2}\\+?\\)?\\s*$", "")   // strip year
+                .replaceAll("\\s*(?<![\\w\\-\\u2010-\\u2015])\\(?(19|20)\\d{2}\\+?\\)?\\s*$", "")   // strip year, men inte e-2008
                 .replaceAll("(?i)\\bElectric\\b", "")         // "MG4 Electric" → "MG4"
                 .trim())));                                   // "e-Niro" → "Niro" sker sist
     }
@@ -924,8 +1008,9 @@ public class EvSpecService {
      * hittar ALLA varianter av modellen, inte bara bästa träff. Returnerar null om inget
      * hittas, så AI:ns egen text används som fallback.
      */
-    public String verifiedEngineOptions(String title) {
-        if (title == null) return null;
+    public String verifiedEngineOptions(String titel) {
+        if (titel == null) return null;
+        String title = medTabellnamn(titel);
         // Samma rensning som matchByTitle, via den delade metoden: kopian som stod här saknade
         // både (?<!\w)-skyddet mot "(TU2025)" och laddhybridens ordnedkokning, så spec-chipsen
         // och motoralternativen kunde ge olika svar på samma titel.
@@ -1009,7 +1094,7 @@ public class EvSpecService {
      */
     static int modelYear(String title) {
         if (title == null) return 0;
-        Matcher m = Pattern.compile("(?<!\\w)\\(?((?:19|20)\\d{2})\\+?\\)?\\s*$").matcher(title.trim());
+        Matcher m = Pattern.compile("(?<![\\w\\-\\u2010-\\u2015])\\(?((?:19|20)\\d{2})\\+?\\)?\\s*$").matcher(title.trim());
         return m.find() ? Integer.parseInt(m.group(1)) : 0;
     }
 
@@ -1214,6 +1299,13 @@ public class EvSpecService {
      * det fel taggningen skulle laga.
      */
     private static final Generation ECMP_GEN1 = new Generation("e-CMP 50 kWh", 2020, "e-cmp (delad plattform)");
+    private static final Generation IX3_GEN1 = new Generation("iX3 74 kWh", 2020, "bmw ix3");
+    private static final Generation IX3_GEN2 = new Generation("iX3 Neue Klasse", 2025, "bmw ix3");
+    /** Bara den tvåmotoriga fanns från start; dagens 79 kWh kom till årsmodell 2023. */
+    private static final Generation XC40_GEN1 = new Generation("XC40 Recharge 75 kWh", 2020, "volvo xc40 recharge (ev)");
+    private static final Generation XC40_GEN2 = new Generation("XC40 Recharge 79 kWh", 2023, "volvo xc40 recharge (ev)");
+    private static final Generation MOKKA_GEN1 = new Generation("Mokka-e 50 kWh", 2021, "mokka-e (ev)");
+    private static final Generation MOKKA_GEN2 = new Generation("Mokka Electric 54 kWh", 2024, "mokka-e (ev)");
     private static final Generation ECMP_GEN2 = new Generation("e-CMP 54 kWh", 2024, "e-cmp (delad plattform)");
 
     /**
@@ -1343,6 +1435,7 @@ public class EvSpecService {
             Map.entry("kia ev6 long range 2wd 84 kwh",   EV6_GEN2),
             Map.entry("kia ev6 long range awd 84 kwh",   EV6_GEN2),
             Map.entry("tesla model y long range 75 kwh",                MODELY_GEN1),
+            Map.entry("tesla model y rwd 57.5 kwh",                    MODELY_GEN1),
             Map.entry("tesla model y",                                  MODELY_GEN2),
             Map.entry("tesla model y rwd (juniper)",                    MODELY_GEN2),
             Map.entry("tesla model y premium rwd (juniper - tesla 4680)", MODELY_GEN2),
@@ -1377,7 +1470,37 @@ public class EvSpecService {
             Map.entry("opel corsa electric 54 kwh",      ECMP_GEN2),
             Map.entry("peugeot e-208 50 kwh",            ECMP_GEN1),
             Map.entry("peugeot e-208 54 kwh",            ECMP_GEN2),
-            Map.entry("peugeot e-208 gti",               ECMP_GEN2));
+            Map.entry("peugeot e-208 gti",               ECMP_GEN2),
+            Map.entry("opel corsa electric gse",         ECMP_GEN2),
+            Map.entry("peugeot e-2008 50 kwh",           ECMP_GEN1),
+            Map.entry("peugeot e-2008 54 kwh",           ECMP_GEN2),
+            Map.entry("opel mokka electric 50 kwh",      MOKKA_GEN1),
+            Map.entry("opel mokka electric",             MOKKA_GEN2),
+            Map.entry("bmw ix3",                         IX3_GEN2),
+            Map.entry("volvo xc40 recharge twin",        XC40_GEN1),
+            Map.entry("volvo xc40 recharge",             XC40_GEN2),
+            Map.entry("audi e-tron 55", new Generation("Audi e-tron 55", 2019, "audi e-tron (ev)")),
+            Map.entry("audi e-tron 50", new Generation("Audi e-tron 50", 2019, "audi e-tron (ev)")),
+            Map.entry("bmw ix3 74 kwh", IX3_GEN1),
+            Map.entry("bmw ix xdrive40", new Generation("BMW iX xDrive40", 2021, "bmw ix xdrive40 (ev)")),
+            Map.entry("jaguar i-pace", new Generation("Jaguar I-Pace", 2018, "jaguar i-pace (ev)")),
+            Map.entry("mazda mx-30", new Generation("Mazda MX-30", 2020, "mazda mx-30 (ev)")),
+            Map.entry("honda e", new Generation("Honda e", 2020, "honda e (ev)")),
+            Map.entry("kia e-soul 64 kwh", new Generation("Kia e-Soul 64 kWh", 2019, "kia e-soul (ev)")),
+            Map.entry("kia e-soul 39 kwh", new Generation("Kia e-Soul 39 kWh", 2019, "kia e-soul (ev)")),
+            Map.entry("kia soul ev 30 kwh", new Generation("Kia Soul EV 30 kWh", 2017, "kia soul ev 30 kwh (ev)")),
+            Map.entry("volkswagen e-up", new Generation("Volkswagen e-Up", 2020, "volkswagen e-up (ev)")),
+            Map.entry("skoda citigo iv", new Generation("Skoda Citigo iV", 2020, "skoda citigo iv (ev)")),
+            Map.entry("seat mii electric", new Generation("Seat Mii Electric", 2020, "seat mii electric (ev)")),
+            Map.entry("ds 3 crossback e-tense", new Generation("DS 3 Crossback E-Tense", 2019, "ds 3 crossback e-tense (ev)")),
+            Map.entry("lexus ux 300e", new Generation("Lexus UX 300e", 2020, "lexus ux 300e (ev)")),
+            Map.entry("lexus rz 450e", new Generation("Lexus RZ 450e", 2023, "lexus rz 450e (ev)")),
+            Map.entry("tesla model x long range 100 kwh", new Generation("Tesla Model X Long Range 100 kWh", 2019, "tesla model x long range 100 kwh (ev)")),
+            Map.entry("hyundai ioniq electric 28 kwh", new Generation("Ioniq 28 kWh", 2016, "hyundai ioniq electric")),
+            Map.entry("volkswagen id.4 pure 52 kwh", ID4_GEN1),
+            Map.entry("volkswagen id.4 gtx 77 kwh", ID4_GEN1),
+            Map.entry("polestar 2 standard range", PS2_GEN1),
+            Map.entry("mercedes eqe suv", new Generation("Mercedes EQE SUV", 2023, "mercedes eqe suv (ev)")));
 
     /**
      * Startåren per modell, stigande — underlaget för en generations SLUTår.
@@ -1764,13 +1887,53 @@ public class EvSpecService {
      * <p>Källor kontrollerade 2026-08-14 (auto-data.net + EVKX/automobile-catalog):
      * e-Golf 24,2 kWh = 85 kW, 35,8 kWh = 100 kW; ZS EV 44,5 kWh = 105 kW, 72,6 kWh = 115 kW.
      */
-    private static final Map<String, Integer> SYSTEM_POWER_PER_RAD = Map.of(
-        "mg zs ev 44.5 kwh", 143,
-        "mg zs ev", 156,
-        "volkswagen e-golf 24.2 kwh", 115,
-        "volkswagen e-golf 35.8 kwh", 136,
-        "mg5 long range", 156,
-        "mg5 standard range", 177);
+    private static final Map<String, Integer> SYSTEM_POWER_PER_RAD = Map.ofEntries(
+        // Utgångna versioner som nattsynken inte når, tillverkarnas uppgifter
+        Map.entry("nissan leaf 24 kwh", 109),
+        Map.entry("nissan leaf 30 kwh", 109),
+        Map.entry("nissan leaf 40 kwh", 150),
+        Map.entry("nissan leaf e+ 62 kwh", 217),
+        Map.entry("hyundai kona electric 39 kwh", 136),
+        Map.entry("hyundai kona electric 64 kwh", 204),
+        Map.entry("hyundai ioniq electric", 136),
+        Map.entry("hyundai ioniq 5 54 kwh", 170),
+        Map.entry("volkswagen id.3 pro 58 kwh", 204),
+        Map.entry("volkswagen id.4 pro 77 kwh", 204),
+        Map.entry("bmw i3 120 ah 37.9 kwh", 170),
+        Map.entry("mini cooper se 28.9 kwh", 184),
+        Map.entry("cupra born 58 kwh", 204),
+        Map.entry("toyota bz4x 64 kwh", 204),
+        Map.entry("mg zs ev 44.5 kwh", 143),
+        Map.entry("mg zs ev", 156),
+        Map.entry("volkswagen e-golf 24.2 kwh", 115),
+        Map.entry("volkswagen e-golf 35.8 kwh", 136),
+        Map.entry("mg5 long range", 156),
+        Map.entry("mg5 standard range", 177),
+        Map.entry("opel mokka electric 50 kwh", 136),
+        Map.entry("peugeot e-2008 50 kwh", 136),
+        Map.entry("volvo xc40 recharge twin", 408),
+        Map.entry("audi e-tron 55", 408),
+        Map.entry("audi e-tron 50", 313),
+        Map.entry("bmw ix3 74 kwh", 286),
+        Map.entry("bmw ix xdrive40", 326),
+        Map.entry("jaguar i-pace", 400),
+        Map.entry("mazda mx-30", 145),
+        Map.entry("honda e", 136),
+        Map.entry("kia e-soul 64 kwh", 204),
+        Map.entry("kia e-soul 39 kwh", 136),
+        Map.entry("kia soul ev 30 kwh", 110),
+        Map.entry("volkswagen e-up", 83),
+        Map.entry("skoda citigo iv", 83),
+        Map.entry("seat mii electric", 83),
+        Map.entry("ds 3 crossback e-tense", 136),
+        Map.entry("lexus ux 300e", 204),
+        Map.entry("lexus rz 450e", 313),
+        Map.entry("tesla model x long range 100 kwh", 423),
+        Map.entry("hyundai ioniq electric 28 kwh", 120),
+        Map.entry("volkswagen id.4 pure 52 kwh", 148),
+        Map.entry("volkswagen id.4 gtx 77 kwh", 299),
+        Map.entry("polestar 2 standard range", 231),
+        Map.entry("mercedes eqe suv", 292));
 
     private static final List<Systemeffekt> SYSTEM_POWER_HK = List.of(
         new Systemeffekt("Maxus Euniq 6",           0, 177),   // 130 kW enligt ADAC och auto-data.net
@@ -1787,6 +1950,12 @@ public class EvSpecService {
         new Systemeffekt("MG5",                     0, 156),
         new Systemeffekt("MG5 Standard Range",      0, 177)
     );
+
+    /** Radens egen belagda effekt. Null = saknas, och då visar kortet ingen siffra. */
+    private Integer hkForRad(String carName) {
+        Integer hamtad = evPowerService == null ? null : evPowerService.hkFor(carName);
+        return hamtad != null ? hamtad : SYSTEM_POWER_PER_RAD.get(carName.toLowerCase(java.util.Locale.ROOT));
+    }
 
     /**
      * Hela ev_spec med samma härledda fält som bilkortet visar — för admin-granskning av
@@ -1810,6 +1979,7 @@ public class EvSpecService {
                     row.put("maxDcKw", d.maxDcKw());
                     row.put("maxAcKw", d.maxAcKw());
                     row.put("priceKr", d.priceKr());
+                    row.put("hk", hkForRad(spec.getCarName()));
                     row.put("valueLabel", d.valueLabel());
                     return row;
                 })
@@ -2164,6 +2334,7 @@ public class EvSpecService {
                 // U+2010 hyphen, U+2011 non-breaking hyphen, U+2012 figure dash,
                 // U+2013 en dash, U+2014 em dash, U+2015 horizontal bar, U+2212 minus.
                 .replaceAll("[\\u2010-\\u2015\\u2212]", "-")
+                .replaceAll("(?i)\\b(up|mercedes)(?:!|-benz\\b)", "$1")   // "e-up!" och "Mercedes-Benz" skrivs på två sätt
                 .replaceAll("[\\p{Z}\\s]+", " ")    // hårt/smalt/typografiskt mellanslag → vanligt
                 .trim()
                 .toLowerCase();

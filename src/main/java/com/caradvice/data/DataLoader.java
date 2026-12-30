@@ -409,6 +409,33 @@ public class DataLoader implements CommandLineRunner {
             java.util.Map.entry("BMW i3 120 Ah 37.9 kWh",            new double[]{37.9, 308}),
             java.util.Map.entry("Mini Cooper SE 28.9 kWh",           new double[]{28.9, 232}),
             java.util.Map.entry("Cupra Born 58 kWh",                 new double[]{58.0, 424}),
+            // ev-database sida 1278/1586 och 1206: 46,3 kWh användbart, 318 km WLTP TEH, 101 kW
+            java.util.Map.entry("Opel Mokka Electric 50 kWh",        new double[]{46.3, 318, 101}),
+            java.util.Map.entry("Peugeot e-2008 50 kWh",             new double[]{46.3, 318, 101}),
+            // Vanliga begagnade elbilar som saknades, ev-database 2026-12-30. Bilar från före WLTP bär verklig räckvidd.
+            java.util.Map.entry("Tesla Model Y RWD 57.5 kWh", new double[]{57.5, 455, 0}),   // DC-effekten obelagd
+            java.util.Map.entry("Audi e-tron 55", new double[]{86.5, 367, 155}),
+            java.util.Map.entry("Audi e-tron 50", new double[]{64.7, 282, 120}),
+            java.util.Map.entry("BMW iX3 74 kWh", new double[]{74.0, 450, 155}),
+            java.util.Map.entry("BMW iX xDrive40", new double[]{71.0, 372, 148}),
+            java.util.Map.entry("Jaguar I-Pace", new double[]{84.7, 408, 104}),
+            java.util.Map.entry("Mazda MX-30", new double[]{35.5, 200, 37}),
+            java.util.Map.entry("Honda e", new double[]{35.5, 213, 46}),
+            java.util.Map.entry("Kia e-Soul 64 kWh", new double[]{64.0, 452, 77}),
+            java.util.Map.entry("Kia e-Soul 39 kWh", new double[]{39.2, 276, 44}),
+            java.util.Map.entry("Kia Soul EV 30 kWh", new double[]{30.0, 170, 50}),
+            java.util.Map.entry("Volkswagen e-Up", new double[]{32.3, 252, 37}),
+            java.util.Map.entry("Skoda Citigo iV", new double[]{32.3, 252, 37}),
+            java.util.Map.entry("Seat Mii Electric", new double[]{32.3, 251, 37}),
+            java.util.Map.entry("DS 3 Crossback E-Tense", new double[]{46.3, 328, 101}),
+            java.util.Map.entry("Lexus UX 300e", new double[]{54.3, 305, 35}),
+            java.util.Map.entry("Lexus RZ 450e", new double[]{64.0, 403, 147}),
+            java.util.Map.entry("Tesla Model X Long Range 100 kWh", new double[]{100.0, 507, 145}),
+            java.util.Map.entry("Hyundai Ioniq Electric 28 kWh", new double[]{28.0, 190, 69}),
+            java.util.Map.entry("Volkswagen ID.4 Pure 52 kWh", new double[]{52.0, 326, 50}),
+            java.util.Map.entry("Volkswagen ID.4 GTX 77 kWh", new double[]{77.0, 433, 175}),
+            java.util.Map.entry("Polestar 2 Standard Range", new double[]{66.0, 445, 136}),
+            java.util.Map.entry("Mercedes EQE SUV", new double[]{90.6, 480, 173}),
             java.util.Map.entry("Maxus Euniq 6",                     new double[]{70.0, 354}),
             java.util.Map.entry("Hyundai Ioniq Electric",            new double[]{38.3, 311}));
 
@@ -1038,6 +1065,39 @@ public class DataLoader implements CommandLineRunner {
             extras.add(new EvSpec("Mini Cooper SE 28.9 kWh",         11.0,  49.0, 28.9, 232, 0));
         if (!existing.contains("Cupra Born 58 kWh"))
             extras.add(new EvSpec("Cupra Born 58 kWh",               11.0, 120.0, 58.0, 424, 0));
+        // Mokka-e och e-2008 före 2024: tabellen hade bara dagens 54 kWh-bilar.
+        if (!existing.contains("Opel Mokka Electric 50 kWh"))
+            extras.add(new EvSpec("Opel Mokka Electric 50 kWh",       7.4, 101.0, 46.3, 318, 0));
+        if (!existing.contains("Peugeot e-2008 50 kWh"))
+            extras.add(new EvSpec("Peugeot e-2008 50 kWh",            7.4, 101.0, 46.3, 318, 0));
+        // AC-effekten för de begagnade elbilarna. Batteri, räckvidd och DC står i UTGANGNA_GENERATIONER.
+        java.util.List.of(
+                java.util.Map.entry("Tesla Model Y RWD 57.5 kWh", 11.0),
+                java.util.Map.entry("Audi e-tron 55", 11.0),
+                java.util.Map.entry("Audi e-tron 50", 11.0),
+                java.util.Map.entry("BMW iX3 74 kWh", 11.0),
+                java.util.Map.entry("BMW iX xDrive40", 11.0),
+                java.util.Map.entry("Jaguar I-Pace", 11.0),
+                java.util.Map.entry("Mazda MX-30", 6.6),
+                java.util.Map.entry("Honda e", 6.6),
+                java.util.Map.entry("Kia e-Soul 64 kWh", 7.2),
+                java.util.Map.entry("Kia e-Soul 39 kWh", 7.2),
+                java.util.Map.entry("Kia Soul EV 30 kWh", 6.6),
+                java.util.Map.entry("Volkswagen e-Up", 7.2),
+                java.util.Map.entry("Skoda Citigo iV", 7.2),
+                java.util.Map.entry("Seat Mii Electric", 7.2),
+                java.util.Map.entry("DS 3 Crossback E-Tense", 11.0),
+                java.util.Map.entry("Lexus UX 300e", 6.6),
+                java.util.Map.entry("Lexus RZ 450e", 11.0),
+                java.util.Map.entry("Tesla Model X Long Range 100 kWh", 16.5),
+                java.util.Map.entry("Hyundai Ioniq Electric 28 kWh", 6.6),
+                java.util.Map.entry("Volkswagen ID.4 Pure 52 kWh", 7.2),
+                java.util.Map.entry("Volkswagen ID.4 GTX 77 kWh", 11.0),
+                java.util.Map.entry("Polestar 2 Standard Range", 11.0),
+                java.util.Map.entry("Mercedes EQE SUV", 11.0)).forEach(b -> {
+            double[] v = UTGANGNA_GENERATIONER.get(b.getKey());
+            if (!existing.contains(b.getKey())) extras.add(new EvSpec(b.getKey(), b.getValue(), v[2], v[0], (int) v[1], 0));
+        });
         // Säljs begagnad runt 220 000 kr. 354 km WLTP, laddar 6,6 kW hemma och 70 kW snabbt (goingelectric, ADAC).
         if (!existing.contains("Maxus Euniq 6"))
             extras.add(new EvSpec("Maxus Euniq 6",                    6.6,  70.0, 70.0, 354, 0));

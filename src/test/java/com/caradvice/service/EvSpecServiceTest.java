@@ -305,8 +305,10 @@ class EvSpecServiceTest {
 
         assertThat(service().verifiedEngineOptions("Hyundai Kona Electric (2020)"))
                 .contains("65.4").doesNotContain("8.9");
-        assertThat(service().formatForTitle("Hyundai Kona Electric (2020)", 15000).wltpKm())
+        assertThat(service().formatForTitle("Hyundai Kona Electric (2024)", 15000).wltpKm())
                 .isEqualTo(514);
+        // Bilen från 2020 är en annan generation och får inte den nyas siffror
+        assertThat(service().formatForTitle("Hyundai Kona Electric (2020)", 15000)).isNull();
     }
 
     @Test
@@ -1258,6 +1260,49 @@ class EvSpecServiceTest {
         when(repo.findAll()).thenReturn(List.of(spec("Hyundai Kona Electric 64 kWh")));
         assertThat(service().formatForTitle("Hyundai Kona Electric 64 kWh 2024 Business Edition", 15000))
                 .isNotNull();
+    }
+
+    @Test
+    void mokkaECorsaEOchE2008FarSinEgenGeneration() {
+        when(repo.findAll()).thenReturn(List.of(
+                new EvSpec("Opel Mokka Electric", 7.4, 107.0, 50.8, 403, 0),
+                new EvSpec("Opel Mokka Electric 50 kWh", 7.4, 101.0, 46.3, 318, 0),
+                new EvSpec("Opel Corsa Electric 50 kWh", 7.4, 101.0, 46.3, 357, 0),
+                new EvSpec("Opel Corsa Electric 54 kWh", 7.4, 107.0, 50.8, 429, 0),
+                new EvSpec("Peugeot e-2008 54 kWh", 7.4, 107.0, 50.8, 436, 0),
+                new EvSpec("Peugeot e-2008 50 kWh", 7.4, 101.0, 46.3, 318, 0),
+                new EvSpec("Volvo C40 Single Motor", 11.0, 136.0, 66.0, 487, 0)));
+        for (String t : List.of("Opel Mokka-e (2021)", "Opel Mokka-e", "Opel Mokka\u2011e (2022)", "Opel Mokka e (2021)", "Opel Mokka-e Elegance (2021)"))
+            assertThat(service().formatForTitle(t, 15000)).as(t).isNotNull().extracting(EvSpecDto::wltpKm).isEqualTo(318);
+        assertThat(service().verifiedEngineOptions("Opel Mokka-e (2021)")).contains("318 km").doesNotContain("403");
+        assertThat(service().formatForTitle("Opel Mokka Electric (2024)", 15000).wltpKm()).isEqualTo(403);
+        assertThat(service().formatForTitle("Opel Corsa-e (2021)", 15000).batteryKwh()).isEqualTo(46.3);
+        assertThat(service().formatForTitle("Peugeot e-2008 (2021)", 15000).wltpKm()).isEqualTo(318);
+        assertThat(service().formatForTitle("Peugeot e-2008 (2024)", 15000).wltpKm()).isEqualTo(436);
+        assertThat(service().formatForTitle("Peugeot e-2008", 15000)).isNotNull();
+        assertThat(service().formatForTitle("Volvo C40 Recharge (2022)", 15000)).isNotNull();
+        assertThat(ExpertInsightService.drivetrainOf("Opel Corsa E 1.4")).isNull();
+        assertThat(service().formatForTitle("Opel Corsa E 1.4 (2016)", 15000)).isNull();
+    }
+
+    @Test
+    void namnAiSkriverPaSittSattTraffarRattBil() {
+        when(repo.findAll()).thenReturn(List.of(
+                new EvSpec("BMW iX3", 11.0, 400.0, 108.7, 806, 0), new EvSpec("BMW iX3 74 kWh", 11.0, 155.0, 74.0, 450, 0),
+                new EvSpec("Audi A6 Avant e-tron", 11.0, 220.0, 75.8, 608, 0), new EvSpec("Audi Q4 e-tron", 11.0, 165.0, 77.0, 576, 0),
+                new EvSpec("Audi e-tron 55", 11.0, 155.0, 86.5, 367, 0), new EvSpec("Audi e-tron 50", 11.0, 120.0, 64.7, 282, 0),
+                new EvSpec("Peugeot e-208 50 kWh", 7.4, 101.0, 46.3, 373, 0), new EvSpec("Peugeot e-208 54 kWh", 7.4, 107.0, 50.8, 439, 0),
+                new EvSpec("MG4 Long Range", 11.0, 140.0, 64.0, 435, 0), new EvSpec("Kia Soul EV 30 kWh", 6.6, 50.0, 30.0, 170, 0),
+                new EvSpec("Volkswagen e-Up", 7.2, 37.0, 32.3, 252, 0), new EvSpec("Tesla Model 3 Performance (Highland)", 11.0, 250.0, 79.0, 600, 0)));
+        java.util.Map.of("BMW iX3 (2021)", 450, "BMW iX3 (2026)", 806, "Audi e-tron (2019)", 367, "Audi e-tron 50 quattro (2021)", 282,
+                "Audi Q4 e-tron 50 quattro (2022)", 576, "Peugeot e-208 GT (2021)", 373, "MG MG4 (2023)", 435, "MG 4 (2023)", 435,
+                "Volkswagen e-up! (2021)", 252, "Kia Soul EV (2018)", 170).forEach((t, km) ->
+                assertThat(service().formatForTitle(t, 15000)).as(t).isNotNull().extracting(EvSpecDto::wltpKm).isEqualTo(km));
+        // Bensinbilen, och en bil som inte fanns det året, får inga siffror alls
+        for (String t : List.of("Kia Soul (2018)", "Volkswagen Up (2021)", "Tesla Model 3 Performance (2021)")) {
+            assertThat(service().formatForTitle(t, 15000)).as(t).isNull();
+            assertThat(service().okandElbil(t)).isTrue();
+        }
     }
 
     @Test

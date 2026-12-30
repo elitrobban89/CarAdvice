@@ -952,6 +952,12 @@ public class GroqService {
         return enrichRecommendations(parsed, kmPerYear, fuelPref, leasing, rangesOut, nyprisOut, newCar, adFilter, false);
     }
 
+    /** Säger namnet eller sökningen att bilen är en ren elbil? */
+    private static boolean arElbilstitel(String title, BlocketPriceService.AdFilter filter) {
+        String d = ExpertInsightService.drivetrainOf(CarTitle.stripYear(title == null ? "" : title));
+        return "ev".equals(d) || (d == null && filter != null && java.util.Set.of("El").equals(filter.fuels()));
+    }
+
     /** {@code valdVersion}: användaren har själv valt versionen, så priset gäller bara dess årsmodeller. */
     private List<CarRecommendation> enrichRecommendations(List<CarRecommendation> parsed, int kmPerYear,
                                                           String fuelPref, boolean leasing,
@@ -1113,6 +1119,15 @@ public class GroqService {
                         fuelSpec.gearbox(), fuelSpec.horsepower(), fuelSpec.engineVolumeLiters(), fuel);
             }
 
+            // En elbil visas bara med tabellens siffror, samma tabell som elbilsappen. Finns den inte där
+            // byts den mot en av våra egna (narmastBudgeten fyller på). I jämförelsen har användaren valt
+            // bilen, så där står den kvar men utan AI:ns gissade batteri och hästkrafter.
+            boolean okandElbil = evSpec == null && arElbilstitel(r.title(), adFilter) && evSpecService.okandElbil(r.title());
+            if (okandElbil && !valdVersion) {
+                log.warn("Elbilen \"{}\" finns inte i ev_spec och visas inte", r.title());
+                continue;
+            }
+
             if (safety == null && evSpec == null && cargo == null && blocketRange == null) {
                 log.info("Ingen verifierad specdata hittades för \"{}\" — bygger enbart på AI:ns friitext", r.title());
             }
@@ -1120,7 +1135,7 @@ public class GroqService {
             // Ersätt AI:ns "Motor & batterialternativ"-fritext med verifierade kWh/räckvidd-varianter
             // ur ev_spec om bilen har en träff — fångar t.ex. EX30 med fabricerade 58/77/44 kWh
             // istället för de riktiga 51/65/65 kWh-varianterna.
-            String engineOptions = r.engineOptions();
+            String engineOptions = okandElbil ? null : r.engineOptions();
             if (evSpec != null) {
                 try {
                     String verified = evSpecService.verifiedEngineOptions(r.title());
@@ -1130,7 +1145,7 @@ public class GroqService {
 
             // Ersätt AI:ns gissade systemeffekt med verifierad hk för modeller där gissningen
             // historiskt varit fel (t.ex. MG Marvel R "150hk" mot riktiga 180/288).
-            Integer horsepower = r.horsepower();
+            Integer horsepower = okandElbil || arRenElbil(evSpec) ? null : r.horsepower();   // elbilens hk kommer bara ur tabellen
             try {
                 Integer verifiedHp = evSpecService.getSystemPowerHk(r.title());
                 if (verifiedHp != null) horsepower = verifiedHp;
@@ -2918,7 +2933,8 @@ public class GroqService {
         List<CarRecommendation> ut = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
             CarRecommendation r = rader.get(i);
-            if (!lika && batteri(valda[i]) == batteri(r.title())) { ut.add(r); continue; }
+            // En elbil heter det användaren valde i listan, aldrig AI:ns egen variant av namnet.
+            if (!lika && batteri(valda[i]) == 0 && batteri(r.title()) == 0) { ut.add(r); continue; }
             ut.add(new CarRecommendation(valda[i].replaceFirst("(?i)^MG\\s+(?=MG)", ""), r.price(), r.whyRecommended(),
                     r.pros(), r.con(), r.fitSummary(), r.expertOpinion(), r.safetyRating(), r.evSpec(), r.cargoSpec(),
                     r.fuelSpec(), r.blocketPrice(), r.horsepower(), r.engineOptions()));

@@ -675,7 +675,23 @@ public class CargoSpecService {
         return true;
     }
 
+    /** Elbilar vars bagage skiljer sig från raden namnet annars träffar: bensinsyskonet, en annan marknad eller nästa generation. */
+    private record Elbagage(java.util.regex.Pattern namn, int tillAr, int liter, int max) {}
+    private static Elbagage el(String namn, int tillAr, int liter, int max) {
+        return new Elbagage(java.util.regex.Pattern.compile("(?i)^" + namn), tillAr, liter, max);
+    }
+    private static final List<Elbagage> ELBAGAGE = List.of(   // ev-database 2026-12-30
+            el("Honda e(?![:\\w])", 9999, 171, 861), el("Kia e-Soul\\b", 9999, 315, 1339), el("Kia Soul EV\\b", 9999, 281, 891),
+            el("Audi e-tron(?! GT)\\b", 9999, 660, 1725), el("Volvo XC40 (Recharge|P8|Pure)(?!.*\\bT[45]\\b)", 9999, 419, 1295),
+            el("Jaguar I-Pace\\b", 9999, 505, 1163), el("Lexus UX 300e\\b", 9999, 316, 1231), el("Lexus RZ\\b", 9999, 522, 1515),
+            el("Mercedes(-Benz)? EQE SUV\\b", 9999, 520, 1675), el("Hyundai Kona (Electric|EV)\\b", 2023, 332, 1114));
+
     public CargoSpecDto formatForTitle(String title) {
+        String namn = title == null ? "" : CarTitle.stripYear(title);
+        Integer ar = CarTitle.year(title);
+        for (Elbagage e : ELBAGAGE)
+            if (e.namn().matcher(namn).find() && (e.tillAr() == 9999 || (ar != null && ar <= e.tillAr())))
+                return new CargoSpecDto(e.liter(), e.max());
         CargoSpec match = matchForTitle(title);
         if (match == null || match.getCargoLiters() == null) return null;
         return new CargoSpecDto(match.getCargoLiters(),
@@ -723,6 +739,8 @@ public class CargoSpecService {
 
     private CargoSpec matchForTitle(String title) {
         if (title == null) return null;
+        // Elbilens eget bagage: "Mokka Electric" föll på bensinbilens 350 liter i stället för 310
+        title = title.replaceAll("(?i)\\b(Mokka|Corsa) Electric\\b", "$1-e").replaceAll("(?i)\\bMG[ -]?([45])( EV)?\\b", "MG$1");
         String cleaned = normalize(CarTitle.stripYear(title));
         String[] titleWords = cleaned.split("\\s+");
         Set<String> titleSet = new HashSet<>(Arrays.asList(titleWords));

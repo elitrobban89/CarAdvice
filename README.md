@@ -68,6 +68,7 @@ Appen öppnas i ett eget fönster utan adressfält och kräver internet. Stänge
 - Historik-badge "📋 Sparad sökning (X min sedan)" visas när resultat kommer från historik
 - "Sök igen →"-knapp tillgänglig för att hämta färska resultat efter historik-visning
 - Blocket- och Bytbil-länk på varje bilkort — öppnar färdig sökning på märke och modell
+- **Elbilar visas bara med tabellens siffror** (2026-12-30) — AI:ns namn översätts till en rad i `ev_spec`, samma tabell som Elbilsladdning (`EvSpecService.medTabellnamn`: "Mokka-e", "MG 4", "e-up!", "XC40 Recharge Pure Electric"). Finns bilen inte där visas den inte, och batteri och hästkrafter tas aldrig från AI:n. En rad från en senare generation än kortets årsmodell används inte: 2021 års BMW iX3 fick förut 2026 års 806 km. 25 vanliga begagnade elbilar tillkom
 - **Riddermark-länk för den som vill byta bil med hemleverans** (2026-12-30, `caRiddermarkUrl`) — går till modellens sida hos Riddermark Bil, annars märkets, annars alla elbilar eller hela utbudet. Sidorna står i `CA_RIDDERMARK` (ur deras sitemap), för en okänd adress ger en tom sida
 - Nollställ-knapp som återställer formuläret till standardvärden
 - Kopiera-knapp som kopierar alla rekommendationer till clipboard

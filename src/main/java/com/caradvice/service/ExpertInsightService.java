@@ -314,7 +314,7 @@ public class ExpertInsightService {
     private static final java.util.regex.Pattern HEV_MARKER =
             java.util.regex.Pattern.compile("\\b(hev|elhybrid\\w*|self[- ]?charging|hybrid\\w*)\\b");
     private static final java.util.regex.Pattern EV_MARKER =
-            java.util.regex.Pattern.compile("\\b(ev|elbil\\w*|electric)\\b");
+            java.util.regex.Pattern.compile("\\b(ev|elbil\\w*|electric)\\b|\\b(mokka|corsa)[-\\u2010-\\u2015]e\\b|\\bmokka e\\b");   // Opel satte e:et sist till 2023; "Corsa E" med mellanslag är bensinbilen
     /**
      * Förbränningsmarkörer — prövas SIST, efter hybridmarkörerna, eftersom en hybridinsikt
      * nästan alltid nämner bensinmotorn också ("laddhybriden ... 2,7 l/100 km bensin"): den
