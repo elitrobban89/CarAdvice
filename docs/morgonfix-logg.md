@@ -1,5 +1,94 @@
 # Morgonfix-logg
 
+## 2026-12-30
+
+**DOM: LARM** — evSpecs/cargo/models-fallet (se gårdagens och tidigare
+loggposter) fortsätter, nu nionde natten i rad utan bevisbar orsak:
+evSpecs **676** (oförändrat sedan 12-23), cargo-coverage `total`
+**1895** (+2 mot igår, fortsatt delvis återhämtning), `/api/stats`
+`models` **2385** (+2), `variants` **3531**. Kontrollräkningen går ihop:
+1895 + 676 + 960 (ice_consumption, räknat baklänges) = 3531 = `variants`
+— inget nytt glapp. `/api/admin/logg` (96 WARN-rader) innehöll inget om
+radering/sammanslagning av ev_spec/cargo_spec — ingen gissning gjord,
+ingen kodfix (9c kräver entydig orsak). Ingen ny baslinje skrivs (ramar
+rad 15, LARM nionde natten). generationsårens `ej-hittad`-skifte (sedan
+12-24) oförändrat: 19/19 `ej-hittad`, försöktDag 2026-12-20 — känt, ingen
+ny AVVIKELSE (total/missar stilla). `main`-force-push-fyndet (räddat till
+`rescue/pre-forcepush-51e181e`) inte kontrollerat vidare i natt — ligger
+kvar som tidigare rapporterat, se "Väntar på dig".
+
+**Splashvakten (`node scripts/splash-vakt.js`, utan GITHUB_TOKEN i den
+här sessionen):** Dom LARM. MiniPrisTåget, Bankomat 2.0, Elbilsladdning,
+VäderKläder, Bränslekostnad: OK på kärnkontrollerna (Bränslekostnads
+tidigare autodeploy-eftersläpning e6f9928/4d47585 syns INTE längre i
+natt — ser läkt). CarAdvice: Java 27.0.1.1, Spring Boot 4.2.1,
+PostgreSQL 18.7, autodeploy 22396d5 (matchar `origin/main`), i övrigt OK.
+**Två VARNING:** "Elpriset just nu används i koden men saknar rad i
+splashen" (ny i natt, inte sedd i tidigare loggposter) och "Voyage AI
+används i koden men saknar rad i splashen" (känd sedan 12-29, oförändrad
+— CarAdvice är inte ändrat här i natt). Bränslekostnad: samma kända
+VARNING om okänd extern värd www.naturvardsverket.se (annat repo,
+oförändrat). Databaser/Dokumentläsaren/Fångdjupet/Java-labbar: samma
+kända "fetch failed" — Allowed domains-gap i den här sessionen, inte ett
+apphaveri.
+
+### Morgonfixen
+- **Kodfix:** ingen (inget belagt). **Baslinjen: SKRIVS INTE** (LARM).
+- **Kö-beslut (atgarder.json):** inga nya i natt — annonskollen gav 0
+  LARM / 12 GRANSKA / 32 INGA_ANNONSER på 44 bilar, inget nytt fynd som
+  kräver slapp/parkera/dolj. Filen skrivs om med tom `atgarder`-lista
+  (gårdagens `slapp 2689` är redan utförd och appen minns det själv).
+- **Laddtips:** ingen ny rad. Starkaste kandidaten (id 2647, Citroën
+  e-C3, "32 mil i kyla utan värmepump") höll inte mot `/api/ev-spec`
+  (winterKm 280 = 28 mil, mot insiktens 32 mil) — glappet gick inte att
+  förklara med brutto/netto eller en namngiven trimskillnad, så tipset
+  skrevs inte (ingen kandidat höll).
+- **Bilvideorna:** 3 nya rader i `videor` (taket 8, 3 äldsta borttagna:
+  Volvos EX50-video och Alriks Shanghai-video, båda 12-22, samt BilTV:s
+  älgtest-video 12-23): "GLÖM DYRA VERKSTÄDER – LAGA BILEN SJÄLV"
+  (BilTV, -RKhjBmob5E, 12-29, egentligen om den billiga amerikanska
+  elbilen Slate), "Volvo sätter bensinmotor i elbilen..." (BilTV,
+  Bk0_dg8y4_A, 12-29, hybrid-special) och "Volvo blir alltmer
+  kinesiskt – men inte billigare?" (BilTV, wX_1uhuydDg, 12-29, Geely-
+  samarbetet och prissättning). Autogefühls nyaste klipp (Citroën C3,
+  Dacia Striker) är inga elbilsvideor — inget nytt för `titlar`. Inga
+  nya `dolda`-kandidater (inget uppenbart skräp/reklam/dubblett bland
+  de senaste 7 dygnens klipp). `BilvideoUrvalServiceTest` grön.
+- **Elbilsnyheter:** 3 nya `dolda`-rader, samma mönster som tidigare
+  nätter: "Manuella lådan dödsdömd – detta blir spiken i kistan"
+  (CarUp, 12-29, samma ämne som redan dolda M3-artikeln 12-28), "Ett
+  enda stenskott kan kosta 30 000 kr" (CarUp, 12-29, stenskott/
+  försäkring, ingen elbilskoppling) och "VW-chefernas hemliga krismöte
+  läckte ut" (CarUp, 12-29, allmän biljätte-affärsnyhet). Nyaste nyhet
+  2026-12-29 (idag), alla tre källor svarar. Två rubriker lämnades
+  oklassade av försiktighet ("854 000 bilar släcks från nätet" och
+  "Kinas bilindustri blöder") — carup.se går inte att läsa från den här
+  sessionen för att verifiera innehållet, så ingen gissning gjord.
+  `ElbilsnyheterServiceTest` grön.
+- **Bästa elbilarna:** orörd — www.m3.se fortsatt oåtkomligt från den
+  här sessionens nätverk (Allowed domains).
+- **Leasingpriserna:** orörd — www.kia.com och leasabil.com fortsatt
+  oåtkomliga av samma skäl.
+- **Laddpriserna/Elkostnaden:** ingen måndagskontroll i natt (onsdag).
+- Bygg (`mvn -q -DskipTests package`) grönt. Riktade prov gröna:
+  `BilvideoUrvalServiceTest`, `ElbilsnyheterServiceTest`,
+  `MorgonfixAtgarderTest`. Ändrade filer: 3 (atgarder.json,
+  bilvideor.json, elbilsnyheter.json) — inom taket på 5. 0 kodrader
+  ändrade, 0 datarader i atgarder.json (tom lista, inom taket på 12).
+- **Väntar på dig:**
+  - `main` fortfarande inte återställd efter force-pushen (se tidigare
+    nätter) — historiken ligger säkrad på `rescue/pre-forcepush-
+    51e181e`, ditt beslut om återställning kvarstår.
+  - evSpecs/cargo/models-fallet, nionde natten, fortsatt utan bevisbar
+    orsak (se ovan) — delvis återhämtning i natt (+2 på cargo/models).
+  - CarAdvice: ny VARNING "Elpriset just nu" saknar splashrad (utöver
+    den kända Voyage AI-raden).
+  - Bränslekostnad: okänd extern värd www.naturvardsverket.se, fortsatt
+    utan splashrad (annat repo).
+  - carup.se (2 oklassade elbilsnyheter-rubriker), www.m3.se (bästa
+    elbilar), www.kia.com/leasabil.com (leasingpriser) — samtliga
+    oåtkomliga från den här sessionen, se Allowed domains.
+
 ## 2026-12-29
 
 **DOM: LARM** — två fynd. (1) **evSpecs/cargo/models-fallet, åttonde natten
