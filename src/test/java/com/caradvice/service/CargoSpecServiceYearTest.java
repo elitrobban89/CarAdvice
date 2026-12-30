@@ -41,6 +41,18 @@ class CargoSpecServiceYearTest {
     }
 
     @Test
+    void elbilenFarSittEgetBagageOchInteBensinsyskonets() {
+        when(repo.findAll()).thenReturn(List.of(new CargoSpec("Volvo XC40", 460, 1336), new CargoSpec("Honda e:Ny1", 361, 1176),
+                new CargoSpec("Opel Mokka", 350, 1105), new CargoSpec("Opel Mokka-e", 310, 1060),
+                new CargoSpec("Hyundai Kona Electric", 466, 1300), new CargoSpec("MG4", 363, 1177)));
+        Map.ofEntries(Map.entry("Volvo XC40 Recharge (2021)", 419), Map.entry("Volvo XC40 (2021)", 460), Map.entry("Volvo XC40 Recharge T4 (2021)", 460),
+                Map.entry("Honda e (2021)", 171), Map.entry("Honda e:Ny1 (2024)", 361), Map.entry("Opel Mokka Electric (2022)", 310),
+                Map.entry("Opel Mokka (2022)", 350), Map.entry("Hyundai Kona Electric (2020)", 332),
+                Map.entry("Hyundai Kona Electric (2024)", 466), Map.entry("MG 4 (2023)", 363)).forEach((t, l) ->
+                assertThat(medArsmodeller(Map.of()).formatForTitle(t)).as(t).isNotNull().extracting(com.caradvice.model.CargoSpecDto::cargoLiters).isEqualTo(l));
+    }
+
+    @Test
     void maxusHittasMedOchUtanArtal() {
         when(repo.findAll()).thenReturn(List.of(new CargoSpec("Maxus Euniq 6", 754, 1388)));
         for (String titel : List.of("Maxus Euniq 6 (2022)", "Maxus Euniq 6", "Maxus EUNIQ 6 70 kWh")) {
