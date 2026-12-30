@@ -112,11 +112,11 @@ class GroqServiceTest {
     @Test
     void milprofilKlassificerasEfterKorstracka() {
         assertThat(service().buildPrompt(prefs(300_000, "suv", true, 8_000, false, "el", null, "köp", null)))
-                .contains("lågmilare");
+                .contains("800 mil per år (kör lite)").doesNotContain("km/år");
         assertThat(service().buildPrompt(prefs(300_000, "suv", true, 15_000, false, "el", null, "köp", null)))
-                .contains("normalmilare");
+                .contains("kör normalt");
         assertThat(service().buildPrompt(prefs(300_000, "suv", true, 25_000, false, "el", null, "köp", null)))
-                .contains("högmilare");
+                .contains("kör mycket");
     }
 
     @Test
@@ -414,6 +414,11 @@ class GroqServiceTest {
                 .isEqualTo("Behöver mycket bagageutrymme – och kör långt");
         assertThat(GroqService.bagageUtanMm("Mindre benutrymme (954 mm)")).isEqualTo("Mindre benutrymme");
         assertThat(GroqService.bagageUtanMm("Bagage på 490 liter")).isEqualTo("Bagage på 490 liter");
+        assertThat(GroqService.utanFormularval("Passar perfekt för en 5‑milars familj med 4 passagerare, 5‑årig modell och budget på 200 000 kr."))
+                .isEqualTo("Passar perfekt för en familj med 4 passagerare.");
+        assertThat(GroqService.utanFormularval("Ligger 10 000 kr över din budget på 200 000 kr, men räcker 40 mil"))
+                .isEqualTo("Ligger 10 000 kr över din budget på 200 000 kr, men räcker 40 mil");
+        assertThat(GroqService.utanFormularval(null)).isNull();
         assertThat(GroqService.bagageUtanMm("Markfrigång 200 mm")).isEqualTo("Markfrigång 200 mm");
         assertThat(GroqService.bagageUtanMm(null)).isNull();
     }

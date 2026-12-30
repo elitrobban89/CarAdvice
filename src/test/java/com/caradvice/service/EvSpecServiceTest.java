@@ -61,6 +61,24 @@ class EvSpecServiceTest {
     }
 
     @Test
+    void modellMedTvaBatterierFarSinVersionINamnet() {
+        when(repo.findAll()).thenReturn(List.of(
+                new EvSpec("MG5 Long Range", 11.0, 87.0, 61.1, 400, 0),
+                new EvSpec("MG5 Standard Range", 6.6, 87.0, 50.3, 320, 0),
+                new EvSpec("Kia EV6 Long Range 2WD", 11.0, 240.0, 77.4, 528, 0),
+                new EvSpec("Kia EV6 Standard Range 2WD", 11.0, 180.0, 58.0, 394, 0),
+                new EvSpec("MG ZS EV Long Range", 11.0, 92.0, 72.6, 440, 0)));
+        assertThat(service().medRackviddsversion("MG5 (2022)", true)).isEqualTo("MG5 Long Range (2022)");
+        assertThat(service().medRackviddsversion("Kia EV6 (2023)", true)).isEqualTo("Kia EV6 Long Range (2023)");
+        // Redan namngiven, bara en version, eller ingen elbil: titeln står kvar
+        for (String titel : List.of("MG5 Standard Range (2022)", "MG5 Long Range (2022)", "MG ZS EV (2022)", "Volvo V60 (2020)"))
+            assertThat(service().medRackviddsversion(titel, true)).isEqualTo(titel);
+        // Med laddare hemma: samma version som kortets siffror
+        String med = service().medRackviddsversion("MG5 (2022)", false);
+        assertThat(service().formatForTitle(med, 12430).wltpKm()).isEqualTo(service().formatForTitle("MG5 (2022)", 12430).wltpKm());
+    }
+
+    @Test
     void nullTitelGerNull() {
         assertThat(service().formatForTitle(null, 15000)).isNull();
     }

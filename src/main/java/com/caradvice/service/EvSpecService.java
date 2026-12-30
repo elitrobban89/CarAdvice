@@ -678,6 +678,29 @@ public class EvSpecService {
      * strippningen "2025)" ur ev-databases tekniska uppdateringskod "(TU2025)" och lämnade
      * skräpordet "(tu" i titeln, varpå raden inte kunde matcha ens sitt EGET namn.
      */
+    /**
+     * "MG5 (2022)" säger inte vilken bil det är när modellen säljs både som Long Range och Standard
+     * Range: batteri, räckvidd och pris skiljer sig. Med {@code lang} blir det alltid Long Range,
+     * annars den version vars siffror kortet redan visar. Andra titlar lämnas orörda.
+     */
+    public String medRackviddsversion(String title, boolean lang) {
+        if (title == null) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.*?)(\\s*\\((?:19|20)\\d{2}\\))?\\s*$").matcher(title);
+        if (!m.matches() || m.group(1).isBlank()) return title;
+        String namn = m.group(1).strip(), ar = m.group(2) == null ? "" : m.group(2);
+        List<String> alla = repo.findAll().stream().map(EvSpec::getCarName).filter(java.util.Objects::nonNull).toList();
+        if (alla.stream().noneMatch(n -> arVersion(n, namn, " long range"))
+                || alla.stream().noneMatch(n -> arVersion(n, namn, " standard range"))) return title;
+        EvSpec visad = lang ? null : matchByTitle(title);
+        boolean kort = visad != null && arVersion(visad.getCarName(), namn, " standard range");
+        return namn + (kort ? " Standard Range" : " Long Range") + ar;
+    }
+
+    private static boolean arVersion(String radnamn, String modell, String version) {
+        String rad = radnamn.toLowerCase(java.util.Locale.ROOT), borjan = modell.toLowerCase(java.util.Locale.ROOT) + version;
+        return rad.equals(borjan) || rad.startsWith(borjan + " ");
+    }
+
     private static String rensadTitel(String title) {
         // Samma ordning som matchningsNamn, och den är inte fri — se utanEPrefix.
         return utanEPrefix(phevNormalisera(normalize(title

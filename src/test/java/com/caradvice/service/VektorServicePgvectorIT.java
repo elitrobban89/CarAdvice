@@ -116,6 +116,25 @@ class VektorServicePgvectorIT {
         jdbc.execute("DROP TABLE ev_spec, cargo_spec, ice_consumption");
     }
 
+    /** Insikterna skriver krocktest, krockskydd eller Euro NCAP. Den som söker krocksäkerhet menar alla. */
+    @Test
+    void krocksakerhetHittarNcapOchKrockskydd() {
+        vektor.synka(List.of(
+                new VektorService.Dokument("krockprov", "ncap", "Volvo EX30", "elbil",
+                        "Volvo EX30 har fem stjärnor i Euro NCAP‑testet, med bra resultat för barn."),
+                new VektorService.Dokument("krockprov", "skydd", "Kia EV2", "elbil", "Kia EV2 får 86 % i krockskydd."),
+                new VektorService.Dokument("krockprov", "kudde", "KGM Musso", "elbil", "KGM Musso har åtta krockkuddar."),
+                new VektorService.Dokument("krockprov", "vagn", "Kia Ceed", "bensin", "Kia Ceed rymmer en barnvagn.")));
+        for (String fraga : List.of("krocksäkerhet för barn", "barnsäkerhet", "krocktest Euro NCAP barn")) {
+            VektorService.Traff t = vektor.sok(fraga, "krockprov", null, 4).stream()
+                    .filter(x -> x.kallaId().equals("ncap")).findFirst().orElseThrow();
+            assertEquals(1.0, t.tackning(), 1e-9, fraga);
+        }
+        List<String> racker = vektor.sok("krocksäkerhet", "krockprov", null, 4).stream()
+                .filter(t -> t.racker(0.99)).map(VektorService.Traff::kallaId).sorted().toList();
+        assertEquals(List.of("ncap", "skydd"), racker);
+    }
+
     @Test
     void synkSokOchRensning() {
         VektorService.SynkResultat forsta = vektor.synka(dokument("Volvo EX30. Kort räckvidd vintertid i kyla."));

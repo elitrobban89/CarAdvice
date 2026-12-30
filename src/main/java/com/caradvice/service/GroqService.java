@@ -1188,7 +1188,7 @@ public class GroqService {
             result.add(new CarRecommendation(
                     r.title(), price, medKortetsSiffror(bagageUtanMm(utanMarknadspastaende(r.whyRecommended(), r.title())), tal),
                     fordelarUtanMm(utanDubblerandeSpec(pros, cargo, evSpec, fuelSpec, r.title())), medKortetsSiffror(bagageUtanMm(r.con()), tal),
-                    medKortetsSiffror(bagageUtanMm(r.fitSummary()), tal), medKortetsSiffror(bagageUtanMm(r.expertOpinion()), tal), safety, evSpec, cargo, fuelSpec, blocketPrice, horsepower, engineOptions));
+                    medKortetsSiffror(bagageUtanMm(utanFormularval(r.fitSummary())), tal), medKortetsSiffror(bagageUtanMm(r.expertOpinion()), tal), safety, evSpec, cargo, fuelSpec, blocketPrice, horsepower, engineOptions));
         }
         return result;
     }
@@ -1320,6 +1320,20 @@ public class GroqService {
 
     private static final Pattern MM_LED = Pattern.compile(
             "(?iu)(\\s*[–—,]\\s*|\\s*\\(|\\s+-\\s+)?[^.,–—()]*\\d\\s*mm\\b[^.,–—()]*?(?=\\s*(?:[.,–—()]|$))\\)?");
+
+    private static final Pattern MILARS = Pattern.compile("(?iU)\\b\\d[\\d\\s]*[-‐‑–]?\\s?milars[-‐‑–]?\\s*");
+    private static final Pattern FORMULARVAL = Pattern.compile("(?iU)(?:\\s*,|\\s+och|\\s+samt)\\s+(?:en\\s+)?"
+            + "(?:(?:max\\s+)?\\d+[-‐‑–]\\s?årig(?:t)?\\s+(?:modell|årsmodell|bil)|budget(?:en)?\\s+på\\s+\\d[\\d\\s]*\\s?(?:kr|kronor)\\b)");
+
+    /**
+     * Köparens egna val ur formuläret säger inget om bilen. "Passar en 5-milars familj med 4
+     * passagerare, 5-årig modell och budget på 200 000 kr" (2026-12-30) blir "Passar en familj
+     * med 4 passagerare".
+     */
+    static String utanFormularval(String text) {
+        if (text == null) return null;
+        return FORMULARVAL.matcher(MILARS.matcher(text).replaceAll("")).replaceAll("").strip();
+    }
 
     /**
      * Bagage anges i liter. AI:n blandade ihop benutrymmets millimeter med bagaget ("mindre bagage
@@ -1611,7 +1625,7 @@ public class GroqService {
         boolean isLeasing = "leasing".equals(prefs.budgetType());
         Map<String, BlocketPriceService.PriceRange> ranges = new LinkedHashMap<>();
         Map<String, Integer> nypriser = new LinkedHashMap<>();
-        List<CarRecommendation> result = enrichRecommendations(parsed, prefs.kmPerYear(), prefs.fuelType(),
+        List<CarRecommendation> result = enrichRecommendations(medRackviddsversion(parsed, prefs), prefs.kmPerYear(), prefs.fuelType(),
                 isLeasing, ranges, nypriser, prefs.newCar(),
                 adFilterFor(prefs.fuelType(), prefs.carCategory(), prefs.transmission()));
 
@@ -1870,6 +1884,24 @@ public class GroqService {
     /** Har användaren redan fått bilen på den här sökningen? */
     static boolean redanVisad(String titel, CarPreferences prefs) {
         return prefs.undvik().stream().anyMatch(v -> sammaModell(v, titel));
+    }
+
+    /**
+     * AI:n skriver "MG5 (2022)", men bilen finns som Long Range och Standard Range. Den som saknar
+     * laddare hemma får Long Range, och kortet säger varför.
+     */
+    List<CarRecommendation> medRackviddsversion(List<CarRecommendation> bilar, CarPreferences prefs) {
+        return bilar.stream().map(r -> {
+            String titel;
+            try { titel = evSpecService.medRackviddsversion(r.title(), !prefs.hasCharger()); }
+            catch (RuntimeException e) { return r; }
+            if (titel == null || titel.equals(r.title())) return r;
+            String passar = r.fitSummary();
+            if (!prefs.hasCharger()) passar = (passar == null || passar.isBlank() ? "" : passar.strip().replaceAll("[.!]?$", ".") + " ")
+                    + "Välj Long Range och inte Standard Range: batteriet är större, så du behöver ladda ute mer sällan.";
+            return new CarRecommendation(titel, r.price(), r.whyRecommended(), r.pros(), r.con(), passar, r.expertOpinion(),
+                    r.safetyRating(), r.evSpec(), r.cargoSpec(), r.fuelSpec(), r.blocketPrice(), r.horsepower(), r.engineOptions());
+        }).toList();
     }
 
     /** Som {@link #sammaBil}, men "MG4 Long Range" och "MG4 Standard Range" är också samma modell. */
@@ -2315,7 +2347,7 @@ public class GroqService {
                     "getRecommendation (budgetgolv)", validatorFor(prefs));
             // Samma ranges/nypriser som originalet: takkontrollen nedanför läser dem, och en
             // egen karta hade lämnat de nya titlarna omätta och därmed osynliga för taket.
-            List<CarRecommendation> retried = enrichRecommendations(parsed, prefs.kmPerYear(),
+            List<CarRecommendation> retried = enrichRecommendations(medRackviddsversion(parsed, prefs), prefs.kmPerYear(),
                     prefs.fuelType(), false, ranges, nypriser, prefs.newCar(),
                     adFilterFor(prefs.fuelType(), prefs.carCategory(), prefs.transmission()));
 
@@ -2421,7 +2453,7 @@ public class GroqService {
             Map<String, BlocketPriceService.PriceRange> retryRanges = new LinkedHashMap<>();
             Map<String, Integer> retryNypriser = new LinkedHashMap<>();
             List<CarRecommendation> retried = enrichRecommendations(
-                    parsed, prefs.kmPerYear(), prefs.fuelType(), leasing, retryRanges, retryNypriser, prefs.newCar(),
+                    medRackviddsversion(parsed, prefs), prefs.kmPerYear(), prefs.fuelType(), leasing, retryRanges, retryNypriser, prefs.newCar(),
                     adFilterFor(prefs.fuelType(), prefs.carCategory(), prefs.transmission()));
 
             Map<String, Integer> allaNypriser = new LinkedHashMap<>(nypriser);
@@ -2504,7 +2536,7 @@ public class GroqService {
         List<CarRecommendation> parsed = parseWithRetry(response, reserve, "findBudgetAlternatives");
         Map<String, BlocketPriceService.PriceRange> ranges = new LinkedHashMap<>();
         List<CarRecommendation> enriched = enrichRecommendations(
-                parsed, prefs.kmPerYear(), prefs.fuelType(), false, ranges, null, false,
+                medRackviddsversion(parsed, prefs), prefs.kmPerYear(), prefs.fuelType(), false, ranges, null, false,
                 adFilterFor(prefs.fuelType(), prefs.carCategory(), prefs.transmission()));
 
         List<CarRecommendation> inomBudget = new ArrayList<>();
@@ -5850,7 +5882,7 @@ public class GroqService {
                 {"recommendations":[{"title":"Märke Modell (år)","price":"X–Y kr","whyRecommended":"källa t.ex. 'Teknikens Värld: toppbetyg'","pros":["p1","p2","p3"],"con":"nackdel","fitSummary":"varför bilen passar profilen","expertOpinion":"max 2 meningar om körkänsla och tillförlitlighet — ej listpris","horsepower":150,"engineOptions":"motorvarianter kommaseparerade","fuelSpec":null}]}
                 horsepower (hk, heltal) och engineOptions (kommaseparerad STRÄNG) får ALDRIG vara null. engineOptions bensin/diesel ex: '1.0 TSI 95hk manuell, 1.5 TSI 150hk DSG automat'; elbil ex: '44 kWh 95hk (400km), 60 kWh 204hk (570km)'. VIKTIGT om exemplet: TSI och DSG är VW-koncernens EGNA beteckningar och hör hemma på VW, Škoda, SEAT, Cupra och Audi — aldrig på ett annat märke. Motorbeteckningen HÖR hemma i engineOptions, men bara märkets egen: Volvo skriver T/B, BMW skriver i/d, Mercedes skriver CDI. Är du det minsta osäker, skriv volym, hk och växellådetyp utan beteckning ('1.5 150hk automat').
                 Bensin/diesel fuelSpec: {"consumptionLiterPerMil":X.X,"gearbox":"Automat 7-växlad","horsepower":N,"engineVolumeLiters":X.X}. gearbox ska bara innehålla VÄXELLÅDAN, i GENERISK form — "Manuell 6-växlad", "Automat 8-växlad", "Automat 7-växlad", "Automat CVT". Skriv ALDRIG motor- eller turbobeteckningar där (TSI, TDI, GDI, HEV, turbo): de hör till motorn, sätts av databasen och blir fel på fel märke — TSI är VW-koncernens beteckning och hör inte hemma på en Volvo. **Växellådans EGNA märkesnamn är samma fälla**: DSG och S tronic ägs av VW-koncernen, Geartronic av Volvo, Steptronic av BMW, PowerShift av Ford, PDK av Porsche, Xtronic av Nissan. Skriv dem ALDRIG på ett annat märke. **Välj TYP efter bilen, inte efter osäkerhet:** en hybrid eller laddhybrid med planetväxel har "Automat CVT" eller "Automat e-CVT" (Toyota, Lexus, Honda) — skriv aldrig ett växelantal på en sådan; en vanlig momentomvandlare eller dubbelkoppling har "Automat N-växlad" med RÄTT antal steg. Är du osäker på ANTALET, skriv "Automat" utan siffra — hellre en siffra som saknas än en som är påhittad. Elbil: fuelSpec=null. LADDHYBRID: fuelSpec MED förbrukning och växellåda — en laddhybrid har en förbränningsmotor, och dess växellåda är nästan undantagslöst automat.
-                ALLTID EXAKT 3 OLIKA bilar (tre olika modeller — aldrig samma bil två gånger) — aldrig färre. Om budgeten är knapp: billigare segment, äldre årsmodell eller annat märke (nämn det i fitSummary). fitSummary konkret och personlig; driftkostnad i pros vid hög körsträcka.
+                ALLTID EXAKT 3 OLIKA bilar (tre olika modeller — aldrig samma bil två gånger) — aldrig färre. Om budgeten är knapp: billigare segment, äldre årsmodell eller annat märke (nämn det i fitSummary). fitSummary konkret och personlig: vad i just den här bilen som passar köparens vardag, t.ex. "Bagaget rymmer barnvagn och veckohandling, och räckvidden räcker en hel vecka i stan". Räkna ALDRIG upp köparens egna val (budget, bilens ålder, antal passagerare, mil per år) och hitta aldrig på ord som "5-milars familj"; driftkostnad i pros vid hög körsträcka.
                 """ + kategoriRegler + evGolvBlock(wantsEv, allt, prefs) + """
                 UTNYTTJA BUDGETEN: minst en rekommendation ska ligga nära budgeten (topp ~80–100 %) — föreslå aldrig bara väsentligt billigare bilar när budgeten räcker till något rymligare, nyare eller bättre utrustat. En billig outlier är OK som prisvärt alternativ, men aldrig som enda nivå.
                 BUDGETTAK: en bil får ALDRIG kosta mer än budgeten + 30 000 kr på begagnatmarknaden, räknat på den BILLIGASTE annonsen. Går modellens billigaste exemplar inte under taket är bilen fel förslag hur väl den än passar — byt till äldre årsmodell, enklare utrustning eller billigare märke i samma storleksklass. Taket kontrolleras mot riktiga Blocket-annonser efteråt; en bil som bryter mot det kastas.
@@ -5913,7 +5945,7 @@ public class GroqService {
         String laddning = prefs.hasCharger() ? "ja" : laddningUtanBox(prefs);
         String bilTyp = prefs.newCar() ? "ny" : "begagnad";
         int km = prefs.kmPerYear();
-        String milprofil = km < 10000 ? "lågmilare" : km < 20000 ? "normalmilare" : "högmilare";
+        String milprofil = km < 10000 ? "kör lite" : km < 20000 ? "kör normalt" : "kör mycket";
         boolean isLeasing = "leasing".equals(prefs.budgetType());
         String budgetInfo = isLeasing
                 ? String.format("%,d kr/mån (leasing, ca %,d kr i listpris)", prefs.budget(), prefs.budget() * 85)
@@ -5959,10 +5991,10 @@ public class GroqService {
                   + " stället för att föreslå en större motor eller dyrare utrustningsnivå." : "";
 
         return """
-                Budget: %s. Kategori: %s. Laddbox: %s. Körsträcka: %,d km/år (%s). Användning: %s. Passagerare: %d.%s%s%s%s%s%s
+                Budget: %s. Kategori: %s. Laddbox: %s. Körsträcka: %,d mil per år (%s). Användning: %s. Passagerare: %d.%s%s%s%s%s%s
                 """.formatted(
                 budgetInfo, prefs.carCategory(), laddning,
-                km, milprofil, usageText, prefs.passengers(), fuelLine, transmissionLine, maxAgeLine,
+                Math.round(km / 10.0), milprofil, usageText, prefs.passengers(), fuelLine, transmissionLine, maxAgeLine,
                 leasingPrisLine, cargoLine,
                 affordableModelsLine(prefs) + familjeElbilarLine(prefs) + suvModelsLine(prefs) + phevModelsLine(prefs)
                         + leasingPhevLine(prefs) + naraBudgetenLine(prefs) + redanVisadeLine(prefs)

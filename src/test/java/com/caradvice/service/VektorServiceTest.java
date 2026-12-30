@@ -44,6 +44,8 @@ class VektorServiceTest {
         assertEquals("", VektorService.sokord("Tack"));
         assertEquals("", VektorService.sokord("hej"));
         assertEquals("rost på Tackla", VektorService.sokord("hej rost på Tackla")); // bara hela ord
+        assertEquals("barn krocksäkerhet", VektorService.sokord("barnsäkerhet"));
+        assertEquals("barnvagn", VektorService.sokord("barnvagn"));
         assertEquals(400, VektorService.sokord("x".repeat(900)).length());
     }
 

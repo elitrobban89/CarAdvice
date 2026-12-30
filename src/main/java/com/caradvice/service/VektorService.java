@@ -92,6 +92,9 @@ public class VektorService {
     /** Artighetsord: "tack" finns i "tack vare" i ett trettiotal insikter och är ingen fråga. */
     private static final java.util.regex.Pattern SMAPRAT = java.util.regex.Pattern.compile(
             "(?iU)\\b(tack|tackar|hej|hejsan|hallå|ok|okej|snälla|ja|jo|nej|bra|fråga|hjälp|hjälpa)\\b");
+    /** Ett sammansatt ord som är två behov. Insikterna skriver "87 % barnskydd i Euro NCAP". */
+    private static final java.util.regex.Pattern BARNSAKERHET = java.util.regex.Pattern.compile(
+            "(?iU)\\bbarn(?:krock)?säker\\w*");
     private static final int MAX_FRAGECACHE = 300;
     private static final int MAX_FRAGA_TECKEN = 2_000;
 
@@ -318,6 +321,7 @@ public class VektorService {
     /** Frågan utan artighetsord, avkortad för ordsökningen. */
     static String sokord(String fraga) {
         String s = SMAPRAT.matcher(fraga == null ? "" : fraga).replaceAll(" ").strip();
+        s = BARNSAKERHET.matcher(s).replaceAll("barn krocksäkerhet");
         return s.length() > MAX_ORDFRAGA_TECKEN ? s.substring(0, MAX_ORDFRAGA_TECKEN) : s;
     }
 
@@ -329,14 +333,20 @@ public class VektorService {
      * {@code ln(1 + rader / (1 + rader med ordet))}. Ett ord som inte finns någonstans får full
      * vikt, så att "kamrem Lada" inte räknas som besvarad av en insikt om kamremmar.
      *
+     * <p>Krocksäkerhet, krocktest, krockskydd och NCAP är samma behov med olika ord, och räknas
+     * som ett ord. Krockkuddar är något annat och ingår inte.
+     *
      * <p>Sex parametrar: frågan, källan tre gånger och drivmedlet två gånger.
      */
     private static final String ORD_CTE = """
             ordlista AS (
-                SELECT (plainto_tsquery('simple', ord)::text
-                        || CASE WHEN length(ord) >= 3 AND ord !~ '[0-9]' THEN ':*' ELSE '' END)::tsquery AS sokning
-                FROM unnest(tsvector_to_array(to_tsvector('swedish', ?))) AS ord
-                WHERE plainto_tsquery('simple', ord)::text <> ''
+                SELECT q::tsquery AS sokning FROM (
+                    SELECT DISTINCT CASE WHEN ord ~ '^(krock$|krocks|krockt|ncap)'
+                        THEN 'krocksäk:* | krocktest:* | krockskyd:* | ncap:*'
+                        ELSE plainto_tsquery('simple', ord)::text
+                            || CASE WHEN length(ord) >= 3 AND ord !~ '[0-9]' THEN ':*' ELSE '' END END AS q
+                    FROM unnest(tsvector_to_array(to_tsvector('swedish', ?))) AS ord
+                    WHERE plainto_tsquery('simple', ord)::text <> '') AS unika
             ),
             vikter AS (
                 SELECT o.sokning, ln(1 + n.alla / (1.0 + (

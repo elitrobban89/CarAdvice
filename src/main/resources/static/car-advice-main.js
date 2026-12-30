@@ -4724,6 +4724,9 @@ function caRenderCompare(recs, targetEl) {
   // korten redan säger det mesta, och öppna i den fria jämförelsen, där de är det man bad om.
   var fotoId = targetEl ? 'ca-tavla-fri' : 'ca-tavla';
   var ledare = caStallning(data, recs.length), oppen = !data.length || !!targetEl || caCmpTabOppen;
+  // Annonspriset står redan på bilen, och totalkostnaden per månad i diagrammet
+  var diagram = caTcoDiagram(recs), prisPaBilen = recs.some(function(r) { return r.blocketPrice; });
+  var kostnad = data.filter(function(m) { return caArKostnad(m) && !(m.etikett === 'Pris' && prisPaBilen) && !(m.etikett === 'Totalkostnad' && diagram); });
   cmp.innerHTML =
     '<div class="ca-cmp">' +
       '<div class="ca-cmp-head">' +
@@ -4733,8 +4736,8 @@ function caRenderCompare(recs, targetEl) {
       caStapelHtml(recs, fotoId, data, !!targetEl) +
       (data.length ? '<button type="button" class="ca-cmp-fall" aria-expanded="' + oppen + '"><span></span><i aria-hidden="true"></i></button>' : '') +
       '<div class="ca-u' + (recs.length > 2 ? ' ca-u-tre' : '') + '"' + (oppen ? '' : ' hidden') + '><div>' + nyckel + '<div class="ca-u-plattor">' + plattor + '</div></div></div>' +
-      (data.some(caArKostnad) ? '<div class="ca-rum ca-rum-kostnad">' + caKuberHtml(recs, data.filter(function(m) { return caArKostnad(m) && (m.etikett !== 'Pris' || !recs.some(function(r) { return r.blocketPrice; })); })) + '</div>' : '') +
-      caTcoDiagram(recs) +
+      (kostnad.length ? '<div class="ca-rum ca-rum-kostnad">' + caKuberHtml(recs, kostnad) + '</div>' : '') +
+      diagram +
     '</div>';
 
   recs.forEach(function(r, i) { caFetchOneImage(r.title, fotoId + '-ram-' + i, fotoId + '-bild-' + i); });
@@ -4880,7 +4883,7 @@ function caTcoDiagram(recs) {
     var bas = tcos[0], d = bas ? tco.total - bas.total : 0, pct = bas ? Math.round(Math.abs(d) / bas.total * 100) : 0;
     var skillnad = !i || !bas ? '' : pct < 2 ? '<small>ungefär som ' + caEsc(namn[0]) + '</small>' : '<small class="' + (d < 0 ? 'ca-dia-mindre' : 'ca-dia-mera') + '">' + kr(Math.abs(d)) + (d < 0 ? ' billigare' : ' dyrare') + ' än ' + caEsc(namn[0]) + '</small>';
     return '<div class="ca-dia-rad" style="--i:' + i + '"><div class="ca-dia-namn"><span>' + caEsc(namn[i]) + '</span>' +
-        (billigast !== null && tco.total === billigast ? '<em class="ca-cmp-lag">Lägst</em>' : '') + '<strong>' + kr(tco.total) + '</strong></div>' +
+        (billigast !== null && tco.total === billigast ? '<em class="ca-cmp-lag">Lägst</em>' : '') + '<strong>' + kr(tco.total) + '<small>' + kr(Math.round(tco.total / 6000) * 100) + '/mån</small></strong></div>' +
       '<div class="ca-dia-bana"><div class="ca-dia-stapel" style="width:' + (100 * tco.total / storst).toFixed(1) + '%">' + segments.map(function(g) {
         var del = tco[g.key] / storst;
         return tco[g.key] > 0 ? '<span class="ca-dia-del" data-del="' + g.key + '" data-kr="' + kr(tco[g.key]) + '" style="--s:' + g.color + ';flex-grow:' + (1000 * tco[g.key] / tco.total).toFixed(0) + '">' +
@@ -7682,6 +7685,18 @@ function caLyftFormular() {
     '.ca-lev-fram{animation:ca-lev-fram 2.6s ease-in-out infinite;}.ca-lev-bak{animation:ca-lev-fram 2.6s ease-in-out infinite reverse;}@keyframes ca-lev-fram{0%,100%{transform:translateX(-2px)}50%{transform:translateX(2px)}}',
     '.ca-lev-vaxel{fill:var(--ca-ik,currentColor);stroke:none;animation:ca-lev-vaxel 4.8s cubic-bezier(.6,0,.3,1) infinite;}@keyframes ca-lev-vaxel{0%,12%{transform:translate(0,-6.5px)}24%,30%{transform:none}40%,52%{transform:translate(0,6.5px)}64%,68%{transform:none}74%{transform:translate(6px,0)}84%,94%{transform:translate(6px,-6.5px)}100%{transform:translate(0,-6.5px)}}',
     '.ca-ikon-paus .ca-spec-ikon *,.ca-ikon-paus .ca-val-ikon *,.ca-ikon-paus .ca-lf *{animation-play-state:paused!important;}@media(prefers-reduced-motion:reduce){.ca-spec-ikon *,.ca-val-ikon *,.ca-lf *{animation:none!important;}}',
+    // Tätare kort och jämförelse (2026-12-30): samma innehåll på mindre yta. Knapparna är minst 34 px höga.
+    '#ca-hero #ca-fler-btn,#ca-hero .ca-hopfall-btn{min-height:44px!important;margin-bottom:9px!important;}#ca-hero .ca-groq-badge{padding:5px 9px;}.ca-groq-badge .ca-groq-logo{height:22px;}#ca-hero .ca-result-header{margin:16px 0 12px;}' +
+      '#ca-wrap #ca-omgang{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;}#ca-omgang>p:first-child{flex:1 1 150px;}#ca-omgang>p:not(:first-child){flex:1 1 100%;font-size:.82rem;line-height:1.45;color:#cfc7f0;}#ca-wrap .ca-fler{margin:0;}#ca-wrap .ca-fler button{min-height:42px;}',
+    '#ca-wrap #ca-cards .ca-why{margin-bottom:0;}#ca-wrap #ca-cards .ca-card-body>.ca-elapp{margin:10px 0 14px;}#ca-wrap #ca-cards .ca-elapp{grid-template-columns:minmax(0,1fr) 104px;gap:10px;padding:8px 8px 9px 14px;}#ca-wrap #ca-cards .ca-elapp-scen{width:104px;}#ca-wrap #ca-cards .ca-elapp-scen img{width:93px;left:-10px;bottom:5px;}' +
+      '.ca-elapp .ca-elapp-text{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 14px;}.ca-elapp-text>*{grid-column:1;}#ca-wrap #ca-cards .ca-elapp-text>em{grid-column:2;grid-row:1/4;margin:0;}',
+    '#ca-wrap #ca-cards .ca-ncap{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 18px;padding:10px 14px 12px;}#ca-wrap .ca-ncap>h4{margin:0;}.ca-ncap>:nth-child(n+3){grid-column:1/-1;margin:0;}@media(min-width:800px){#ca-wrap #ca-cards .ca-ncap{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 28px;}.ca-ncap>:nth-child(n+3){grid-column:auto;}}',
+    '#ca-wrap #ca-cards .ca-kort-under{gap:12px;}#ca-wrap #ca-cards .ca-tco-delar button{min-height:34px;padding:3px 10px;}#ca-wrap .ca-tco-text p{margin:0;}@media(min-width:800px){#ca-wrap .ca-tco-ring{width:132px!important;}#ca-wrap #ca-cards .ca-film:has(.ca-film-dom){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);}#ca-wrap .ca-film-dom{border-top:0;border-left:1px solid rgba(196,181,253,.16);}.ca-film-dom~*{grid-column:1/-1;}}' +
+      '#ca-wrap #ca-cards .ca-kort-gor{gap:12px 10px;}#ca-wrap #ca-cards .ca-kort-gor .ca-market-links a{min-height:50px;padding:6px 15px;}#ca-wrap #ca-cards .ca-kort-gor .ca-ask-btn{min-height:46px;padding-top:6px;padding-bottom:6px;}#ca-wrap #ca-cards .ca-kort-gor .ca-fb{padding-top:4px;padding-bottom:4px;}#ca-wrap #ca-cards .ca-fb button{min-height:38px;height:38px;}',
+    '#ca-wrap #ca-cmp-val{margin:14px 0 8px;}#ca-wrap #ca-cmp-val div{flex-wrap:nowrap;gap:7px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin;scrollbar-color:#a78bfa transparent;}#ca-wrap #ca-cmp-val button{flex:none;min-height:38px;padding:5px 12px;font-size:.84rem;white-space:nowrap;}#ca-hero .ca-cmp .ca-cmp-head{padding-top:12px;padding-bottom:10px;}' +
+      '#ca-hero .ca-dia{gap:8px;padding:14px 16px 10px;}.ca-dia-namn strong{text-align:right;line-height:1.15;}.ca-dia-namn strong small{display:block;font-size:.76rem;font-weight:600;color:#cfc7f0;}#ca-hero .ca-dia-val{gap:2px;padding-top:8px;}#ca-hero .ca-dia-val button{min-height:34px;padding:3px 9px;font-size:.8rem;}',
+    '@media(max-width:699px){#ca-wrap #ca-cards .ca-elapp{grid-template-columns:minmax(0,1fr) 92px;padding-left:12px;}#ca-wrap #ca-cards .ca-elapp-scen{width:92px;}#ca-wrap #ca-cards .ca-elapp-scen img{width:82px;}.ca-elapp .ca-elapp-text{grid-template-columns:minmax(0,1fr);gap:3px;}#ca-wrap .ca-elapp-text>span{display:none;}#ca-wrap .ca-elapp-text b{font-size:.96rem;}#ca-wrap #ca-cards .ca-elapp-text>em{grid-column:1;grid-row:auto;justify-self:start;margin-top:3px;padding:5px 11px;font-size:.82rem;}' +
+      '#ca-wrap #ca-cards .ca-elapp-scen{align-self:start;}#ca-wrap .ca-ncap-topp{justify-content:flex-end;gap:2px 8px;}#ca-wrap .ca-ncap-topp svg{width:108px!important;}#ca-wrap .ca-ncap-topp b{white-space:nowrap;font-size:.86rem;}#ca-wrap .ca-ncap-topp small{margin-left:0;}#ca-wrap #ca-cards .ca-ncap{gap:8px;}#ca-wrap .ca-ncap>h4 .ca-spec-ikon,.ca-dia-namn .ca-cmp-lag{display:none!important;}#ca-wrap #ca-cards .ca-tal .ca-spec-del{padding:8px 9px 9px;}#ca-wrap #ca-cards .ca-tal .ca-lf-ruta,#ca-wrap #ca-cards .ca-tal .ca-lf{height:40px;}}',
     // Bilkortets levande figurer (caLevandeFigur). Grundläget är alltid det rätta värdet, rörelsen går dit.
     '.ca-lf-ruta{margin:2px 0 9px;}.ca-lf{display:block;width:100%;max-width:230px;height:auto;margin:0 auto;overflow:visible;}.ca-spec-bred .ca-lf{max-width:460px;}.ca-lf-ruta small{display:block;margin-top:5px;font-size:.72rem;line-height:1.3;text-align:center;color:#bdb3e6;}',
     '.ca-lf-sken{opacity:.55;animation:ca-lf-sken 2.4s ease-in-out infinite;}@keyframes ca-lf-sken{0%,100%{opacity:.3}50%{opacity:.75}}.ca-lf-blixt{fill:#fde047;stroke:#3b1a5a;stroke-width:1.5;stroke-linejoin:round;transform-box:fill-box;transform-origin:50% 50%;animation:ca-lf-blixt 1.9s ease-in-out infinite;}@keyframes ca-lf-blixt{0%,100%{transform:none;opacity:.8}45%{transform:scale(1.13);opacity:1}56%{opacity:.65}66%{opacity:1}}',
