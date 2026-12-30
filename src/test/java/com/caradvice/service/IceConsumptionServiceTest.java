@@ -326,6 +326,28 @@ class IceConsumptionServiceTest {
     }
 
     @Test
+    void volvosNyareMotorerVisasInteForAldreArsmodeller() {
+        assertThat(service.engineOptionsForTitle("Volvo V60 (2018)", 2018)).isNull();
+        assertThat(service.consumptionForTitle("Volvo V60 (2018)", null, "bensin", 2018)).isNull();
+        assertThat(service.engineOptionsForTitle("Volvo V60 (2021)", 2021)).contains("B4").doesNotContain("455");
+        assertThat(service.engineOptionsForTitle("Volvo V60 (2022)", 2022)).contains("B4", "455");
+        assertThat(service.engineOptionsForTitle("Volvo XC60 (2019)", 2019)).contains("D4").doesNotContain("B5");
+        assertThat(service.engineOptionsForTitle("Volvo XC60 (2020)", 2020)).contains("B5").doesNotContain("B4");
+    }
+
+    @Test
+    void saknarDrivmedelNarTabellenBaraHarAndraMotorer() {
+        for (String t : java.util.List.of("Skoda Karoq (2021)", "Volkswagen T-Roc (2021)", "Volvo V60 (2021)"))
+            assertThat(service.saknarDrivmedel(t, "hybrid", 2021)).as(t).isTrue();
+        for (String t : java.util.List.of("Toyota Corolla (2021)", "Hyundai Tucson (2022)", "Nissan Qashqai (2023)", "Kia Niro Hybrid (2020)", "Okänd Bil (2021)"))
+            assertThat(service.saknarDrivmedel(t, "hybrid", 2021)).as(t).isFalse();
+        assertThat(service.saknarDrivmedel("Kia Ceed SW (2021)", "diesel", 2021)).isTrue();
+        assertThat(service.saknarDrivmedel("Skoda Octavia (2021)", "diesel", 2021)).isFalse();
+        assertThat(service.consumptionForTitle("Kia Ceed (2021)", null, "diesel", 2021)).isNull();
+        assertThat(service.consumptionForTitle("Kia Ceed (2021)", null, "spelar ingen roll", 2021)).isNotNull();
+    }
+
+    @Test
     void aldreArsmodellFarIngenForbrukningssiffraHeller() {
         /*
          * Skarpt fall 2026-08-14: vakten satt bara på motorlistan, så en Kia Sportage (2020)

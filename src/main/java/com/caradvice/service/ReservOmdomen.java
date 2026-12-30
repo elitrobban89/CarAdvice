@@ -19,6 +19,16 @@ final class ReservOmdomen {
     private static final Map<String, String> TEXT = new HashMap<>();
 
     static {
+        TEXT.put("Kia Niro Hybrid", "Lättkörd och snål med hög sittställning. Driftsäkerheten har gott rykte, och garantin är lång om servicen är skött.");
+        TEXT.put("Suzuki Swace", "Kombi med samma teknik som Toyota Corolla, lugn och snål i vardagen. Hybridsystemet är beprövat.");
+        TEXT.put("Honda CR-V", "Rymlig och bekväm, mer avslappnad än sportig. Hybridtekniken har gott rykte, men kontrollera servicehistoriken.");
+        TEXT.put("Honda HR-V", "Lättkörd i stan med smart baksäte som går att fälla upp. Motorn låter vid hård acceleration.");
+        TEXT.put("Honda Civic", "Stadig och rolig på kurvig väg för en så snål bil. Hybridtekniken har gott rykte om sig.");
+        TEXT.put("Toyota Yaris Cross", "Smidig i stan med lite högre sittställning än Yaris. Hybridsystemet är beprövat och driftsäkert.");
+        TEXT.put("Renault Arkana", "Mjuk och bekväm med coupélik bakdel. Provkör växlingarna i låg fart, de kan kännas ryckiga.");
+        TEXT.put("Renault Austral", "Bekväm och tyst med modern förarplats. Provkör hybriden, växlingarna kan kännas tveksamma ibland.");
+        TEXT.put("Lexus UX", "Tyst och välbyggd med beprövad hybridteknik. Baksätet och bagaget är mindre än hos konkurrenterna.");
+        TEXT.put("Nissan Juke", "Pigg i stan och lätt att parkera. Hybriden kan kännas tveksam vid växling, så provkör den.");
         TEXT.put("MG5", "Mjuk och lättkörd kombi som är mer praktisk än rolig. Drivlinan är enkel, men kontrollera bromsar och servicehistorik på begagnade exemplar.");
         TEXT.put("MG4", "Pigg och välbalanserad med bakhjulsdrift, ovanligt trevlig att köra i sin prisklass. Se till att bilen har fått de senaste mjukvaruuppdateringarna.");
         TEXT.put("MG ZS EV", "Mjuk och bekväm i stan, men gungigare än en lägre bil på kurviga vägar. Enkel teknik, men kontrollera att garantin och servicen är i ordning.");

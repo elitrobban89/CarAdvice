@@ -3944,6 +3944,15 @@ class GroqServiceTest {
     }
 
     @Test
+    void bilSomInteFinnsMedDrivmedletFalls() {
+        when(iceConsumptionService.saknarDrivmedel("Skoda Karoq (2021)", "hybrid", 2021)).thenReturn(true);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service().requireDrivmedel(
+                List.of(bara("Skoda Karoq (2021)"), bara("Toyota RAV4 (2021)")), "hybrid")).hasMessageContaining("hybrid");
+        org.assertj.core.api.Assertions.assertThatCode(() -> service().requireDrivmedel(
+                List.of(bara("Toyota RAV4 (2021)")), "hybrid")).doesNotThrowAnyException();
+    }
+
+    @Test
     void bilarOverBudgetenFyllsAldrigPa() {
         when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new BlocketPriceService.PriceRange(300_000, 400_000, 12, ""));

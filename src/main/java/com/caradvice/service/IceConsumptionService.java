@@ -227,7 +227,8 @@ public class IceConsumptionService {
             all = jdbc.queryForList("SELECT brand, variant, fuel, liter_per_mil FROM ice_consumption")
                     .stream().map(r -> new Variant(
                             (String) r.get("brand"), (String) r.get("variant"),
-                            (String) r.get("fuel"), ((Number) r.get("liter_per_mil")).doubleValue()))
+                            // Nissans e-POWER drivs av elmotorn och är en hybrid. Synken ändrar inte befintliga rader.
+                            String.valueOf(r.get("variant")).contains("e-POWER") ? "hybrid" : (String) r.get("fuel"), ((Number) r.get("liter_per_mil")).doubleValue()))
                     .toList();
             cachedAll = all;
         }
@@ -373,8 +374,9 @@ public class IceConsumptionService {
             if (!t.contains(normalize(v.brand()))) continue;
             if (tokens.contains(modelWord(v))) candidates.add(v);
         }
-        if (candidates.isEmpty()) return null;
         if (aldreAnGenerationen(candidates, arsmodell)) return null;
+        candidates = salda(candidates, arsmodell);
+        if (candidates.isEmpty()) return null;
 
         String titelnsBransle = fuelFromTitle(title);
         if (titelnsBransle != null) {
@@ -408,9 +410,47 @@ public class IceConsumptionService {
             String fp = fuelPref.toLowerCase(Locale.ROOT);
             List<Variant> filtered = candidates.stream().filter(v -> v.fuel().equals(fp)).toList();
             if (!filtered.isEmpty()) candidates = filtered;
+            // Ett dieselsök får aldrig bensinbilens siffror (Kia Ceed 2026-12-30). "spelar ingen roll" släpps förbi.
+            else if (DRIVMEDEL.contains(fp)) return null;
         }
 
         return pickVariant(candidates, horsepower);
+    }
+
+    private static final Set<String> DRIVMEDEL = Set.of("bensin", "diesel", "hybrid", "laddhybrid");
+
+    /**
+     * Sant när tabellen känner modellen men inte har den med drivmedlet, till exempel Skoda Karoq som hybrid.
+     * Är årsmodellen äldre än tabellens generation vet vi inte, och svarar nej. Undantaget är hybrid: äldre
+     * generationer hade sällan hybrid, utom hos de märken som byggt dem länge.
+     */
+    public boolean saknarDrivmedel(String title, String drivmedel, Integer arsmodell) {
+        if (title == null || title.isBlank() || drivmedel == null || drivmedel.equals(fuelFromTitle(title))) return false;
+        String t = normalize(CarTitle.stripYear(title));
+        java.util.Set<String> tokens = titleTokens(t);
+        List<Variant> rader = findAll().stream()
+                .filter(v -> t.contains(normalize(v.brand())) && tokens.contains(modelWord(v))).toList();
+        if (rader.isEmpty()) return false;
+        if (aldreAnGenerationen(rader, arsmodell))
+            return "hybrid".equals(drivmedel) && !t.matches(".*(toyota|lexus|honda|niro).*");
+        return rader.stream().noneMatch(v -> v.fuel().equals(drivmedel));
+    }
+
+    /** Motorerna som såldes årsmodellen. Utan årtal lämnas listan orörd. */
+    private static List<Variant> salda(List<Variant> motorer, Integer arsmodell) {
+        return arsmodell == null ? motorer : motorer.stream().filter(v -> arsmodell >= forstaAret(v)).toList();
+    }
+
+    /**
+     * Första årsmodellen för motorer som kom mitt i en generation. Bara Volvo är kontrollerat, mot Volvos
+     * pressmeddelanden och Vi Bilägare: mildhybriderna (B3 till B6) kom 2020 i XC60 och XC90 och 2021 i
+     * övriga, laddhybriderna med 350 och 455 hk kom 2022. Övriga märken ger 0, alltså ingen gräns.
+     */
+    static int forstaAret(Variant v) {
+        if (!"Volvo".equals(v.brand())) return 0;
+        if ("laddhybrid".equals(v.fuel())) return v.variant().matches(".*\\b(350|455) hk.*") ? 2022 : 0;
+        if (!v.variant().matches(".*\\bB[3-6]\\b.*")) return 0;
+        return v.variant().matches("XC60 B[56].*|XC90.*") ? 2020 : 2021;
     }
 
     /** Närmast angivet hästkraftstal, annars medianvarianten på förbrukning. */
@@ -581,8 +621,9 @@ public class IceConsumptionService {
             if (!t.contains(normalize(v.brand()))) continue;
             if (tokens.contains(modelWord(v))) candidates.add(v);
         }
-        if (candidates.isEmpty()) return null;
         if (aldreAnGenerationen(candidates, arsmodell)) return null;
+        candidates = salda(candidates, arsmodell);
+        if (candidates.isEmpty()) return null;
 
         String titelnsBransle = fuelFromTitle(title);
         String kravd = titelnsBransle != null ? titelnsBransle
@@ -625,8 +666,9 @@ public class IceConsumptionService {
             if (!t.contains(normalize(v.brand()))) continue;
             if (tokens.contains(modelWord(v))) candidates.add(v);
         }
-        if (candidates.isEmpty()) return null;
         if (aldreAnGenerationen(candidates, arsmodell)) return null;
+        candidates = salda(candidates, arsmodell);
+        if (candidates.isEmpty()) return null;
 
         // l/100km i prompten — AI:n svarar i den enheten i consumptionLiterPerMil (frontend-konventionen)
         StringBuilder sb = new StringBuilder();

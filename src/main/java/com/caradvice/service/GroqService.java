@@ -1722,6 +1722,13 @@ public class GroqService {
     private static final List<String> RESERV_SMABIL = List.of("Toyota Yaris", "Skoda Fabia", "Volkswagen Polo",
             "Renault Clio", "Hyundai i20", "Kia Picanto", "Peugeot 208");
 
+    /** Självladdande hybrider. De vanliga listorna är mest bensin och diesel. */
+    private static final List<String> HYBRID_FAMILJ = List.of("Toyota Corolla", "Toyota RAV4", "Kia Niro Hybrid", "Suzuki Swace",
+            "Toyota C-HR", "Honda CR-V", "Hyundai Tucson", "Kia Sportage", "Honda Civic", "Ford Kuga", "Renault Austral", "Nissan Qashqai");
+    private static final List<String> HYBRID_SUV = List.of("Toyota RAV4", "Toyota C-HR", "Kia Sportage", "Hyundai Tucson", "Honda CR-V",
+            "Toyota Yaris Cross", "Ford Kuga", "Nissan Qashqai", "Honda HR-V", "Renault Arkana", "Renault Austral", "Lexus UX", "Nissan Juke");
+    private static final List<String> HYBRID_SMABIL = List.of("Toyota Yaris", "Honda Jazz", "Renault Clio", "Mazda 2");
+
     /** Fler modeller att ta av när användaren söker om och vill se nya bilar. */
     private static final List<String> FLER_FAMILJ = List.of("Seat Leon", "Peugeot 308", "Hyundai i30", "Opel Astra",
             "Mazda 6", "Volvo V90", "Audi A4");
@@ -1755,7 +1762,8 @@ public class GroqService {
     /** Allt som någonsin kan fyllas på, oavsett budget. Provet kräver ett omdöme för var och en. */
     static Set<String> allaReservmodeller() {
         Set<String> alla = new java.util.TreeSet<>();
-        List.of(FAMILJE_ELBILAR, RESERV_FAMILJ, RESERV_SUV, RESERV_SMABIL, FLER_FAMILJ, FLER_SUV, FLER_SMABIL, FLER_SMA_ELBILAR).forEach(alla::addAll);
+        List.of(FAMILJE_ELBILAR, RESERV_FAMILJ, RESERV_SUV, RESERV_SMABIL, FLER_FAMILJ, FLER_SUV, FLER_SMABIL, FLER_SMA_ELBILAR,
+                HYBRID_FAMILJ, HYBRID_SUV, HYBRID_SMABIL).forEach(alla::addAll);
         List.of(EV_PRICE_FLOOR_KR, SUV_EV_PRICE_FLOOR_KR, PHEV_PRICE_FLOOR_KR, SUV_PHEV_PRICE_FLOOR_KR)
                 .forEach(golv -> alla.addAll(golv.keySet()));
         return alla;
@@ -1779,6 +1787,7 @@ public class GroqService {
             return ut;
         }
         String kategori = prefs.carCategory() == null ? "" : prefs.carCategory().toLowerCase(java.util.Locale.ROOT);
+        if (avsikt.hev()) return suv ? HYBRID_SUV : kategori.startsWith("sm") ? HYBRID_SMABIL : HYBRID_FAMILJ;
         return suv ? RESERV_SUV : kategori.startsWith("sm") ? RESERV_SMABIL : RESERV_FAMILJ;
     }
 
@@ -2031,7 +2040,7 @@ public class GroqService {
             int iAr = java.time.Year.now().getValue();
             int aldst = iAr - (prefs.maxAgeYears() != null ? prefs.maxAgeYears() : 10);
             List<String> namn = new ArrayList<>(reservmodeller(prefs));
-            if (!avsikt.pureEv() && !avsikt.phev())
+            if (!avsikt.pureEv() && !avsikt.phev() && !avsikt.hev())
                 namn.addAll(requiresSuvShapedCar(prefs) ? FLER_SUV : arSmabil(prefs) ? FLER_SMABIL : FLER_FAMILJ);
             if (avsikt.pureEv() && arSmabil(prefs)) namn.removeIf(m -> !SMA_ELBILAR.contains(m));
             for (String m : namn)
@@ -2123,7 +2132,9 @@ public class GroqService {
 
         List<Prissatt> valda = new ArrayList<>(), reserv = new ArrayList<>();
         List<Kandidat> kandidater = (bred ? bredaKandidater(prefs) : kandidater(prefs)).stream()
-                .filter(k -> ut.stream().noneMatch(b -> sammaModell(b.title(), k.namn()))).limit(MAX_KANDIDATER).toList();
+                .filter(k -> ut.stream().noneMatch(b -> sammaModell(b.title(), k.namn())))
+                .filter(k -> k.elbil() || kravtDrivmedel(prefs) == null || !iceConsumptionService.saknarDrivmedel(k.namn(), kravtDrivmedel(prefs), null))
+                .limit(MAX_KANDIDATER).toList();
         try (var pool = java.util.concurrent.Executors.newFixedThreadPool(SAMTIDIGA_UPPSLAG)) {
             for (int i = 0; i < kandidater.size() && ut.size() + valda.size() < ANTAL_FORSLAG; i += SAMTIDIGA_UPPSLAG) {
                 var uppslag = kandidater.subList(i, Math.min(i + SAMTIDIGA_UPPSLAG, kandidater.size())).stream()
@@ -3683,6 +3694,29 @@ public class GroqService {
      * <p>Fäller på positivt bevis ur titelns egna ord, precis som {@link #requirePureEvCars} och
      * {@link #requirePhevCars}. En titel utan drivlineord ("Škoda Fabia") släpps igenom.
      */
+    static String kravtDrivmedel(CarPreferences prefs) {
+        if (fuelIntent(prefs.fuelType(), prefs.carCategory()).hev()) return "hybrid";
+        return requiresIceCar(prefs) && !fuelIntent(prefs.fuelType(), prefs.carCategory()).phev()
+                && !"elbil".equals(prefs.carCategory()) ? prefs.fuelType().trim().toLowerCase(java.util.Locale.ROOT) : null;
+    }
+
+    /**
+     * Fäller bilar som inte finns med det valda drivmedlet enligt ice_consumption. Titeln räcker inte:
+     * "Škoda Karoq" på ett hybridsök och "Kia Ceed" på ett dieselsök såg ut att stämma (2026-12-30).
+     */
+    void requireDrivmedel(List<CarRecommendation> parsed, String drivmedel) {
+        List<CarRecommendation> kvar = new ArrayList<>();
+        List<String> avvisade = new ArrayList<>();
+        for (CarRecommendation r : parsed) {
+            if (iceConsumptionService.saknarDrivmedel(r.title(), drivmedel, CarTitle.year(r.title()))) avvisade.add(r.title());
+            else kvar.add(r);
+        }
+        if (avvisade.isEmpty()) return;
+        throw new RuleViolationException("AI:n föreslog en bil som inte finns som " + drivmedel + ". Försök igen.", kvar, avvisade,
+                "Alla bilar måste finnas som " + drivmedel.toUpperCase(java.util.Locale.ROOT) + ". De här finns inte det: "
+                + String.join(", ", avvisade) + ".");
+    }
+
     static void requireIceCars(List<CarRecommendation> parsed) {
         List<CarRecommendation> kvar = new ArrayList<>();
         List<String> avvisade = new ArrayList<>();
@@ -4277,6 +4311,8 @@ public class GroqService {
         if (fuelIntent(prefs.fuelType(), prefs.carCategory()).phev())
             validator = validator.andThen(GroqService::requirePhevCars);
         if (requiresIceCar(prefs)) validator = validator.andThen(GroqService::requireIceCars);
+        String drivmedel = kravtDrivmedel(prefs);
+        if (drivmedel != null) validator = validator.andThen(p -> requireDrivmedel(p, drivmedel));
         String vaxellada = transmissionIntent(prefs);
         if (vaxellada != null) validator = validator.andThen(p -> requireTransmissionCars(p, vaxellada));
         if (prefs.minCargoLiters() != null && prefs.minCargoLiters() > 0) {
