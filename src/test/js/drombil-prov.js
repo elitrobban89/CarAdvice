@@ -178,6 +178,7 @@ prov('varje tecknad bil har en egen front i shadern', () => {
 
 prov('spelet finns bara medan sökningen pågår, och bilkortet visar bilen utan att köra', () => {
   assert.strictEqual(fonster.caDrom3d.kor, undefined);
+  assert.ok(huvud.includes(".ca-rubrikrad .ca-vagram:not(.ca-tittlage){display:none;}"), "scenen överst är dold tills man tittar runt");
   assert.ok(!/>Provkör</.test(huvud) && !/>Provkör</.test(kod), 'ingen provkörknapp utanför sökningen');
   assert.strictEqual((kod.match(/korRam\(s, \{/g) || []).length, 1);
   assert.ok(/s\.slut = true; if \(s\.kor\) \{ s\.kor\.sluta\(\);/.test(kod), 'resultatet avslutar körningen');

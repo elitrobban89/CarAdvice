@@ -6997,6 +6997,8 @@ function caFcRenderResult(recs, omrakning) {
     '@keyframes ca-vag-omkorning{0%,30%{transform:translateX(-260px)}62%,100%{transform:translateX(1500px)}}',
     '.ca-vag-stjarnfall{left:82%;top:-6px;width:70px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,#fff,transparent);opacity:0;animation:ca-vag-stjarnfall 19s ease-in 4s infinite;}@keyframes ca-vag-stjarnfall{0%{opacity:0;transform:rotate(-24deg) translateX(0)}1%{opacity:1}5%,100%{opacity:0;transform:rotate(-24deg) translateX(-330px)}}',
     // Sökningen: allt går fortare, och de andra bilarna ligger i filen bortom och blir omkörda
+    // Scenen under rubriken visas bara när man tittar runt på en bil (2026-12-30). Annars börjar sidan med formuläret.
+    '#ca-hero .ca-rubrikrad .ca-vagram:not(.ca-tittlage){display:none;}',
     '#ca-sok-scen{margin:4px 0 0;text-align:left;}.ca-vag-fort .ca-vag-kaross{animation-duration:.16s;}.ca-vag-rok{left:0;top:0;width:100%;height:190px;}.ca-varv{position:absolute;right:14px;top:12px;width:78px;height:78px;filter:drop-shadow(0 6px 10px rgba(10,4,30,.5));}.ca-varv-bage{stroke-dasharray:var(--v,0) 2;}.ca-varv-tal{fill:#fff;font:800 13px system-ui,sans-serif;}.ca-varv-enhet{fill:#cfc6f7;font:600 7px system-ui,sans-serif;}#ca-wrap #ca-loader-text{margin:16px 0 4px;font-size:1.05rem;font-weight:700;color:#fff;}',
     '.ca-vag-omkord{left:0;top:110px;width:122px;height:40px;transform:translateX(1500px);animation:ca-vag-omkord 4.4s linear infinite;}.ca-vag-omkord svg{display:block;width:100%;height:100%;overflow:visible;}@keyframes ca-vag-omkord{from{transform:translateX(1000px)}to{transform:translateX(-240px)}}',
     '#ca-sok-scen .ca-vag-bil{left:38%;top:118px;width:198px;height:64px;transform-origin:22% 95%;}',
