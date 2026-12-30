@@ -38,11 +38,12 @@ final class Laddhybrid {
     }
 
     private static final Pattern LADDBAR = Pattern.compile(
-            "(?i)\\b(PHEV|Plug-?\\s?in|laddhybrid|e-?hybrid|iV|TFSI e|GTE|\\d+\\s?e)\\b");
+            "(?i)\\b(PHEV|Plug-?\\s?in|laddhybrid|e-?hybrid|iV|TFSI e|GTE|A3.*e-tron|\\d+\\s?e)(?![-\\w])");
 
     private static final int NU = 9999;
 
     private static final List<Rad> RADER = List.of(
+            rad("\\bA3\\b", 0, 2019, 8.8, OKAND, "204"),   // e-tron, den första
             rad("\\bA3\\b", 2020, 2024, RADENS, RADENS, "40=204 45=245"),
             rad("\\bA3\\b", 2025, NU, RADENS, RADENS, "40=204 45=272"),
             rad("\\bA5\\b", 0, 2024, SAKNAS, OKAND, ""),
@@ -114,6 +115,16 @@ final class Laddhybrid {
         if (ar == null) return null;
         for (Rad r : RADER) if (ar >= r.fran() && ar <= r.till() && r.namn().matcher(titel).find()) return r;
         return null;
+    }
+
+    static boolean ar(String titel) {
+        return titel != null && LADDBAR.matcher(titel).find();
+    }
+
+    /** Årsmodellen har eget batteri i listan. */
+    static boolean harEgetBatteri(String titel) {
+        Rad r = radFor(titel);
+        return r != null && r.kwh() > 0;
     }
 
     /** Laddhybriden såldes inte det året, så den får inte låna en annan årsmodells siffror. */

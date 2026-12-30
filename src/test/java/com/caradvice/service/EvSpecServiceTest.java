@@ -838,6 +838,20 @@ class EvSpecServiceTest {
     }
 
     @Test
+    void forstaA3LaddhybridenFarSittEgetBatteri() {
+        when(repo.findAll()).thenReturn(List.of(new EvSpec("Audi A3 PHEV", 3.7, 0.0, 13.0, 67, 420_000, "PHEV"),
+                new EvSpec("Audi A3 e-hybrid", 11.0, 50.0, 25.7, 143, 498_000, "PHEV")));
+        for (String titel : List.of("Audi A3 PHEV (2019)", "Audi A3 Sportback e-tron (2016)")) {
+            assertThat(service().formatForTitle(titel, 15000).batteryKwh()).as(titel).isEqualTo(8.8);
+            assertThat(service().getSystemPowerHk(titel)).as(titel).isEqualTo(204);
+        }
+        assertThat(service().formatForTitle("Audi A3 35 TFSI (2018)", 15000)).isNull();
+        assertThat(Laddhybrid.ar("Peugeot 308 e-HDi (2014)")).as("diesel").isFalse();
+        assertThat(Laddhybrid.ar("Volkswagen Golf GTE (2020)")).isTrue();
+        assertThat(Laddhybrid.ar("Volkswagen Golf eTSI (2021)")).isFalse();
+    }
+
+    @Test
     void laddhybridernaFarArsmodellensBatteriOchEffekt() {
         when(repo.findAll()).thenReturn(List.of(new EvSpec("Skoda Superb iV", 11.0, 50.0, 25.7, 100, 569_300, "PHEV"),
                 new EvSpec("Cupra Leon e-Hybrid", 11.0, 50.0, 25.7, 124, 458_900, "PHEV"), new EvSpec("BMW 330e", 3.7, 0.0, 12.0, 60, 500_000, "PHEV"),

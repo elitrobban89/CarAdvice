@@ -4154,7 +4154,7 @@ public class GroqService {
         String rent = CarTitle.stripYear(title == null ? "" : title);
         String drivetrain = ExpertInsightService.drivetrainOf(rent);
         if ("ev".equals(drivetrain) || "phev".equals(drivetrain)) return false;
-        if (LADDBAR_VARIANT.matcher(rent.toLowerCase()).find()) return false;
+        if (Laddhybrid.ar(rent) || LADDBAR_VARIANT.matcher(rent.toLowerCase()).find()) return false;
         if ("hev".equals(drivetrain)) return true;   // självladdande hybrid — ingen sladd
         try {
             IceConsumptionService.Variant v = iceConsumptionService.consumptionForTitle(title, null, null);

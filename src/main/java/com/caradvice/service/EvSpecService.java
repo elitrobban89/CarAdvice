@@ -145,6 +145,9 @@ public class EvSpecService {
         EvSpec rad = matcha(titel);
         // Alla modeller har inte både en T6- och en T8-rad, men alla har en PHEV-rad.
         if (rad == null && VolvoLaddhybrid.ar(titel)) rad = matcha(titel.replaceAll("(?i)\\bT[68]\\b", "PHEV"));
+        // Den första A3-laddhybriden hör inte till någon av radernas generationer.
+        if (rad == null && Laddhybrid.harEgetBatteri(titel))
+            rad = matcha(CarTitle.stripYear(titel).replaceAll("(?i)\\be-tron\\b", "PHEV"));
         return Laddhybrid.forArsmodell(titel, VolvoLaddhybrid.forArsmodell(titel, rad));
     }
 
