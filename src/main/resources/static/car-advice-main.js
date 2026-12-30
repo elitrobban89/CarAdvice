@@ -3437,6 +3437,7 @@ function caEmblemHtml(title) {
     '.ca-scenkort[aria-selected="true"] .ca-scen-val{background:var(--ca-ton);color:#0d0a26;}',
     // Bilens uppgifter i små sektioner.
     '#ca-cards .ca-elapp{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:6px;padding:14px 10px 15px 16px;border-radius:14px;background:linear-gradient(115deg,#0b5f5c 0%,#13407e 62%,#3b2a8c 100%);box-shadow:0 5px 0 #071d33;color:#fff;text-decoration:none;overflow:hidden;transition:transform .16s,box-shadow .16s;}#ca-cards .ca-elapp:hover{transform:translateY(-2px);box-shadow:0 7px 0 #071d33;}#ca-cards .ca-elapp:active{transform:translateY(4px);box-shadow:0 1px 0 #071d33;}#ca-cards .ca-elapp:focus-visible{outline:3px solid #5eead4;outline-offset:3px;}',
+    '#ca-cards .ca-card-body>.ca-elapp{margin:16px 0 20px;}',
     '#ca-cards .ca-bilresa{background:linear-gradient(115deg,#8a3a12 0%,#6b2461 58%,#3b2a8c 100%);box-shadow:0 5px 0 #240d33;}#ca-cards .ca-bilresa:hover{box-shadow:0 7px 0 #240d33;}#ca-cards .ca-bilresa:active{box-shadow:0 1px 0 #240d33;}#ca-cards .ca-bilresa:focus-visible{outline-color:#fde047;}.ca-bilresa .ca-elapp-text small{color:#fed7aa;}.ca-bilresa .ca-elapp-text>span{color:#ffe9dc;}.ca-bilresa .ca-elapp-text em{background:#fbbf24;box-shadow:0 3px 0 #92400e;color:#2b1600;}',
     '.ca-elapp-text{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;}.ca-elapp-text small{display:flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;color:#99f6e4;}.ca-elapp-text .ca-val-ikon{width:16px;height:16px;}.ca-elapp-text b{font-size:1.06rem;line-height:1.2;color:#fff;}.ca-elapp-text>span{font-size:.84rem;line-height:1.35;color:#d5e9ff;}.ca-elapp-text em{display:inline-flex;gap:6px;margin-top:6px;padding:7px 12px;border-radius:9px;background:#5eead4;box-shadow:0 3px 0 #0f766e;font-style:normal;font-size:.84rem;font-weight:800;color:#06302e;white-space:nowrap;}.ca-elapp-text i{font-style:normal;}',
     '.ca-elapp-scen{position:relative;display:block;width:150px;}.ca-elapp-scen svg{display:block;width:100%;height:auto;}#ca-cards .ca-elapp-scen img{position:absolute;left:-14px;bottom:8px;width:134px;height:auto;max-width:none;transition:transform .3s;}#ca-cards .ca-elapp:hover .ca-elapp-scen img{transform:translateX(4px);}.ca-elapp-strom{animation:ca-elapp-strom 1s linear infinite;}@keyframes ca-elapp-strom{to{stroke-dashoffset:-10;}}@media(prefers-reduced-motion:reduce){.ca-elapp-strom{animation:none;}#ca-cards .ca-elapp,#ca-cards .ca-elapp-scen img{transition:none;}}',
@@ -3499,7 +3500,7 @@ function caEmblemHtml(title) {
     '#ca-cmp-val{margin:18px 0 10px;}#ca-cmp-val p{margin:0 0 8px;color:#e4defb;font-weight:700;font-size:.95rem;}#ca-cmp-val div{display:flex;flex-wrap:wrap;gap:8px;}#ca-cmp-val button{min-height:44px;margin:0;padding:8px 14px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#d6d0f3;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;box-shadow:none;}#ca-cmp-val button[aria-pressed="true"]{background:#ede9fe;color:#2b1a63;}#ca-cmp-val button:focus-visible{outline:2px solid #fff;outline-offset:2px;}' +
     '.ca-scen[style*="--ca-antal:5"] .ca-scen-spar,.ca-scen[style*="--ca-antal:4"] .ca-scen-spar{gap:10px;padding-left:12px;padding-right:12px;}' +
     '.ca-cmp .ca-kor-bil{flex:1 1 110px;min-height:46px;padding:8px 12px;border:0;border-radius:13px;font-family:inherit;font-size:.95rem;font-weight:800;color:#3b1a5a;cursor:pointer;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 4px 0 #a8573f;}.ca-cmp .ca-kor-bil:active{transform:translateY(3px);}',
-    '#ca-cards .ca-kor-rad{display:flex;flex-wrap:wrap;gap:0 14px;}#ca-cards .ca-kor-bil{display:flex;align-items:center;gap:12px;min-height:58px;margin:16px 0 0;padding:8px 20px 8px 14px;border:0;border-radius:15px;text-align:left;font-family:inherit;font-size:1.02rem;font-weight:800;line-height:1.25;color:#3b1a5a;cursor:pointer;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 5px 0 #a8573f,0 16px 24px -10px rgba(10,4,30,.7);transition:transform .15s;}#ca-cards .ca-kor-bil:hover{transform:translateY(-2px);}#ca-cards .ca-kor-bil:active{transform:translateY(4px);}.ca-kor-bil small{display:block;font-size:.8rem;font-weight:600;color:#6b3a5e;}.ca-kor-bil[hidden]{display:none!important;}.ca-kor-bil img{flex:none;display:block;width:118px!important;height:52px!important;margin:-4px 0;}.ca-kor-bil .ca-spec-ikon{width:30px!important;height:30px!important;}@media(max-width:520px){#ca-cards .ca-kor-bil{width:100%;}}',
+    '.ca-kor-bil small{display:block;font-size:.8rem;font-weight:600;color:#6b3a5e;}.ca-kor-bil[hidden]{display:none!important;}.ca-kor-bil img{flex:none;display:block;width:118px!important;height:52px!important;margin:-4px 0;}.ca-kor-bil .ca-spec-ikon{width:30px!important;height:30px!important;}@media(max-width:520px){}',
     // Vägen vidare: annonserna är det man ska trycka på och ser ut så.
     '#ca-cards .ca-kort-gor .ca-market-links{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}#ca-cards .ca-kort-gor .ca-market-links a{justify-content:space-between;gap:10px;min-height:60px;padding:9px 17px;border:0;border-radius:15px;font-size:1.12rem;font-weight:800;line-height:1.2;color:#fff;text-decoration:none;' +
       'background:linear-gradient(180deg,#a855f7,#6d4be8);box-shadow:inset 0 2px 0 rgba(255,255,255,.32),0 6px 0 #3d1b80,0 18px 26px -12px rgba(139,92,246,.8);transition:transform .18s,box-shadow .18s,filter .18s;}#ca-cards .ca-kort-gor .ca-market-links .ca-bytbil-btn{background:linear-gradient(180deg,#2f7fe0,#2456b8);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 6px 0 #14316e,0 18px 26px -12px rgba(56,130,246,.75);}',
@@ -3510,7 +3511,7 @@ function caEmblemHtml(title) {
     '#ca-cards .ca-kort-dold{display:none;}',
     '#ca-cards.ca-har-scen .ca-card{margin-bottom:22px!important;}',
     '@media(max-width:799px){#ca-cards.ca-har-scen .ca-kort-spalter{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-top:14px;margin:0 -14px;}' +
-      '#ca-cards.ca-har-scen .ca-kort-spalter>div{display:contents;}.ca-kort-spalter .ca-elapp{order:2;}.ca-kort-spalter .ca-spec-mer{order:3;}.ca-kort-spalter>div:last-child>.ca-spec{order:2;}.ca-kort-spalter .ca-spec-del{padding:11px 11px 13px;}}',
+      '#ca-cards.ca-har-scen .ca-kort-spalter>div{display:contents;}.ca-kort-spalter .ca-spec-mer{order:3;}.ca-kort-spalter>div:last-child>.ca-spec{order:2;}.ca-kort-spalter .ca-spec-del{padding:11px 11px 13px;}}',
     '@media(max-width:520px){.ca-spec-del:has(.ca-lf) h4 .ca-spec-ikon{display:none!important;}}',
     '@media(min-width:800px){',
       '#ca-cards.ca-har-scen .ca-kort-spalter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;padding-top:18px;perspective:1500px;}',
@@ -3546,8 +3547,8 @@ function caEmblemHtml(title) {
     '#ca-cards .ca-platta.ca-mer>div{display:block;padding:0 15px 13px;}.ca-mer>div b{display:block;font-size:.8rem;color:#c4b5fd;}.ca-roster{margin-top:12px!important;}.ca-roster summary{background:rgba(255,255,255,.07);}.ca-roster[open] summary{margin-bottom:12px;}.ca-citat-rad>.ca-citat:only-child{grid-column:1/-1;}',
     // En ensam uppgift i en ruta: rubriken säger redan vad det är, så värdet får stå stort.
     '.ca-spec-del dl>div:only-child{display:block;text-align:center;}.ca-spec-del dl>div:only-child dd{font-size:1.12rem;font-weight:800;}.ca-spec-del:not([data-del=Bagageutrymme]) dl>div:only-child dt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}.ca-spec-bred dl{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));}',
-    '#ca-cards:not(.ca-har-scen) .ca-kor-rad{margin-bottom:18px;}.ca-spec-del .ca-lf-ruta{background:radial-gradient(closest-side,color-mix(in srgb,var(--b) 30%,transparent),transparent);}',
-    '@media(max-width:799px){.ca-kort-spalter .ca-ncap{order:3;}.ca-kort-spalter .ca-mer{order:4;}}@media(max-width:520px){#ca-cards .ca-kor-rad{flex-wrap:nowrap;gap:10px;}#ca-cards .ca-kor-bil{flex:1 1 0;width:auto;min-width:0;padding:8px 10px;gap:6px;}#ca-cards .ca-kor-bil:first-child{flex-grow:1.5;}#ca-cards .ca-kor-bil{font-size:.95rem;}#ca-cards .ca-kor-bil img{width:58px!important;height:auto!important;}.ca-scen-rad.ca-scen-halv{padding:8px;}.ca-scen-halv b{font-size:.86rem;}#ca-cards .ca-spec-del dl>div:only-child dd{font-size:1rem;}#ca-cards .ca-kor-bil small{display:none;}}',
+    '.ca-spec-del .ca-lf-ruta{background:radial-gradient(closest-side,color-mix(in srgb,var(--b) 30%,transparent),transparent);}',
+    '@media(max-width:799px){.ca-kort-spalter .ca-ncap{order:3;}.ca-kort-spalter .ca-mer{order:4;}}@media(max-width:520px){.ca-scen-rad.ca-scen-halv{padding:8px;}.ca-scen-halv b{font-size:.86rem;}#ca-cards .ca-spec-del dl>div:only-child dd{font-size:1rem;}}',
     '@media(prefers-reduced-motion:no-preference){.ca-scenkort[aria-selected="true"] .ca-pris-spann u{animation:ca-scen-streck .8s cubic-bezier(.22,1,.36,1) backwards;}.ca-scenkort[aria-selected="true"] .ca-sf-bil{animation:ca-sf-in 1.3s cubic-bezier(.22,1,.36,1) backwards;}.ca-scenkort[aria-selected="true"] .ca-sf-visare{transform-origin:60px 37px;animation:ca-sf-visa 1.2s cubic-bezier(.3,1.4,.5,1) backwards;}@keyframes ca-sf-in{from{transform:translateX(var(--fran))}}@keyframes ca-sf-visa{from{transform:rotate(var(--fran))}}}',
     // Bara den valda bilens figurer rör sig hela tiden.
     '.ca-scenkort[aria-selected="false"] .ca-sf *{animation:none!important;}'
@@ -3849,12 +3850,6 @@ function caKopplaScen(container) {
 }
 
 var CA_PROV_LACK = ['#a894ff', '#2f9df2', '#1fd08a', '#f0647c', '#f2b01e'];
-/** Bilen i 3D på knappen Titta runt, i samma färg som förslaget. */
-function caProvkorBild(r, i, kat) {
-  var bild = window.caDrom3d.bild ? window.caDrom3d.bild(r.title, kat || document.getElementById('ca-category').value, CA_PROV_LACK[i % 5]) : '';
-  return bild ? '<img src="' + bild + '" alt="" width="118" height="52">' : '';
-}
-
 /** Bilen som 3D-scenen vill ha den: förslagets egen färg och bilens riktiga hästkrafter. */
 function caProvBil(r, i, kat, tillbaka) {
   var ice = caIceSpec(r);
@@ -3879,8 +3874,6 @@ function caVisaProvkor() {
     btn._vantar = true;
     window.caDrom3d.forbered(btn._bil.title, function() {
       if (!window.caDrom3d.klar) return;
-      // I jämförelsen räcker fotot, så där är knapparna bara text.
-      if (!btn.closest('.ca-cmp')) btn.insertAdjacentHTML('afterbegin', caProvkorBild(btn._bil, +btn.dataset.idx));
       btn.hidden = false;
     });
   });
@@ -3943,7 +3936,7 @@ function caBilresaBanner(r) {
       bil(58, 14, '#4ade80') + bil(16, 55, '#fb923c') + '</svg></span></a>';
 }
 
-/** Bannern ovanför elbilens siffror. Elbilsladdning har bara rena elbilar, så en laddhybrid får ingen. */
+/** Bannern högst upp på elbilens kort. Elbilsladdning har bara rena elbilar, så en laddhybrid får ingen. */
 function caElappBanner(r, i) {
   if (!r.evSpec || r.evSpec.carType === 'PHEV') return '';
   var namn = r.title.replace(/\s*\(\d{4}\)\s*$/, '');
@@ -4065,11 +4058,11 @@ function caRenderCards(recommendations) {
         '</div>' +
         '<div class="ca-card-body">' +
           (caOnodig(r.whyRecommended) ? '' : '<div class="ca-why">' + caEsc(caStor(r.whyRecommended)) + '</div>') +
-          '<div class="ca-kor-rad">' + '<button type="button" class="ca-kor-bil ca-titta-bil" hidden data-idx="' + i + '" aria-label="Titta runt på ' + caEsc(kortnamn) + '"><span>Titta runt<small>Vrid och zooma</small></span></button></div>' +
+          caElappBanner(r, i) +
           (prosHtml || !caOnodig(con) ? '<div class="ca-dom">' + (prosHtml ? '<ul class="ca-pros" aria-label="Fördelar">' + prosHtml + '</ul>' : '') +
           (caOnodig(con) ? '' : '<div class="ca-dom-minus">' + caSpecIkon('Nackdel') + '<div class="ca-con" aria-label="Nackdel">' + caEsc(caStor(con)) + '</div></div>') + '</div>' : '') +
           caSpecHtml(r, egna.delar) +
-          '<div class="ca-kort-par">' + (r.safetyRating ? caSakerhetHtml(r.safetyRating) : '') + caElappBanner(r, i) + '</div>' +
+          '<div class="ca-kort-par">' + (r.safetyRating ? caSakerhetHtml(r.safetyRating) : '') + '</div>' +
           (mer ? '<details class="ca-platta ca-mer"><summary>' + caSpecIkon('Expert') + '<span>Passar den dig?</span></summary>' + mer + '</details>' : '') +
           '<div class="ca-kort-under">' + caTcoHtml(r, caCurrentKm) + caBilresaBanner(r) +
           '<div id="ca-insights-'+i+'"></div>' +
@@ -4106,16 +4099,6 @@ function caRenderCards(recommendations) {
     caRitaJamforval(recommendations);
     caIkonVila(container.querySelectorAll('.ca-spec-del'));
     caWireFeedback(container);
-    // Titta runt: samma kaross som i sökningen och förslagets egen färg
-    var provKat = document.getElementById('ca-category').value;
-    container.querySelectorAll('.ca-kor-bil').forEach(function(btn) {
-      btn._bil = recommendations[+btn.dataset.idx];
-      btn.addEventListener('click', function() {
-        var i = +btn.dataset.idx;
-        window.caDrom3d.visa(caProvBil(recommendations[i], i, provKat, document.getElementById('ca-kort-' + i)));
-      });
-    });
-    caVisaProvkor();
     caVisaElappBilar();
     container.querySelectorAll('.ca-ask-btn').forEach(function(btn) {
       btn.addEventListener('click', function() {
@@ -7590,7 +7573,7 @@ function caLyftFormular() {
     '#ca-wrap .ca-rum-kostnad .ca-rum-golv{grid-template-columns:repeat(2,minmax(0,1fr));}',
     // Rutorna i kortet: bild, stort tal, en rad. Alla på samma rad är lika höga.
     '.ca-tal{display:flex;gap:12px;margin:14px 0 0;}.ca-tal>.ca-spec-del{flex:1 1 0;}.ca-tal>.ca-tal-bred{flex-grow:1.9;}#ca-cards .ca-tal .ca-spec-del{box-sizing:border-box;display:flex;flex-direction:column;min-width:0;margin:0;padding:11px 13px 13px;border-radius:13px;border:1px solid color-mix(in srgb,var(--b) 48%,transparent);background:linear-gradient(170deg,color-mix(in srgb,var(--b) 17%,#1d1545),#17103a 62%);box-shadow:0 5px 0 #0f0b2b;}#ca-wrap .ca-tal h4{margin:0 0 6px;min-height:28px;font-size:.84rem;color:#fff;}.ca-tal .ca-lf-ruta{display:grid;align-items:center;height:74px;margin:0 0 6px;}.ca-tal .ca-lf{max-width:190px;max-height:74px;}#ca-cards .ca-tal .ca-tal-bred{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:16px;}.ca-tal-bred>h4{grid-column:1/-1;}#ca-cards .ca-tal .ca-tal-bred dl{grid-column:2;grid-row:2/5;align-content:center;gap:12px;margin:0!important;padding:0 0 0 14px!important;border:0;border-left:1px solid rgba(196,181,253,.18);}#ca-cards .ca-tal .ca-tal-bred dl>div{display:block;}.ca-tal .ca-tal-bred>strong{font-size:1.4rem;}#ca-cards .ca-tal .ca-tal-bred dd{font-size:1.02rem;}.ca-tal .ca-spec-del>strong{font-size:1.2rem;font-weight:800;line-height:1.2;color:color-mix(in srgb,var(--b) 72%,#fff);overflow-wrap:anywhere;}#ca-wrap .ca-tal p{margin:3px 0 0;padding:0;font-size:.82rem;line-height:1.35;color:#d9d2f5;}.ca-tal dl{margin-top:8px!important;padding-top:7px!important;border-top:1px solid rgba(196,181,253,.18);}.ca-tal .ca-spec-del dl>div{display:flex;flex-wrap:nowrap;}.ca-tal .ca-spec-del dt{font-size:.76rem;line-height:1.3;}.ca-tal .ca-spec-del dd{font-size:.86rem;white-space:nowrap;}',
-    '.ca-kort-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:14px 0 0;}.ca-kort-par:empty{display:none;}#ca-cards .ca-kort-par .ca-elapp{margin:0;}#ca-cards .ca-mer{margin:14px 0 0;}@media(max-width:799px){.ca-tal{flex-wrap:wrap;gap:10px;}.ca-tal>.ca-spec-del{flex-basis:calc((100% - 10px)/2 - 1px);}.ca-tal>.ca-tal-bred{flex-basis:100%;}.ca-tal .ca-lf-ruta{height:58px;}.ca-tal .ca-lf{max-height:58px;}.ca-tal .ca-spec-del>strong{font-size:1.2rem;}#ca-cards .ca-tal .ca-spec-del{padding:10px 11px 12px;}#ca-wrap .ca-tal h4{flex-direction:row!important;align-items:center!important;min-height:36px;}}',
+    '.ca-kort-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:14px 0 0;}.ca-kort-par:empty{display:none;}#ca-cards .ca-mer{margin:14px 0 0;}@media(max-width:799px){.ca-tal{flex-wrap:wrap;gap:10px;}.ca-tal>.ca-spec-del{flex-basis:calc((100% - 10px)/2 - 1px);}.ca-tal>.ca-tal-bred{flex-basis:100%;}.ca-tal .ca-lf-ruta{height:58px;}.ca-tal .ca-lf{max-height:58px;}.ca-tal .ca-spec-del>strong{font-size:1.2rem;}#ca-cards .ca-tal .ca-spec-del{padding:10px 11px 12px;}#ca-wrap .ca-tal h4{flex-direction:row!important;align-items:center!important;min-height:36px;}}',
     // Fördelar och nackdel i ett enda tätt band över hela kortet
     '#ca-cards .ca-dom{display:grid;gap:8px 18px;margin:12px 0 0;padding:11px 14px;border-radius:13px;background:linear-gradient(100deg,rgba(29,90,86,.85),#1b1544 62%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 0 #0f0b2b;}#ca-cards .ca-dom .ca-pros{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;}#ca-cards .ca-dom .ca-pros li{margin:0;padding:0;gap:8px;font-size:.9rem;line-height:1.4;border:0;}.ca-dom-minus{display:flex;align-items:flex-start;gap:8px;}.ca-dom-minus .ca-spec-ikon{flex:none;width:20px!important;height:20px!important;margin-top:1px;}#ca-cards .ca-dom .ca-con{margin:0;padding:0;border:0;background:none;font-size:.9rem;line-height:1.4;color:#fde9b8;}@media(min-width:800px){#ca-cards .ca-dom:has(.ca-pros):has(.ca-con){grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);}.ca-dom .ca-pros+.ca-dom-minus{padding-left:18px;border-left:1px solid rgba(251,191,36,.35);}}#ca-cards .ca-spec-del{padding:10px 12px 11px;}.ca-spec-del h4 .ca-spec-ikon{width:26px!important;height:26px!important;padding:5px;}.ca-kort-spalter>div:first-child>.ca-platta{flex:0 0 auto!important;}.ca-spec-bred[data-del=Bagageutrymme] .ca-lf{max-width:230px;margin-inline:auto;}.ca-kort-spalter .ca-spec-rutor{align-content:start;}.ca-lf-bage{stroke-dasharray:100;}@media(prefers-reduced-motion:no-preference){.ca-lf-bage{animation:ca-lf-bage 1.1s cubic-bezier(.22,1,.36,1) backwards;}@keyframes ca-lf-bage{from{stroke-dashoffset:100;}}}',
     // Värdena delar kod med de gamla cellerna men står här som ren text

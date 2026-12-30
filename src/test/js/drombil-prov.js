@@ -176,14 +176,15 @@ prov('varje tecknad bil har en egen front i shadern', () => {
   assert.ok(BILAR[modell('Volvo EX30')].stil[0] === 17 && BILAR[modell('Volvo XC60 T8')].stil[0] === 16 && BILAR[modell('Tesla Model 3')].stil[0] === 18);
 });
 
-prov('spelet finns bara medan sökningen pågår, och bilkortet visar bilen utan att köra', () => {
+prov('spelet finns bara medan sökningen pågår, och jämförelsen visar bilen utan att köra', () => {
   assert.strictEqual(fonster.caDrom3d.kor, undefined);
   assert.ok(huvud.includes(".ca-rubrikrad .ca-vagram:not(.ca-tittlage){display:none;}"), "scenen överst är dold tills man tittar runt");
   assert.ok(!/>Provkör</.test(huvud) && !/>Provkör</.test(kod), 'ingen provkörknapp utanför sökningen');
   assert.strictEqual((kod.match(/korRam\(s, \{/g) || []).length, 1);
   assert.ok(/s\.slut = true; if \(s\.kor\) \{ s\.kor\.sluta\(\);/.test(kod), 'resultatet avslutar körningen');
   assert.ok(/s\.byt = function \(kat\) \{\s*if \(kat === s\.grund\) return;/.test(kod), 'samma biltyp rör inte bilen');
-  assert.strictEqual((huvud.match(/caDrom3d\.visa\(caProvBil/g) || []).length, 2);
+  assert.strictEqual((huvud.match(/caDrom3d\.visa\(caProvBil/g) || []).length, 1, 'bara jämförelsen');
+  assert.ok(/'<div class="ca-card-body">' \+[^\n]*\n[^\n]*\n\s*caElappBanner\(r, i\)/.test(huvud), 'genvägen till Elbilsladdning ligger överst på kortet');
   assert.strictEqual(fonster.caDrom3d.visa({ namn: 'MG5' }), false, 'innan grafikkortet svarat');
 });
 
