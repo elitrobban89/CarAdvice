@@ -3877,7 +3877,8 @@ function bcBuildShareUrl() {
   var p = new URLSearchParams();
   function add(key, id) {
     var el = document.getElementById(id);
-    if (el && el.value && el.value.trim()) p.set(key, el.value.trim());
+    var v = el ? String(el.value || '').trim() : '';
+    if (v) p.set(key, v);
   }
   add('start', 'bc-start');
   add('dest',  'bc-dest');
@@ -3890,7 +3891,29 @@ function bcBuildShareUrl() {
   if (retur && retur.checked) p.set('retur', '1');
   if (bcPersons > 1) p.set('pers', String(bcPersons));
   if (bcCommute) p.set('pendla', '1');
+  var nu = bcNuvarandeBil();
+  if (nu && nu.brand) p.set('bil', nu.namn);
+  if (bcBil2) {
+    p.set('mot', bcBil2.namn);
+    if (bcBil2.bransle === 'electric') p.set('motkwh', String(bcBil2.cons));
+  }
   return location.origin + location.pathname + location.search + '#bc=' + p.toString();
+}
+
+/** Bilen i listan med exakt det namnet, oavsett ordet EV och accenter. En gissning vore fel bil, så annars null. */
+function bcBilMedNamn(namn) {
+  var sokt = bcBilOrd('', namn || '').join(' ');
+  if (!sokt) return null;
+  return bcAllaBilar().filter(function(b) {
+    return bcBilOrd(b.brand, b.model).join(' ') === sokt || bcBilOrd('', b.namn).join(' ') === sokt;
+  })[0] || null;
+}
+
+/** Bilen i länkens mot=. Elbilsappen har fler elbilar än listan här: de räknas på länkens egen förbrukning. */
+function bcBilAttJamfora(namn, kwh) {
+  var bil = bcBilMedNamn(namn), cons = parseFloat(kwh);
+  if (bil || !namn || !(cons >= 0.8 && cons <= 5)) return bil;
+  return { brand: '', model: '', bransle: 'electric', cons: cons, namn: String(namn).slice(0, 60) };
 }
 
 function bcApplySharedLink() {
@@ -3901,6 +3924,10 @@ function bcApplySharedLink() {
   var modeMap = { el: 'electric', diesel: 'diesel', bensin: 'petrol' };
   bcSetFuelMode(modeMap[p.get('mode')] || 'petrol');
   bcApplyFuelFilter();   // markes- och modellistan ska folja lankens bransle
+  var bil = bcBilMedNamn(p.get('bil'));
+  if (bil) bcValjBil(bil);
+  bcBil2 = bcBilAttJamfora(p.get('mot'), p.get('motkwh'));
+  bcFlerBilar = [];
   function setVal(id, v) { var el = document.getElementById(id); if (el && v) el.value = v; }
   setVal('bc-start', p.get('start'));
   setVal('bc-dest',  p.get('dest'));
@@ -3917,7 +3944,16 @@ function bcApplySharedLink() {
   bcCommute = p.get('pendla') === '1';
   // Kör beräkningen så den delade länken visar resultatet direkt.
   // Flaggan släpps först här så modbytets schemalagda prishämtning hunnit no-op:a.
-  setTimeout(function() { bcSharedApplying = false; bcCalculate(); }, 300);
+  setTimeout(function() {
+    var pris = document.getElementById('bc-price');
+    function rakna() { bcSharedApplying = false; bcCalculate(); }
+    if (bcIsElectric || !pris || pris.value) { rakna(); return; }
+    // Länk utan pris: dagens literpris.
+    bcGetFuelPricesAsync().then(function(d) {
+      if (!pris.value) pris.value = bcIsDiesel ? d.diesel : d.bensin95;
+      rakna();
+    });
+  }, 300);
   return true;
 }
 
