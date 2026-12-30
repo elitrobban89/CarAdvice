@@ -1806,7 +1806,7 @@ public class GroqService {
                 if (pris == null || pris.count() < 2) continue;
                 if (exceedsBudgetCeiling(pris, prefs.budget())) break;   // nyare årsmodeller är dyrare
                 String prisText = formatSekSpace(pris.minKr()) + "–" + formatSekSpace(pris.maxKr()) + " kr";
-                ut.addAll(enrichRecommendations(List.of(reservkort(modell, ar, prisText, prefs)), prefs.kmPerYear(), prefs.fuelType(), false,
+                ut.addAll(enrichRecommendations(medRackviddsversion(List.of(reservkort(modell, ar, prisText, prefs)), prefs), prefs.kmPerYear(), prefs.fuelType(), false,
                         null, null, false, filter));
                 break;
             }
@@ -1879,11 +1879,22 @@ public class GroqService {
         String namn(int ar) { return ar >= fran && ar <= till ? namn : modell; }
     }
 
-    private record Prissatt(Kandidat bil, int ar, BlocketPriceService.PriceRange pris, double avvikelse) {}
+    private record Prissatt(Kandidat bil, int ar, BlocketPriceService.PriceRange pris, double avvikelse, String namn) {}
 
     /** Har användaren redan fått bilen på den här sökningen? */
     static boolean redanVisad(String titel, CarPreferences prefs) {
         return prefs.undvik().stream().anyMatch(v -> sammaModell(v, titel));
+    }
+
+    private static final String VALJ_LONG_RANGE =
+            "Välj Long Range och inte Standard Range: batteriet är större, så du behöver ladda ute mer sällan.";
+
+    /** Namnet med Long Range eller Standard Range när modellen finns som båda, utan årtal. */
+    private String versionsnamn(String namn, int ar, CarPreferences prefs) {
+        try {
+            String titel = evSpecService.medRackviddsversion(namn + " (" + ar + ")", !prefs.hasCharger());
+            return titel == null ? namn : CarTitle.stripYear(titel).strip();
+        } catch (RuntimeException e) { return namn; }
     }
 
     /**
@@ -1898,7 +1909,7 @@ public class GroqService {
             if (titel == null || titel.equals(r.title())) return r;
             String passar = r.fitSummary();
             if (!prefs.hasCharger()) passar = (passar == null || passar.isBlank() ? "" : passar.strip().replaceFirst("[.!\\s]*$", ".") + " ")
-                    + "Välj Long Range och inte Standard Range: batteriet är större, så du behöver ladda ute mer sällan.";
+                    + VALJ_LONG_RANGE;
             return new CarRecommendation(titel, r.price(), r.whyRecommended(), r.pros(), r.con(), passar, r.expertOpinion(),
                     r.safetyRating(), r.evSpec(), r.cargoSpec(), r.fuelSpec(), r.blocketPrice(), r.horsepower(), r.engineOptions());
         }).toList();
@@ -2042,14 +2053,20 @@ public class GroqService {
             if (!provade.add(ar)) break;
             try { validatorFor(prefs).accept(List.of(reservkort(k.modell(), k.namn(ar), ar, null, prefs, k.elbil()))); }
             catch (RuleViolationException e) { break; }
-            BlocketPriceService.PriceRange pris = blocketPriceService.fetchPriceRange(k.namn(ar) + " (" + ar + ")", filter);
+            // Priset gäller den version kortet heter. Finns för få annonser på den mäts hela modellen.
+            String namn = versionsnamn(k.namn(ar), ar, prefs);
+            BlocketPriceService.PriceRange pris = blocketPriceService.fetchPriceRange(namn + " (" + ar + ")", filter);
+            if ((pris == null || pris.count() < 2) && !namn.equals(k.namn(ar))) {
+                namn = k.namn(ar);
+                pris = blocketPriceService.fetchPriceRange(namn + " (" + ar + ")", filter);
+            }
             if (pris == null || pris.count() < 2) break;
             double avvik = avvikelse(pris.typisktKr(), prefs.budget());
             if (k.lang() && k.namn(ar).equals(k.namn()) && pris.minKr() <= prefs.budget() * 1.03
                     && pris.typisktKr() >= prefs.budget() && pris.typisktKr() <= prefs.budget() * LANG_RACKVIDD_TAK_BLANDAT)
                 avvik = Math.min(avvik, NARA_ANDEL);
             if (!exceedsBudgetCeiling(pris, prefs.budget()) && (bast == null || avvik < bast.avvikelse()))
-                bast = new Prissatt(k, ar, pris, avvik);
+                bast = new Prissatt(k, ar, pris, avvik, namn);
             // Hellre den långa räckvidden än en äldre årsmodell med litet batteri
             if (avvik <= 0.04 || steg == 0 || (k.lang() && avvik <= NARA_ANDEL)) break;
             ar = Math.max(k.aldst(), Math.min(k.nyast(), pris.typisktKr() > prefs.budget() ? ar - steg : ar + steg));
@@ -2115,7 +2132,7 @@ public class GroqService {
 
         List<CarRecommendation> kort = valda.stream().map(p -> {
             String pris = formatSekSpace(p.pris().minKr()) + "–" + formatSekSpace(p.pris().maxKr()) + " kr";
-            CarRecommendation r = reservkort(p.bil().modell(), p.bil().namn(p.ar()), p.ar(), pris, prefs, p.bil().elbil());
+            CarRecommendation r = reservkort(p.bil().modell(), p.namn(), p.ar(), pris, prefs, p.bil().elbil());
             List<String> plus = new ArrayList<>(r.pros());
             plus.remove("Finns till salu inom din budget");
             if (p.bil().lang() && p.bil().namn(p.ar()).equals(p.bil().namn())) plus.add("Lång räckvidd, så det blir färre stopp vid publika laddare");
@@ -2167,7 +2184,8 @@ public class GroqService {
         }
         return new CarRecommendation(titel, pris, "Uppfyller kraven i din sökning och ryms i budgeten.", plus,
                 text != null ? text.get(1) : "Utrustning och motor skiljer sig mellan bilarna, så jämför innan du väljer",
-                null, ReservOmdomen.forModell(modell), null, null, null, bransle, null, null, null);
+                elbil && !prefs.hasCharger() && namn.endsWith(" Long Range") ? VALJ_LONG_RANGE : null,
+                ReservOmdomen.forModell(modell), null, null, null, bransle, null, null, null);
     }
 
     /**
