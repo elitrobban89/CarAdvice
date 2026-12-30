@@ -1182,6 +1182,7 @@ public class GroqService {
                 fuelSpec = null;
             }
 
+            if (arRenElbil(evSpec)) r = utanVaxlar(r);
             KortetsSiffror tal = new KortetsSiffror(cargo, evSpec, fuelSpec, horsepower);
             List<String> pros = r.pros() == null ? null
                     : r.pros().stream().filter(java.util.Objects::nonNull).map(p -> medKortetsSiffror(p, tal)).toList();
@@ -1277,7 +1278,9 @@ public class GroqService {
     private static final Pattern KWH_TAL = Pattern.compile("(?iu)" + TAL + "\\s*kwh\\b(?!\\s*(?:/|per\\b))");
     private static final Pattern KW_TAL = Pattern.compile("(?iu)" + TAL + "\\s*kw\\b");
     private static final Pattern LITER_TAL = Pattern.compile("(?iu)(?<![\\d.,–-])(\\d{3,4})\\s*(?:l|liter)\\b(?!\\s*(?:/|per\\b))");
-    private static final Pattern STRACKA_TAL = Pattern.compile("(?iu)(?<![\\d.,–-])(\\d{2,4})\\s*(km|mil)\\b");
+    private static final Pattern STRACKA_TAL = Pattern.compile("(?iu)(?<![\\d.,–-])(\\d{2,4})\\s*(km|mil)\\b"
+            // "500 mil per år" är hur långt man kör, inte hur långt bilen räcker
+            + "(?!\\s*(?:/|per\\s+|om\\s+|varje\\s+)\\s*år|\\s+årligen)");
     /** Text som jämför med något annat kan bära den andra bilens tal, och "under 150 kW" är en gräns. De rörs inte. */
     private static final Pattern JAMFOR = Pattern.compile("(?iuU)(\\bän\\b|jämfört|skillnad|konkurrent|\\bunder\\s+\\d|\\böver\\s+\\d)");
 
@@ -1293,7 +1296,8 @@ public class GroqService {
      */
     static String medKortetsSiffror(String text, KortetsSiffror k) {
         if (text == null || k == null || JAMFOR.matcher(text).find()) return text;
-        String ut = text, liten = text.toLowerCase();
+        // Rådet att välja Long Range säger inget om räckvidden i resten av texten.
+        String ut = text, liten = text.replace(VALJ_LONG_RANGE, "").toLowerCase();
         double liter = literPerHundra(k.ev(), k.fuel());
         if (liter > 0) ut = FORBRUKNING_TAL.matcher(ut).replaceAll(svensktTal(Math.round(liter * 10) / 100.0) + " l/mil");
         if (k.hk() != null && k.hk() > 0) ut = HK_TAL.matcher(ut).replaceAll(k.hk() + " hk");
@@ -3955,6 +3959,29 @@ public class GroqService {
         return evSpec != null && !"PHEV".equalsIgnoreCase(evSpec.carType());
     }
 
+    /** "8-växlad automat", "automatlåda med 7 växlar", "DSG-låda". En eller två växlar finns på elbilar och rörs inte. */
+    private static final Pattern FLERA_VAXLAR = Pattern.compile("(?iu)\\b(?:"
+            + "(?:[3-9]|1\\d)[-‐‑–\\s]?(?:växlad|stegad|stegs)\\p{L}*(?:[-‐‑\\s]+(?:automat|växellåd|dsg|låd)\\p{L}*)*"
+            + "|(?:automat|växellåd)\\p{L}*\\s+(?:med\\s+)?(?:[3-9]|1\\d)[-‐‑–\\s]?(?:växl|steg)\\p{L}*"
+            + "|(?:dsg|s[\\s-]?tronic|geartronic|steptronic|powershift|tiptronic|cvt)(?:[-‐‑\\s]+(?:automat|växellåd|låd)\\p{L}*)?)(?![\\p{L}\\d])");
+
+    /**
+     * En elbil har en fast växel, men AI:n skrev "8-växlad automat" om en MG5 (2026-12-30). Fältet
+     * för växellåda stryks redan, det här gäller den löpande texten. Kvar står "automat", som är sant.
+     */
+    static String utanVaxlar(String text) {
+        if (text == null) return null;
+        String ut = FLERA_VAXLAR.matcher(text).replaceAll("automat");
+        return ut.equals(text) ? text : Character.toUpperCase(ut.charAt(0)) + ut.substring(1);
+    }
+
+    private static CarRecommendation utanVaxlar(CarRecommendation r) {
+        return new CarRecommendation(r.title(), r.price(), utanVaxlar(r.whyRecommended()),
+                r.pros() == null ? null : r.pros().stream().map(GroqService::utanVaxlar).toList(), utanVaxlar(r.con()),
+                utanVaxlar(r.fitSummary()), utanVaxlar(r.expertOpinion()), r.safetyRating(), r.evSpec(), r.cargoSpec(),
+                r.fuelSpec(), r.blocketPrice(), r.horsepower(), r.engineOptions());
+    }
+
     /** Utan titel går märkeskontrollen inte att göra — då städas bara parenteserna. */
     static String rensaVaxellada(String gearbox) {
         return rensaVaxellada(gearbox, null);
@@ -4910,6 +4937,7 @@ public class GroqService {
                 PRISER — Exakta siffror. Blocket-priser i kontexten prioriteras. Beräkna begagnatpris från rätt generations-nypris (se ICE-tabell) × deprecieringskoefficient.
                 MOTORTYPER: Ange ALDRIG motorbeteckning om du inte är helt säker. Om osäker — ange bara hk och 'manuell'/'automat'.
                 VIKTIGT: Aldrig BYD Dolphin. Kamiq = bensinbil, aldrig elbil. Aldrig bensin/diesel när elbil efterfrågas.
+                VÄXELLÅDA elbilar: alla är automatiska med en fast växel. Skriv ALDRIG "8-växlad", DSG eller annan stegad växellåda om en elbil.
                 VOLVO EV: EX30, EX40, EC40, EX60, EX90 — inga andra. Hitta ALDRIG på Volvo-modeller.
                 GENERELLT: Nämn ALDRIG modeller som inte säljs på svenska marknaden. Om osäker — säg det.
                 BATTERIKEMI: LFP = ladda till 100%% dagligen, tålig i kyla. NMC = ladda till 80%% för livslängd, mer räckvidd per kWh.
@@ -5901,7 +5929,7 @@ public class GroqService {
                 Svensk bilrådgivare, sv. marknaden 2025–2026. Svara ENDAST med JSON:
                 {"recommendations":[{"title":"Märke Modell (år)","price":"X–Y kr","whyRecommended":"källa t.ex. 'Teknikens Värld: toppbetyg'","pros":["p1","p2","p3"],"con":"nackdel","fitSummary":"varför bilen passar profilen","expertOpinion":"max 2 meningar om körkänsla och tillförlitlighet — ej listpris","horsepower":150,"engineOptions":"motorvarianter kommaseparerade","fuelSpec":null}]}
                 horsepower (hk, heltal) och engineOptions (kommaseparerad STRÄNG) får ALDRIG vara null. engineOptions bensin/diesel ex: '1.0 TSI 95hk manuell, 1.5 TSI 150hk DSG automat'; elbil ex: '44 kWh 95hk (400km), 60 kWh 204hk (570km)'. VIKTIGT om exemplet: TSI och DSG är VW-koncernens EGNA beteckningar och hör hemma på VW, Škoda, SEAT, Cupra och Audi — aldrig på ett annat märke. Motorbeteckningen HÖR hemma i engineOptions, men bara märkets egen: Volvo skriver T/B, BMW skriver i/d, Mercedes skriver CDI. Är du det minsta osäker, skriv volym, hk och växellådetyp utan beteckning ('1.5 150hk automat').
-                Bensin/diesel fuelSpec: {"consumptionLiterPerMil":X.X,"gearbox":"Automat 7-växlad","horsepower":N,"engineVolumeLiters":X.X}. gearbox ska bara innehålla VÄXELLÅDAN, i GENERISK form — "Manuell 6-växlad", "Automat 8-växlad", "Automat 7-växlad", "Automat CVT". Skriv ALDRIG motor- eller turbobeteckningar där (TSI, TDI, GDI, HEV, turbo): de hör till motorn, sätts av databasen och blir fel på fel märke — TSI är VW-koncernens beteckning och hör inte hemma på en Volvo. **Växellådans EGNA märkesnamn är samma fälla**: DSG och S tronic ägs av VW-koncernen, Geartronic av Volvo, Steptronic av BMW, PowerShift av Ford, PDK av Porsche, Xtronic av Nissan. Skriv dem ALDRIG på ett annat märke. **Välj TYP efter bilen, inte efter osäkerhet:** en hybrid eller laddhybrid med planetväxel har "Automat CVT" eller "Automat e-CVT" (Toyota, Lexus, Honda) — skriv aldrig ett växelantal på en sådan; en vanlig momentomvandlare eller dubbelkoppling har "Automat N-växlad" med RÄTT antal steg. Är du osäker på ANTALET, skriv "Automat" utan siffra — hellre en siffra som saknas än en som är påhittad. Elbil: fuelSpec=null. LADDHYBRID: fuelSpec MED förbrukning och växellåda — en laddhybrid har en förbränningsmotor, och dess växellåda är nästan undantagslöst automat.
+                Bensin/diesel fuelSpec: {"consumptionLiterPerMil":X.X,"gearbox":"Automat 7-växlad","horsepower":N,"engineVolumeLiters":X.X}. gearbox ska bara innehålla VÄXELLÅDAN, i GENERISK form — "Manuell 6-växlad", "Automat 8-växlad", "Automat 7-växlad", "Automat CVT". Skriv ALDRIG motor- eller turbobeteckningar där (TSI, TDI, GDI, HEV, turbo): de hör till motorn, sätts av databasen och blir fel på fel märke — TSI är VW-koncernens beteckning och hör inte hemma på en Volvo. **Växellådans EGNA märkesnamn är samma fälla**: DSG och S tronic ägs av VW-koncernen, Geartronic av Volvo, Steptronic av BMW, PowerShift av Ford, PDK av Porsche, Xtronic av Nissan. Skriv dem ALDRIG på ett annat märke. **Välj TYP efter bilen, inte efter osäkerhet:** en hybrid eller laddhybrid med planetväxel har "Automat CVT" eller "Automat e-CVT" (Toyota, Lexus, Honda) — skriv aldrig ett växelantal på en sådan; en vanlig momentomvandlare eller dubbelkoppling har "Automat N-växlad" med RÄTT antal steg. Är du osäker på ANTALET, skriv "Automat" utan siffra — hellre en siffra som saknas än en som är påhittad. Elbil: fuelSpec=null, och skriv ALDRIG om växlar eller växellåda på en elbil: alla elbilar är automatiska med en fast växel. LADDHYBRID: fuelSpec MED förbrukning och växellåda — en laddhybrid har en förbränningsmotor, och dess växellåda är nästan undantagslöst automat.
                 ALLTID EXAKT 3 OLIKA bilar (tre olika modeller — aldrig samma bil två gånger) — aldrig färre. Om budgeten är knapp: billigare segment, äldre årsmodell eller annat märke (nämn det i fitSummary). fitSummary konkret och personlig: en sak som skiljer just den här bilen från de andra förslagen och varför den spelar roll för köparen. Två bilar får aldrig ha samma motivering, och karossen ska vara rätt (MG5 är kombi, MG4 är halvkombi). Räkna ALDRIG upp köparens egna val (budget, bilens ålder, antal passagerare, mil per år) och hitta aldrig på ord som "5-milars familj"; driftkostnad i pros vid hög körsträcka.
                 """ + kategoriRegler + evGolvBlock(wantsEv, allt, prefs) + """
                 UTNYTTJA BUDGETEN: minst en rekommendation ska ligga nära budgeten (topp ~80–100 %) — föreslå aldrig bara väsentligt billigare bilar när budgeten räcker till något rymligare, nyare eller bättre utrustat. En billig outlier är OK som prisvärt alternativ, men aldrig som enda nivå.
@@ -5978,7 +6006,7 @@ public class GroqService {
                 ? " Drivmedel: " + prefs.fuelType() + "." : "";
         String transmissionLine = (prefs.transmission() != null && !prefs.transmission().isBlank()
                 && !"spelar ingen roll".equals(prefs.transmission()))
-                ? " Växellåda: " + prefs.transmission() + " – rekommendera endast bilar med denna växellåda." : "";
+                ? " Växellåda: " + prefs.transmission() + " – rekommendera endast bilar med denna växellåda (alla elbilar är automatiska)." : "";
         int currentYear = java.time.Year.now().getValue();
         String maxAgeLine = (!prefs.newCar() && prefs.maxAgeYears() != null)
                 ? " ÅLDERSKRAV: Max " + prefs.maxAgeYears() + " år — ENDAST årsmodell " +

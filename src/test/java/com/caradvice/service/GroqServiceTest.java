@@ -4152,6 +4152,29 @@ class GroqServiceTest {
     }
 
     @Test
+    void korstrackanPerArBytsInteMotRackvidden() {
+        // "räcker för 40 mil per år utan laddbox" (2026-12-30): AI:n skrev 500, rådet om Long Range fick oss att byta talet
+        var ev = org.mockito.Mockito.mock(com.caradvice.model.EvSpecDto.class);
+        when(ev.wltpKm()).thenReturn(400);
+        var k = new GroqService.KortetsSiffror(null, ev, null, null);
+        String rad = " Välj Long Range och inte Standard Range: batteriet är större, så du behöver ladda ute mer sällan.";
+        for (String s : new String[] {"räcker för 500 mil per år utan laddbox.", "räcker för 5000 km/år.", "klarar 1 500 mil om året.",
+                "Räckvidden räcker till 500 mil per år."})
+            assertThat(GroqService.medKortetsSiffror(s + rad, k)).isEqualTo(s + rad);
+        assertThat(GroqService.medKortetsSiffror("Räckvidd 52 mil och 500 mil per år.", k)).isEqualTo("Räckvidd 40 mil och 500 mil per år.");
+    }
+
+    @Test
+    void elbilensTextFarIngaVaxelsteg() {
+        assertThat(GroqService.utanVaxlar("8‑växlad automat ger mjuk gång")).isEqualTo("Automat ger mjuk gång");
+        assertThat(GroqService.utanVaxlar("Smidig automatlåda med 8 växlar")).isEqualTo("Smidig automat");
+        assertThat(GroqService.utanVaxlar("Tyst med 7-växlad DSG-låda i stan")).isEqualTo("Tyst med automat i stan");
+        assertThat(GroqService.utanVaxlar("Automatisk växellåda, 5-sitsig och 8 års garanti")).isEqualTo("Automatisk växellåda, 5-sitsig och 8 års garanti");
+        assertThat(GroqService.utanVaxlar("2-växlad låda på bakaxeln")).isEqualTo("2-växlad låda på bakaxeln");
+        assertThat(GroqService.utanVaxlar((String) null)).isNull();
+    }
+
+    @Test
     void medEgnaPriserVantarSokningenInteInEnFullAi() {
         String om20 = "{\"error\":{\"message\":\"Rate limit reached. Please try again in 20s.\"}}";
         assertThat(GroqService.pausFor(om20, true)).isEqualTo(-1);
