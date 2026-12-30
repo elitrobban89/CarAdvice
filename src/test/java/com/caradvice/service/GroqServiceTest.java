@@ -1841,6 +1841,9 @@ class GroqServiceTest {
     void lanseringsaretLasesAvenUrTrimvariantOchUtanParentes() {
         assertThat(GroqService.launchYearFor("Kia EV4 Long Range (2026)")).isEqualTo(2025);
         assertThat(GroqService.launchYearFor("Volvo EX30 2024")).isEqualTo(2023);
+        assertThat(GroqService.launchYearFor("MG4 Long Range (2021)")).isEqualTo(2022);
+        assertThat(GroqService.launchYearFor("MG5 Long Range (2021)")).isEqualTo(2022);
+        assertThat(GroqService.launchYearFor("MG MGS5 EV (2025)")).isNull();
         assertThat(GroqService.launchYearFor("Volkswagen Passat GTE (2018)")).isEqualTo(2015);
         assertThat(GroqService.launchYearFor("Nissan Leaf (2018)")).isNull();
     }
