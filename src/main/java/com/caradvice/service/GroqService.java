@@ -1119,6 +1119,10 @@ public class GroqService {
                 if (verifiedHp != null) horsepower = verifiedHp;
             } catch (Exception ignored) {}
 
+            // Laddhybridens effekt står i ice_consumption
+            if (horsepower == null && evSpec != null && iceVariant != null && "laddhybrid".equals(iceVariant.fuel()))
+                horsepower = IceConsumptionService.parseHp(iceVariant.variant());
+
             // Samma verifiering för bensin-/diesel-/hybridbilar: ice_consumption-varianten som redan
             // hittades ovan (för förbrukningen) bär även riktig hk och motorbeteckning i sin variant-
             // sträng ("Golf 1.5 TSI 150 hk") — ersätter AI:ns friitext för både topplevel-hk OCH
