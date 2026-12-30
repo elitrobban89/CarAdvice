@@ -657,6 +657,35 @@ public class CarController {
         }
     }
 
+    /**
+     * "Visa fem till": fler bilar för samma sökning, ur våra egna prismätningar och utan AI. Klienten
+     * skickar bilarna den redan visar i {@code undvik}. Samma timpott som sökningen, för varje
+     * anrop kan bli ett par dussin uppslag mot Blocket.
+     */
+    @PostMapping("/recommend/fler")
+    public ResponseEntity<?> femTill(@RequestBody CarPreferences rawPrefs, HttpServletRequest request,
+                                     @RequestHeader(value = "Authorization", required = false) String auth) {
+        CarPreferences prefs = rawPrefs.canonical();
+        String ip = sokNyckel(request, auth);
+        boolean subscriber = userService.isActiveSubscriber(auth);
+        if (!subscriber && isRateLimited(ip)) {
+            return ResponseEntity.status(429).body(Map.of("success", false, "error", limitMessage(ip), "rateLimited", true));
+        }
+        if (!subscriber) persistRateLimit(ip);
+        try {
+            Map<String, Object> body = new HashMap<>();
+            body.put("success", true);
+            body.put("recommendations", groqService.femTill(prefs));
+            body.put("subscriber", subscriber);
+            body.put("loggedIn", subscriber || userService.isLoggedIn(auth));
+            if (!subscriber) body.put("remainingSearches", remainingSearches(ip));
+            return ResponseEntity.ok(body);
+        } catch (Exception e) {
+            log.warn("Fem till misslyckades: {}", e.getMessage());
+            return ResponseEntity.internalServerError().body(Map.of("success", false, "error", "Det gick inte att hämta fler bilar just nu."));
+        }
+    }
+
     /** Körsträckan i km per år ur en fri sträng. 15 000 när den saknas eller är orimlig, som förut. */
     static int korstracka(String km) {
         try {

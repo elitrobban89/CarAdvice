@@ -36,6 +36,7 @@ public class VektorSokController {
     static final int MAX_PER_MINUT = 20;
     static final int MAX_PER_TIMME = 1_500;
     static final int MAX_TRAFFAR = 8;
+    static final int KANDIDATER_EXTRA = 25;
     static final int MAX_FRAGA = 300;
     private static final int MAX_IP_I_MINNET = 10_000;
 
@@ -78,9 +79,10 @@ public class VektorSokController {
         Set<Long> dolda = VektorService.KALLA_INSIKT.equals(kalla) ? dolda() : Set.of();
 
         List<Map<String, Object>> ut = new ArrayList<>();
-        // Dubbelt så många kandidater, så att dolda rader och de under gränsen inte lämnar listan kort
-        for (VektorService.Traff t : vektor.sok(fraga, kalla, filter, antal * 2)) {
-            if (t.likhet() < grans || ardold(t, dolda)) continue;
+        // Många kandidater, så att dolda rader och de som inte räcker inte lämnar listan kort.
+        // En rad med alla ord ur frågan räcker även under gränsen: "MG5" hittar MG5 med likheten 0,4.
+        for (VektorService.Traff t : vektor.sok(fraga, kalla, filter, antal + KANDIDATER_EXTRA)) {
+            if (!t.racker(grans) || ardold(t, dolda)) continue;
             Map<String, Object> rad = new LinkedHashMap<>();
             rad.put("bil", t.bil());
             rad.put("drivmedel", t.drivmedel());

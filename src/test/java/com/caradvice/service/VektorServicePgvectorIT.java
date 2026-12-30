@@ -35,6 +35,7 @@ class VektorServicePgvectorIT {
     /** Låtsasmodell: ordpåse, normerad till längd 1. */
     static class OrdModell extends EmbeddingService {
         int dokumentanrop;
+        boolean nere;
 
         OrdModell() {
             super("prov", "ordpase", URI.create("http://localhost:1"), ms -> { });
@@ -63,6 +64,7 @@ class VektorServicePgvectorIT {
 
         @Override
         public List<Double> embedQuery(String query) {
+            if (nere) throw new IllegalStateException("Voyage nere");
             return vektor(query);
         }
     }
@@ -136,6 +138,23 @@ class VektorServicePgvectorIT {
         // Drivmedelsfiltret och källfiltret
         assertTrue(vektor.sok("körsträckor mil", "insikt", "elbil", 5).stream().noneMatch(t -> t.kallaId().equals("3")));
         assertEquals("ev:Kia EV9", vektor.sok("familjebil med stort bagage", "bil", "elbil", 3).getFirst().kallaId());
+
+        // Täckningen: alla ord, ett av två, och början av ett sammansatt ord. Citattecken och operatorer är ofarliga
+        assertEquals(1.0, vektor.sok("snabbladdning EV6", "insikt", null, 3).getFirst().tackning(), 1e-9);
+        double halv = vektor.sok("EV6 kamrem", "insikt", null, 3).stream()
+                .filter(t -> t.kallaId().equals("2")).findFirst().orElseThrow().tackning();
+        assertTrue(halv > 0 && halv < VektorService.HEL_TACKNING, "kamrem finns ingenstans: " + halv);
+        assertTrue(vektor.sok("familj", "bil", null, 1).getFirst().racker(0.99), "familj hittar familjebil");
+        assertFalse(vektor.sok("O'Brien & (EV6 | !x):* \\ <-> e-5008", "insikt", null, 3).isEmpty());
+
+        // Svarar inte Voyage söker vi på orden ensamma
+        modell.nere = true;
+        List<VektorService.Traff> bara = vektor.sok("långresor med EV6", "insikt", null, 3);
+        assertEquals("2", bara.getFirst().kallaId(), bara.toString());
+        assertEquals(0.0, bara.getFirst().likhet());
+        assertTrue(bara.getFirst().racker(0.5), bara.toString());
+        assertTrue(vektor.sok("tack", "insikt", null, 3).isEmpty());
+        modell.nere = false;
 
         // Bara stoppord: fulltexten ger ingenting men vektorn svarar ändå
         assertFalse(vektor.sok("och i på", "insikt", null, 3).isEmpty());

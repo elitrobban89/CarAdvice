@@ -66,6 +66,17 @@ class VektorSokControllerTest {
     }
 
     @Test
+    void allaOrdenRackerAvenUnderGransen() {
+        when(vektor.aktiv()).thenReturn(true);
+        when(vektor.sok(eq("rost"), eq("insikt"), isNull(), anyInt())).thenReturn(List.of(
+                new VektorService.Traff("insikt", "1", "Volkswagen Passat", null, "Rost i trösklar.", 0.21, 0.03, 1.0),
+                new VektorService.Traff("insikt", "2", "Audi A3", null, "Något annat.", 0.21, 0.02, 0.5)));
+
+        assertThat(traffar(controller.sok("rost", "insikt", null, 5, 0.5, fran("1.1.1.1"))))
+                .extracting(m -> m.get("bil")).containsExactly("Volkswagen Passat");
+    }
+
+    @Test
     void bilsokningenFiltrerarInteBortNagot() {
         when(vektor.aktiv()).thenReturn(true);
         when(kommande.hiddenIds()).thenReturn(Set.of(1L));

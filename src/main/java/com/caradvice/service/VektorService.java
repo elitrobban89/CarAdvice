@@ -33,6 +33,11 @@ import java.util.Set;
  * synonymer. Svaren slås ihop med Reciprocal Rank Fusion: varje rad får 1/(60 + plats) från
  * varje lista den finns i. Samma metod som Atlas hybridsökning i dokumentläsaren-webb.
  *
+ * <p><b>Ordtäckning.</b> Fulltexten rangordnas på hur stor del av frågans ord texten innehåller,
+ * där ovanliga ord väger tyngst ("rost" säger mer än "bil"). Täckningen följer med i svaret, för
+ * likheten räcker inte som gräns: korta frågor får låg cosinuslikhet även när svaret är rätt.
+ * "rost" gav 2026-12-30 rätt insikter med likheten 0,21, och de kastades av gränsen 0,5.
+ *
  * <p><b>Inget HNSW-index, med flit.</b> Tabellen har några tusen rader. En exakt genomsökning
  * av dem tar millisekunder och missar ingen rad, medan ett HNSW-index med {@code WHERE kalla = ?}
  * filtrerar EFTER indexsökningen och kan ge färre träffar än {@code LIMIT}. Lägg till indexet
@@ -54,10 +59,20 @@ public class VektorService {
 
     /**
      * En träff. {@code likhet} är cosinuslikheten mot frågan (närmare 1 är mer likt) och
-     * {@code poang} RRF-summan som träffarna sorteras på.
+     * {@code poang} RRF-summan som träffarna sorteras på. {@code tackning} är hur stor del av
+     * frågans ord som finns i texten, 0 till 1. Likheten är 0 när Voyage inte svarade.
      */
     public record Traff(String kalla, String kallaId, String bil, String drivmedel, String text,
-                        double likhet, double poang) {}
+                        double likhet, double poang, double tackning) {
+        public Traff(String kalla, String kallaId, String bil, String drivmedel, String text, double likhet, double poang) {
+            this(kalla, kallaId, bil, drivmedel, text, likhet, poang, 0);
+        }
+
+        /** Sant när texten liknar frågan tillräckligt, eller innehåller i stort sett alla dess ord. */
+        public boolean racker(double minLikhet) {
+            return likhet >= minLikhet || tackning >= HEL_TACKNING;
+        }
+    }
 
     public record SynkResultat(int dokument, int nyaVektorer, int borttagna, long millis) {}
 
@@ -68,6 +83,15 @@ public class VektorService {
     static final int RRF_K = 60;
     /** Hur många kandidater varje lista bidrar med innan de slås ihop. */
     static final int KANDIDATER = 50;
+    /** Från den här ordtäckningen räcker en träff även med låg likhet. Ett vanligt ord får saknas. */
+    static final double HEL_TACKNING = 0.9;
+    /** Lägre täckning än så är ett enstaka vanligt ord, och får inte ge poäng i sammanslagningen. */
+    static final double MIN_TACKNING = 0.4;
+    /** Så mycket av frågan används till ordsökningen. Varje ord är ett indexuppslag. */
+    private static final int MAX_ORDFRAGA_TECKEN = 400;
+    /** Artighetsord: "tack" finns i "tack vare" i ett trettiotal insikter och är ingen fråga. */
+    private static final java.util.regex.Pattern SMAPRAT = java.util.regex.Pattern.compile(
+            "(?iU)\\b(tack|tackar|hej|hejsan|hallå|ok|okej|snälla|ja|jo|nej|bra|fråga|hjälp|hjälpa)\\b");
     private static final int MAX_FRAGECACHE = 300;
     private static final int MAX_FRAGA_TECKEN = 2_000;
 
@@ -254,14 +278,25 @@ public class VektorService {
      * @param kalla     {@link #KALLA_INSIKT} eller {@link #KALLA_BIL}
      * @param drivmedel tabellens stavning ({@code elbil}, {@code bensin} …), eller null för alla
      * @param antal     högst så många träffar
-     * @return träffarna, bäst först; tom om sökningen är avstängd eller Voyage inte svarar
+     * @return träffarna, bäst först; tom om sökningen är avstängd. Svarar inte Voyage kommer
+     *         träffarna från ordsökningen ensam, med likheten 0
      */
     public List<Traff> sok(String fraga, String kalla, String drivmedel, int antal) {
+        return sok(fraga, fraga, kalla, drivmedel, antal);
+    }
+
+    /** Rekommendationssökningen. Ordsökningen får bara behovet: "5", "budget" och "runt" säger inget om en bil. */
+    public List<Traff> sokProfil(CarPreferences p, String kalla, int antal) {
+        return sok(profil(p), profilord(p), kalla, drivmedelFilter(p), antal);
+    }
+
+    private List<Traff> sok(String fraga, String ordfraga, String kalla, String drivmedel, int antal) {
         if (!aktiv() || fraga == null || fraga.isBlank()) return List.of();
         String text = fraga.strip();
         if (text.length() > MAX_FRAGA_TECKEN) text = text.substring(0, MAX_FRAGA_TECKEN);
+        String ord = sokord(ordfraga);
 
-        List<Double> vektor;
+        List<Double> vektor = null;
         try {
             vektor = fragecache.get(text);
             if (vektor == null) {
@@ -269,58 +304,103 @@ public class VektorService {
                 fragecache.put(text, vektor);
             }
         } catch (RuntimeException e) {
-            log.warn("Vektorsökningen föll tillbaka på ordmatchning: {}", e.getMessage());
-            return List.of();
+            log.warn("Voyage svarade inte, söker bara på ord: {}", e.getMessage());
         }
         try {
-            return hybridsok(vektorLiteral(vektor), text, kalla, drivmedel, antal);
+            return vektor == null ? ordsok(ord, kalla, drivmedel, antal)
+                    : hybridsok(vektorLiteral(vektor), ord, kalla, drivmedel, antal);
         } catch (DataAccessException e) {
             log.warn("Vektorsökningen i databasen misslyckades: {}", e.getMessage());
             return List.of();
         }
     }
 
+    /** Frågan utan artighetsord, avkortad för ordsökningen. */
+    static String sokord(String fraga) {
+        String s = SMAPRAT.matcher(fraga == null ? "" : fraga).replaceAll(" ").strip();
+        return s.length() > MAX_ORDFRAGA_TECKEN ? s.substring(0, MAX_ORDFRAGA_TECKEN) : s;
+    }
+
+    /**
+     * Fulltextdelen: {@code t} är varje rad som innehåller minst ett av orden, med sin täckning.
+     *
+     * <p>Orden stammas på svenska ("rostar" → "rost") och söks som början av ord, så att "släp"
+     * hittar "släpvagn". Ord med siffror söks exakt: "EV6" ska inte ge "EV60". Vikten är
+     * {@code ln(1 + rader / (1 + rader med ordet))}. Ett ord som inte finns någonstans får full
+     * vikt, så att "kamrem Lada" inte räknas som besvarad av en insikt om kamremmar.
+     *
+     * <p>Sex parametrar: frågan, källan tre gånger och drivmedlet två gånger.
+     */
+    private static final String ORD_CTE = """
+            ordlista AS (
+                SELECT (plainto_tsquery('simple', ord)::text
+                        || CASE WHEN length(ord) >= 3 AND ord !~ '[0-9]' THEN ':*' ELSE '' END)::tsquery AS sokning
+                FROM unnest(tsvector_to_array(to_tsvector('swedish', ?))) AS ord
+                WHERE plainto_tsquery('simple', ord)::text <> ''
+            ),
+            vikter AS (
+                SELECT o.sokning, ln(1 + n.alla / (1.0 + (
+                           SELECT COUNT(*) FROM vektor_dokument d WHERE d.kalla = n.kalla AND d.sokord @@ o.sokning))) AS vikt
+                FROM ordlista o, (SELECT CAST(? AS VARCHAR) AS kalla,
+                                         (SELECT COUNT(*) FROM vektor_dokument WHERE kalla = ?) AS alla) n
+            ),
+            t AS (
+                SELECT d.id, SUM(o.vikt) / (SELECT SUM(vikt) FROM vikter) AS tackning
+                FROM vikter o JOIN vektor_dokument d ON d.sokord @@ o.sokning
+                WHERE d.kalla = ? AND (CAST(? AS VARCHAR) IS NULL OR d.drivmedel = ?)
+                GROUP BY d.id
+            )
+            """;
+
+    private static final org.springframework.jdbc.core.RowMapper<Traff> TRAFF = (rs, i) -> new Traff(
+            rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+            rs.getString(5), rs.getDouble(6), rs.getDouble(7), rs.getDouble(8));
+
+    /** Bara ordsökningen, när Voyage inte svarar. Nyast först när flera täcker lika mycket. */
+    List<Traff> ordsok(String ord, String kalla, String drivmedel, int antal) {
+        return jdbc.query("WITH " + ORD_CTE + """
+            SELECT d.kalla, d.kalla_id, d.bil, d.drivmedel, d.text, 0, t.tackning, t.tackning
+            FROM t JOIN vektor_dokument d ON d.id = t.id
+            WHERE t.tackning >= ?
+            ORDER BY t.tackning DESC, d.id DESC
+            LIMIT ?
+            """, TRAFF, ord, kalla, kalla, kalla, drivmedel, drivmedel, MIN_TACKNING, antal);
+    }
+
     // Paketsynlig för integrationsprovet, som ger en färdig vektor och slipper Voyage
-    List<Traff> hybridsok(String vektor, String text, String kalla, String drivmedel, int antal) {
-        // Fulltexten ska ge träff på VILKET ord som helst ur frågan: plainto_tsquery binder ihop
-        // orden med & (alla måste finnas), och en profil med tio ord hittar då ingenting.
-        // Bytet till | gör den till en ELLER-fråga; ts_rank lyfter rader med flest ord.
-        return jdbc.query("""
-            WITH v AS (
+    List<Traff> hybridsok(String vektor, String ord, String kalla, String drivmedel, int antal) {
+        // Lika täckning avgörs av vektorn: "rost" finns i många insikter, och den som handlar
+        // mest om rost ska komma först.
+        return jdbc.query("WITH " + ORD_CTE + """
+            , v AS (
                 SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> ?::vector) AS plats
                 FROM vektor_dokument
                 WHERE kalla = ? AND (CAST(? AS VARCHAR) IS NULL OR drivmedel = ?)
                 ORDER BY embedding <=> ?::vector
                 LIMIT ?
             ),
-            q AS (
-                SELECT CASE WHEN plainto_tsquery('swedish', ?)::text = '' THEN NULL
-                            ELSE to_tsquery('swedish', replace(plainto_tsquery('swedish', ?)::text, '&', '|'))
-                       END AS fraga
-            ),
             f AS (
-                SELECT d.id, ROW_NUMBER() OVER (ORDER BY ts_rank(d.sokord, q.fraga) DESC) AS plats
-                FROM vektor_dokument d, q
-                WHERE q.fraga IS NOT NULL AND d.kalla = ? AND (CAST(? AS VARCHAR) IS NULL OR d.drivmedel = ?)
-                  AND d.sokord @@ q.fraga
-                ORDER BY ts_rank(d.sokord, q.fraga) DESC
+                SELECT t.id, ROW_NUMBER() OVER (ORDER BY t.tackning DESC, d.embedding <=> ?::vector) AS plats
+                FROM t JOIN vektor_dokument d ON d.id = t.id
+                WHERE t.tackning >= ?
+                ORDER BY plats
                 LIMIT ?
             )
             SELECT d.kalla, d.kalla_id, d.bil, d.drivmedel, d.text,
                    1 - (d.embedding <=> ?::vector) AS likhet,
-                   COALESCE(1.0 / (? + v.plats), 0) + COALESCE(1.0 / (? + f.plats), 0) AS poang
+                   COALESCE(1.0 / (? + v.plats), 0) + COALESCE(1.0 / (? + f.plats), 0) AS poang,
+                   COALESCE(t.tackning, 0) AS tackning
             FROM vektor_dokument d
             LEFT JOIN v ON v.id = d.id
             LEFT JOIN f ON f.id = d.id
+            LEFT JOIN t ON t.id = d.id
             WHERE v.id IS NOT NULL OR f.id IS NOT NULL
             ORDER BY poang DESC, likhet DESC
             LIMIT ?
-            """,
-                (rs, i) -> new Traff(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getString(5), rs.getDouble(6), rs.getDouble(7)),
+            """, TRAFF,
+                ord, kalla, kalla, kalla, drivmedel, drivmedel,
                 vektor, kalla, drivmedel, drivmedel, vektor, KANDIDATER,
-                text, text,
-                kalla, drivmedel, drivmedel, KANDIDATER,
+                vektor, MIN_TACKNING, KANDIDATER,
                 vektor, RRF_K, RRF_K, antal);
     }
 
@@ -419,6 +499,17 @@ public class VektorService {
                     : "budget runt " + p.budget() + " kr");
         }
         return "Söker bil: " + String.join(", ", delar);
+    }
+
+    /** Det ur sökningen som kan stå som ord i en bilprofil: "suv elbil pendling stort bagage". */
+    static String profilord(CarPreferences p) {
+        List<String> delar = new ArrayList<>();
+        String kategori = p.carCategory() == null ? "" : p.canonicalCategory();
+        if (!kategori.isBlank() && !"spelar ingen roll".equals(kategori)) delar.add(kategori);
+        if (drivmedelFilter(p) != null) delar.add(drivmedelFilter(p));
+        if (p.usage() != null) delar.add(p.usage());
+        if (p.minCargoLiters() != null && p.minCargoLiters() > 0) delar.add("stort bagage");
+        return String.join(" ", delar);
     }
 
     /** Drivmedlet i tabellens stavning, eller null när användaren inte valt något. */

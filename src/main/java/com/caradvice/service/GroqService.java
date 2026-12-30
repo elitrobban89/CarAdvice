@@ -1372,8 +1372,8 @@ public class GroqService {
     String narmasteBilarKontext(CarPreferences prefs) {
         if (vektor == null || !vektor.aktiv()) return "";
         List<String> namn = new ArrayList<>();
-        for (VektorService.Traff t : vektor.sok(VektorService.profil(prefs), VektorService.KALLA_BIL,
-                VektorService.drivmedelFilter(prefs), MAX_NARMASTE_BILAR * 2)) {
+        for (VektorService.Traff t : vektor.sokProfil(prefs, VektorService.KALLA_BIL, MAX_NARMASTE_BILAR * 2)) {
+            if (t.likhet() <= 0) continue; // bara ordträffar, Voyage svarade inte: för svagt för ett bilförslag
             if (t.bil() != null && !namn.contains(t.bil())) namn.add(t.bil());
             if (namn.size() >= MAX_NARMASTE_BILAR) break;
         }
@@ -1449,11 +1449,24 @@ public class GroqService {
      * årsmodeller och sist bilar som redan visats. Budgettaket, drivmedlet och storleken släpps aldrig.
      */
     List<CarRecommendation> alltidFem(List<CarRecommendation> bilar, CarPreferences prefs, long start) {
+        return fyllTillFem(bilar, prefs, start, true);
+    }
+
+    /**
+     * Upp till fem bilar till, utan AI: samma prismätningar som fyller på en vanlig sökning. Bilarna i
+     * {@code undvik} kommer aldrig igen här, för de står redan på sidan. Tom för nybil och leasing.
+     */
+    public List<CarRecommendation> femTill(CarPreferences prefs) {
+        return fyllTillFem(List.of(), prefs, System.currentTimeMillis(), false);
+    }
+
+    /** @param visadeIgen ta bilar som redan visats när de nya är slut */
+    private List<CarRecommendation> fyllTillFem(List<CarRecommendation> bilar, CarPreferences prefs, long start, boolean visadeIgen) {
         if (!harGolvvakt(prefs)) return bilar;
         List<CarPreferences> varv = new ArrayList<>(List.of(prefs));
         Integer alder = prefs.maxAgeYears();
         if (alder != null) varv.add(prefs.med(alder + EXTRA_AR, prefs.undvik()));
-        if (!prefs.undvik().isEmpty()) {
+        if (visadeIgen && !prefs.undvik().isEmpty()) {
             varv.add(prefs.med(alder, List.of()));
             if (alder != null) varv.add(prefs.med(alder + EXTRA_AR, List.of()));
         }

@@ -138,6 +138,24 @@ class ExpertInsightVektorTest {
     }
 
     @Test
+    void ordtraffFoljerMedIChattenAvenMedLagLikhetOchOrdningenBehalls() {
+        when(repo.findAll()).thenReturn(List.of(insikt(50, "Nissan", "Qashqai-rost: vaggan rostar."),
+                insikt(51, "Kia", "Kia-likhet: liknar frågan."), insikt(52, "Audi", "Audi-brus.")));
+        LatsadVektor v = new LatsadVektor() {
+            @Override
+            public List<Traff> sok(String fraga, String kalla, String drivmedel, int antal) {
+                return List.of(new Traff(kalla, "50", null, null, "", 0.21, 0.03, 1.0),
+                        new Traff(kalla, "51", null, null, "", 0.70, 0.02, 0),
+                        new Traff(kalla, "52", null, null, "", 0.21, 0.01, 0.5));
+            }
+        };
+        String kontext = service(v).buildChatExpertContext(List.of("vilka bilar får rost?"));
+
+        assertThat(kontext).contains("Qashqai-rost", "Kia-likhet").doesNotContain("Audi-brus");
+        assertThat(kontext.indexOf("Qashqai-rost")).isLessThan(kontext.indexOf("Kia-likhet"));
+    }
+
+    @Test
     void hogstTreBilinsikterNarFraganSaknarMarke() {
         List<ExpertInsight> alla = new ArrayList<>();
         LatsadVektor v = new LatsadVektor();

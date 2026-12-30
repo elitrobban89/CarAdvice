@@ -87,8 +87,8 @@ public class ExpertInsightService {
     static final int MAX_CHAT_BILINSIKTER = 3;
 
     /**
-     * Insikter som liknar chattfrågan tillräckligt mycket, mest lik först, när frågan inte nämner
-     * något märke. Hittar det ordmatchningen inte kan: "hur länge håller batteriet?" har allmänna
+     * Insikter som liknar chattfrågan tillräckligt mycket eller innehåller dess ord, bäst först,
+     * när frågan inte nämner något märke. Hittar det ordmatchningen inte kan: "hur länge håller batteriet?" har allmänna
      * insikter om batterihälsa, och "vilken bil är bäst i snö?" har insikter om Subaru Forester.
      * Allmänna insikter (utan märke) kräver {@link #chattMinLikhet}, bilinsikter den högre
      * {@link #chattMinLikhetBil} och får högst {@link #MAX_CHAT_BILINSIKTER} platser.
@@ -97,8 +97,8 @@ public class ExpertInsightService {
         if (vektor == null || !vektor.aktiv()) return List.of();
         Map<Long, ExpertInsight> perId = new HashMap<>();
         for (ExpertInsight i : alla) if (i.getId() != null) perId.put(i.getId(), i);
-        List<VektorService.Traff> traffar = new ArrayList<>(vektor.sok(fraga, VektorService.KALLA_INSIKT, null, 20));
-        traffar.sort(java.util.Comparator.comparingDouble(VektorService.Traff::likhet).reversed());
+        // Ordningen från hybridsökningen behålls: sorteras den om på likhet räknas inte orden
+        List<VektorService.Traff> traffar = vektor.sok(fraga, VektorService.KALLA_INSIKT, null, 30);
         List<ExpertInsight> ut = new ArrayList<>();
         int bilinsikter = 0;
         for (VektorService.Traff t : traffar) {
@@ -110,7 +110,7 @@ public class ExpertInsightService {
             }
             if (i == null) continue; // dold eller kommande insikt: finns inte i alla
             boolean allman = i.getCarMake() == null;
-            if (t.likhet() < (allman ? chattMinLikhet : chattMinLikhetBil)) continue;
+            if (!t.racker(allman ? chattMinLikhet : chattMinLikhetBil)) continue;
             if (!allman) {
                 if (bilinsikter >= MAX_CHAT_BILINSIKTER) continue;
                 bilinsikter++;

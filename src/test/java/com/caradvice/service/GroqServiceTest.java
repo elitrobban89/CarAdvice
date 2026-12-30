@@ -4177,6 +4177,22 @@ class GroqServiceTest {
     }
 
     @Test
+    void femTillGerBaraNyaBilarOchTarSlut() {
+        var s = medPrisklasser();
+        var visade = new java.util.ArrayList<>(s.alltidFem(List.of(), elbil225(null), System.currentTimeMillis())
+                .stream().map(CarRecommendation::title).toList());
+        for (int varv = 0; varv < 20; varv++) {
+            var fler = s.femTill(elbil225(List.copyOf(visade)));
+            assertThat(fler).hasSizeLessThanOrEqualTo(5);
+            assertThat(GroqService.harRedanVisade(fler, elbil225(List.copyOf(visade)))).isFalse();
+            if (fler.isEmpty()) break;
+            fler.forEach(b -> visade.add(b.title()));
+        }
+        assertThat(visade).hasSizeGreaterThan(5);
+        assertThat(s.femTill(elbil225(List.copyOf(visade)))).isEmpty();
+    }
+
+    @Test
     void billigElbilGerFemForslagBadeSomSmabilOchFamiljebil() {
         // Skarpt 2026-12-27: småbil på el för 131 000 kr gav tre förslag, familjebil för 121 000 kr gav fyra
         when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))

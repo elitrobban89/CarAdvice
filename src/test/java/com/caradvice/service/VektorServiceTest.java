@@ -40,6 +40,19 @@ class VektorServiceTest {
     }
 
     @Test
+    void artighetsordArIngenOrdfraga() {
+        assertEquals("", VektorService.sokord("Tack"));
+        assertEquals("", VektorService.sokord("hej"));
+        assertEquals("rost på Tackla", VektorService.sokord("hej rost på Tackla")); // bara hela ord
+        assertEquals(400, VektorService.sokord("x".repeat(900)).length());
+    }
+
+    @Test
+    void ordenUrProfilenHarIngaSiffrorEllerBudget() {
+        assertEquals("suv elbil pendling och semesterresor stort bagage", VektorService.profilord(prefs("suv", "el", 5, 500)));
+    }
+
+    @Test
     void vektorLiteralHarPunktOchHakparenteser() {
         assertEquals("[0.5,-1.25,0.0]", VektorService.vektorLiteral(List.of(0.5, -1.25, 0.0)));
     }
