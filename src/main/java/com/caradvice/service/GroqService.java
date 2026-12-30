@@ -1120,11 +1120,11 @@ public class GroqService {
             } catch (Exception ignored) {}
 
             // Laddhybridens effekt står i ice_consumption
-            boolean volvo = VolvoLaddhybrid.ar(r.title());
-            if (horsepower == null && !volvo && evSpec != null && iceVariant != null && "laddhybrid".equals(iceVariant.fuel()))
+            boolean arsmodellensEffekt = VolvoLaddhybrid.ar(r.title()) || Laddhybrid.styrEffekten(r.title());
+            if (horsepower == null && !arsmodellensEffekt && evSpec != null && iceVariant != null && "laddhybrid".equals(iceVariant.fuel()))
                 horsepower = IceConsumptionService.parseHp(iceVariant.variant());
-            // Volvos T6 och T8 delar rad, så radens 455 hk får inte stå på en T6 eller en äldre T8.
-            if (volvo && evSpec != null && fuelSpec != null)
+            // Årsmodellerna delar rad i ice_consumption, så radens effekt får inte stå på en äldre bil.
+            if (arsmodellensEffekt && evSpec != null && fuelSpec != null)
                 fuelSpec = new com.caradvice.model.FuelSpecDto(fuelSpec.consumptionLiterPerMil(), fuelSpec.gearbox(), horsepower,
                         fuelSpec.engineVolumeLiters(), fuelSpec.fuel());
 

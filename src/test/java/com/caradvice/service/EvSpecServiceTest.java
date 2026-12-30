@@ -658,7 +658,7 @@ class EvSpecServiceTest {
             EvSpecDto dto = service().formatForTitle(titel, 15000);
             assertThat(dto).describedAs(titel).isNotNull();
             assertThat(dto.batteryKwh()).describedAs(titel).isEqualTo(8.9);
-            assertThat(dto.wltpKm()).describedAs(titel).isEqualTo(58);
+            assertThat(dto.wltpKm()).describedAs(titel).isEqualTo(49);
             assertThat(dto.maxAcKw()).describedAs(titel).isEqualTo(3.3);
             // Hela poängen för användaren: laddraden går bara att räkna ut med en räckvidd.
             assertThat(dto.daysLabel()).describedAs(titel).isNotBlank();
@@ -736,8 +736,8 @@ class EvSpecServiceTest {
                 .isEqualTo(25.7);
         // ...och den begagnade B8:an behaller sina. Den raden far INTE skrivas over: marknaden
         // ar full av dem, och for en 2019-annons ar 13 kWh det ratta svaret.
-        assertThat(service().formatForTitle("Volkswagen Passat GTE (2019)", 15000).wltpKm())
-                .isEqualTo(67);
+        assertThat(service().formatForTitle("Volkswagen Passat GTE (2019)", 15000).batteryKwh())
+                .isEqualTo(9.9);
         assertThat(service().formatForTitle("Volkswagen Passat GTE (2023)", 15000).batteryKwh())
                 .isEqualTo(13.0);
     }
@@ -755,7 +755,7 @@ class EvSpecServiceTest {
         assertThat(service().formatForTitle("Audi A3 40 TFSI e Proline (2023)", 15000).wltpKm())
                 .isEqualTo(67);
         assertThat(service().verifiedEngineOptions("Audi A3 40 TFSI e Proline (2023)"))
-                .isEqualTo("13 kWh (67 km)");
+                .isEqualTo("204 hk · 13 kWh (67 km)");
     }
 
     @Test
@@ -822,7 +822,7 @@ class EvSpecServiceTest {
         assertThat(service().formatForTitle("Cupra Leon eTSI 150hk DSG (2026)", 15000)).isNull();
         // ...medan laddhybriderna själva fortfarande hittar hem
         assertThat(service().formatForTitle("Cupra Formentor e-Hybrid (2023)", 15000).wltpKm())
-                .isEqualTo(63);
+                .isEqualTo(52);
     }
 
     @Test
@@ -835,6 +835,30 @@ class EvSpecServiceTest {
         assertThat(service().formatForTitle("Toyota RAV4 Hybrid (2022)", 15000)).isNull();
         assertThat(service().formatForTitle("Toyota RAV4 Plug-in Hybrid (2022)", 15000).wltpKm())
                 .isEqualTo(75);
+    }
+
+    @Test
+    void laddhybridernaFarArsmodellensBatteriOchEffekt() {
+        when(repo.findAll()).thenReturn(List.of(new EvSpec("Skoda Superb iV", 11.0, 50.0, 25.7, 100, 569_300, "PHEV"),
+                new EvSpec("Cupra Leon e-Hybrid", 11.0, 50.0, 25.7, 124, 458_900, "PHEV"), new EvSpec("BMW 330e", 3.7, 0.0, 12.0, 60, 500_000, "PHEV"),
+                new EvSpec("Mercedes C 300e", 11.0, 55.0, 25.4, 105, 600_000, "PHEV"), new EvSpec("Audi Q5 PHEV", 7.4, 0.0, 14.4, 48, 700_000, "PHEV"),
+                new EvSpec("Audi A5 e-hybrid", 11.0, 0.0, 25.9, 110, 700_000, "PHEV")));
+        EvSpecDto superb = service().formatForTitle("Škoda Superb iV (2023)", 15000);
+        assertThat(superb.batteryKwh()).isEqualTo(13.0);
+        assertThat(superb.wltpKm()).isEqualTo(55);
+        assertThat(superb.maxDcKw()).as("den äldre kan inte snabbladda").isZero();
+        assertThat(service().formatForTitle("Škoda Superb iV (2025)", 15000).batteryKwh()).isEqualTo(25.7);
+        assertThat(service().getSystemPowerHk("Škoda Superb iV (2023)")).isEqualTo(218);
+        assertThat(service().getSystemPowerHk("Škoda Superb iV (2025)")).isEqualTo(204);
+        assertThat(service().getSystemPowerHk("Škoda Superb 2.0 TDI (2023)")).as("dieseln").isNull();
+        assertThat(service().formatForTitle("Mercedes C 300e (2020)", 15000).batteryKwh()).isEqualTo(13.5);
+        assertThat(service().formatForTitle("Mercedes C 300e (2023)", 15000).batteryKwh()).isEqualTo(25.4);
+        assertThat(service().verifiedEngineOptions("BMW 330e (2017)")).as("bara NEDC-räckvidd").isEqualTo("252 hk · 7,6 kWh");
+        assertThat(service().verifiedEngineOptions("Cupra Leon e-Hybrid (2025)")).isEqualTo("204 hk · 272 hk · 25,7 kWh (124 km)");
+        assertThat(service().getSystemPowerHk("Cupra Leon e-Hybrid (2025)")).isNull();
+        assertThat(service().getSystemPowerHk("Cupra Leon VZ e-Hybrid (2025)")).isEqualTo(272);
+        assertThat(service().getSystemPowerHk("Audi Q5 55 TFSI e (2020)")).isEqualTo(367);
+        assertThat(service().formatForTitle("Audi A5 e-hybrid (2019)", 15000)).as("kom 2025").isNull();
     }
 
     @Test
@@ -882,8 +906,7 @@ class EvSpecServiceTest {
         when(repo.findAll()).thenReturn(List.of(
                 new EvSpec("Hyundai Kona PHEV", 3.3, 0.0, 8.9, 58, 290_000, "PHEV")));
         assertThat(service().formatForTitle("Hyundai Kona Electric (2021)", 15000)).isNull();
-        assertThat(service().formatForTitle("Hyundai Kona Plug-in Hybrid (2021)", 15000).wltpKm())
-                .isEqualTo(58);
+        assertThat(service().formatForTitle("Hyundai Kona Plug-in Hybrid (2021)", 15000)).as("såldes aldrig").isNull();
     }
 
     @Test

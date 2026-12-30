@@ -145,7 +145,7 @@ public class EvSpecService {
         EvSpec rad = matcha(titel);
         // Alla modeller har inte både en T6- och en T8-rad, men alla har en PHEV-rad.
         if (rad == null && VolvoLaddhybrid.ar(titel)) rad = matcha(titel.replaceAll("(?i)\\bT[68]\\b", "PHEV"));
-        return VolvoLaddhybrid.forArsmodell(titel, rad);
+        return Laddhybrid.forArsmodell(titel, VolvoLaddhybrid.forArsmodell(titel, rad));
     }
 
     private EvSpec matcha(String titel) {
@@ -1017,6 +1017,12 @@ public class EvSpecService {
      */
     public String verifiedEngineOptions(String titel) {
         if (titel == null) return null;
+        EvSpec laddhybrid = matchByTitle(titel);
+        if (laddhybrid == null && Laddhybrid.saknas(titel)) return null;
+        if (laddhybrid != null && "PHEV".equals(laddhybrid.getCarType())) {
+            String motorer = Laddhybrid.motorer(titel, laddhybrid);
+            if (motorer != null) return motorer;
+        }
         if (VolvoLaddhybrid.ar(titel)) {
             EvSpec rad = matchByTitle(titel);
             String motorer = VolvoLaddhybrid.motorer(titel);
@@ -1807,6 +1813,7 @@ public class EvSpecService {
     public Integer getSystemPowerHk(String title) {
         if (title == null) return null;
         if (VolvoLaddhybrid.ar(title)) return VolvoLaddhybrid.hk(title);
+        if (Laddhybrid.styrEffekten(title)) return Laddhybrid.hk(title);
         for (Versionseffekt v : VERSIONSEFFEKTER) if (v.galler(title)) return v.hk();
 
         // Hämtad effekt först: den gäller den RAD titeln matchar, så den ärver årsmodellfiltret i
@@ -1912,7 +1919,6 @@ public class EvSpecService {
     }
 
     private static final List<Versionseffekt> VERSIONSEFFEKTER = List.of(
-            new Versionseffekt(Pattern.compile("(?i)\\bNiro\\b.*(PHEV|Plug|laddhybrid)"), 1, 2021, 141),
             new Versionseffekt(Pattern.compile("(?i)\\bIoniq\\b.*(PHEV|Plug|laddhybrid)"), 0, 0, 141),
             new Versionseffekt(Pattern.compile("(?i)\\bEQB\\b.*\\b350\\b"), 0, 0, 292),
             new Versionseffekt(Pattern.compile("(?i)\\bEQB\\b.*\\b250"), 0, 0, null),
