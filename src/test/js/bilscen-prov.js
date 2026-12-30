@@ -299,7 +299,7 @@ prov("de levande figurerna ritar bilens egna tal", () => {
   const antal = (rubrik, klass, bil = mg5) => caLevandeFigur(rubrik, bil).svg.split(klass).length - 1;
   assert.strictEqual(antal("Batteri", 'class="ca-lf-cell"'), 7);
   assert.strictEqual(antal("Hur ofta ladda?", "ca-lf-laddag"), 3);
-  assert.strictEqual(antal("Hur snabbt laddar den?", "ca-lf-bage"), 1);
+  assert.strictEqual(antal("Hur snabbt laddar den?", "ca-lf-ladda"), 1);
   assert.strictEqual(antal("Bagageutrymme", "ca-lf-vaska"), 6);
   assert.strictEqual(antal("Prisvärdhet", "ca-lf-hog"), 2);
   const bilar = [mg5, diesel, bensin, el, phev, { evSpec: { carType: "EV" } }, {}];

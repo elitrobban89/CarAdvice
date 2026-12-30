@@ -10,7 +10,7 @@
         var _orig = window.caRenderCards;
         window.caRenderCards = function(recs) {
           window._caRecommendations = recs;
-          var result = _orig.call(this, recs);
+          var result = _orig.apply(this, arguments);
           caChatSetRecsContext(recs);
           return result;
         };

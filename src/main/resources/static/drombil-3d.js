@@ -738,7 +738,7 @@
     // Skogsranden längst bort, med en öppning där vägen går
     'if(uSkog>.01){float ts=(.035+.045*brus(vec2(az*9.+40.,2.))+.022*abs(fract(az*46.)-.5)+.014*abs(fract(az*113.+.3)-.5))*uSkog*(.3+.7*smoothstep(.02,.3,abs(az-1.5708+uVand)));c=mix(c,mix(vec3(.2,.07,.24),vec3(.06,.03,.13),clamp(e/max(ts,.001),0.,1.)),aa(e-ts,w));}\n' +
     'return c;}\n' +
-    // Banans meter i en punkt. Scenen under rubriken ligger alltid på motorvägen vid vattnet.
+    // Banans meter i en punkt. Burnouten ligger alltid på motorvägen vid vattnet.
     'float bana(float x){return uPa.w>.5?x+uPa.x:1500.;}\n' +
     // En rad träd i planet z=Z mellan två punkter på banan: granar och höga tallar
     'void trad(inout vec3 c,inout float al,vec3 d,float Z,float fr,float till,float tath,float hb,float mb){float t=(Z-uKam.z)/d.z;if(t<.5||t>200.)return;vec3 q=uKam+d*t;if(q.y<-.4||q.y>hb*1.6)return;\n' +
@@ -1070,11 +1070,11 @@
   }
 
   // ── Provkörningen ─────────────────────────────────────────────────────────
-  // Ett litet spel i scenen under rubriken: kustväg, skog, påfart och motorväg, byt fil och kör om så många som möjligt på en minut.
+  // Ett litet spel medan sökningen pågår: kustväg, skog, påfart och motorväg, byt fil och kör om så många som möjligt på en minut.
   // Reglerna är rena funktioner av läget (korStart, korSteg), så att de går att prova utan grafikkort.
   // Fil 0 är motorvägens högerfil med lastbilarna och 1 omkörningsfilen. Fil 2 är landsvägens högerfil, som blir påfart och
   // accelerationsfält, och 3 dess vänsterfil.
-  var TRAFIK = [22, 27, 18, 20], KORTID = 60, HK = { smaabil: 95, familjebil: 200, suv: 190, elbil: 220, laddhybrid: 180 };
+  var TRAFIK = [22, 27, 18, 20], KORTID = 60;
   /** Filens mitt i sidled på banan. Motorvägen svänger in från vänster och landsvägen går ihop med den. */
   function filZ(fil, x) {
     if (fil < 2) return -30 * (1 - mjuk(BANA.smal + 10, BANA.ihop, x)) - 3.5 * fil;
@@ -1317,78 +1317,32 @@
     kopiera(s.c, m[0], m[1]); k.visa();
   }
 
-  var ZOOM = [.85, 2.6], LYFT = [-.03, .95];
-  function inom(v, g) { return Math.max(g[0], Math.min(g[1], v)); }
-  /**
-   * Scenen under rubriken. Man kan dra den runt med pekaren. I tittläget (s.titta) står bilen still, och då går det även
-   * att luta och zooma. s.grund är biltypen i formuläret, s.kat är bilen som visas: ett valt förslag ligger kvar tills biltypen byts.
-   */
-  function rubrikscen(ram) {
-    var c = ny('ca-3d-scen'), s = { c: c, grund: valdKat(), kat: valdKat(), rgb: null, titta: false, still: 0, lyft: 0, zoom: 1, rull: 0, ut: null, sen: 0, vrid: 0, fart: 0, x: 0, broms: 0, gatt: 0, sport: -16, vila: 7, puffar: [], spar: null, kor: null };
-    ram.appendChild(c);
-    var pek = {}, rorde = 0;
-    function fingrar() { return Object.keys(pek).map(function (k) { return pek[k]; }); }
-    function mellan() { var f = fingrar(); return f.length > 1 ? Math.hypot(f[0][0] - f[1][0], f[0][1] - f[1][1]) : 0; }
-    c.addEventListener('pointerdown', function (e) { pek[e.pointerId] = [e.clientX, e.clientY]; s.fart = 0; try { c.setPointerCapture(e.pointerId); } catch (x) {} c.classList.add('ca-3d-drar'); });
-    c.addEventListener('pointermove', function (e) {
-      var p = pek[e.pointerId]; if (!p) return;
-      rorde = e.timeStamp; var fore = mellan(), dx = e.clientX - p[0], dy = e.clientY - p[1]; pek[e.pointerId] = [e.clientX, e.clientY];
-      if (fore) { if (s.titta) s.zoom = inom(s.zoom * mellan() / fore, ZOOM); s.fart = 0; }
-      else { s.vrid += dx * -.0085; s.fart = dx * -.0085 * 60; if (s.titta) s.lyft = inom(s.lyft + dy * .006, LYFT); }
-      if (stilla()) enGang();
-    });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { c.addEventListener(n, function (e) { if (pek[e.pointerId] && e.timeStamp - rorde > 90) s.fart = 0; delete pek[e.pointerId]; if (!fingrar().length) c.classList.remove('ca-3d-drar'); }); });
-    c.addEventListener('wheel', function (e) { if (!s.titta || e.ctrlKey) return; e.preventDefault(); s.zoom = inom(s.zoom * Math.exp(-e.deltaY * .0012), ZOOM); if (stilla()) enGang(); }, { passive: false });
-    s.rita = function (dt, tid) {
-      var m = matt(c); if (!m) return;
-      if (!fingrar().length) { s.vrid += s.fart * dt; s.fart *= Math.exp(-dt * (s.titta ? 7 : 2.6)); }
-      // still går mjukt från 0 (bilen rullar) till 1 (tittläget)
-      s.still = stilla() ? +s.titta : inom(s.still + (s.titta ? dt : -dt) * 1.7, [0, 1]);
-      var st = mjuk(0, 1, s.still), dx = dt * 15 * (1 - st);
-      if (!s.titta) { var ater = stilla() ? 0 : Math.exp(-dt * 4); s.lyft *= ater; s.zoom = 1 + (s.zoom - 1) * ater; }
-      s.gatt += dx; s.rull += dx; s.sen += dt * (1 - st);
-      // Bilbytet: den gamla kör ifrån kameran och den nya kommer ikapp bakifrån
-      if (s.ut) {
-        s.ut.t += dt; var t = s.ut.t;
-        if (t < .55) { s.x = 13 * t * t / .3025; s.broms = 0; }
-        else { s.kat = s.ut.till; s.rgb = s.ut.rgb || null; var r = Math.min(1, (t - .55) / .95), k = 1 - Math.pow(1 - r, 3); s.x = -15 * (1 - k); s.broms = r > .35 && r < .95 ? 1 : 0; if (r >= 1) { s.ut = null; s.x = 0; s.broms = 0; } }
-      }
-      if (s.sport < 31 || !s.titta) s.sport += dt * 6.5; if (s.sport > 30 && !s.titta) s.sport = -30 - 34;
-      var vrid = .66 + Math.sin(s.sen * .19) * .34 + s.vrid, bh = m[0] / m[1], hj = s.rull, gung = 1 - st;
-      var kam = kamera(vrid, .05 + .012 * Math.sin(s.sen * .13) + s.lyft, 11.2 * Math.max(1, Math.pow(2.15 / bh, .7)), [(bh > 2 ? .35 : .1) * gung, .93 - .2 * st, 0], .163 / s.zoom, bh);
-      var bilar = [{ kat: s.kat, rgb: s.rgb, x: s.x, y: (Math.sin(tid * 6.1) * .006 + Math.sin(tid * 2.3) * .005) * gung, nig: s.ut ? (s.ut.t < .55 ? .022 : s.broms * -.016) : Math.sin(tid * 1.7) * .0025 * gung, snurr: hj / .34 + s.x / .34, bak: hj / .34 + s.x / .34, fart: 14 * gung, vag: Math.max(.01, gung), broms: s.broms }];
-      if (s.sport > -30 && s.sport < 30 && !stilla()) bilar.push({ kat: 'sport', x: s.sport, z: -3.5, snurr: tid * 60, bak: tid * 60, fart: 20 });
-      ritaVag(kam, m[0], m[1], bilar, s.gatt, tid); kopiera(c, m[0], m[1]);
-    };
-    s.byt = function (kat) {
-      if (kat === s.grund) return;
-      s.grund = kat; valdBil = null;
-      s.visa(kat, null); skylt();
-    };
-    /** Kör fram en annan bil. Utan rgb får den sin egen färg. */
-    s.visa = function (kat, rgb) {
-      if (kat === (s.ut ? s.ut.till : s.kat)) { if (s.ut) s.ut.rgb = rgb; else s.rgb = rgb; return; }
-      if (stilla()) { s.kat = kat; s.rgb = rgb; return; }
-      if (s.ut && s.ut.t < .55) { s.ut.till = kat; s.ut.rgb = rgb; } else s.ut = { till: kat, rgb: rgb, t: s.ut ? .3 : 0 };
-    };
-    vakta(c, s); scener.push(s);
-    return s;
-  }
-
   /** Burnouten medan sökningen pågår. Förloppet kommer från caBurnLage, som även SVG-scenen läser. */
   /**
    * Scenen medan sökningen pågår: burnouten, och spelet för den som hellre kör än väntar (2026-12-30, förut
    * låg det på varje bilkort). Funktionen som returneras avslutar båda, så resultatet tar alltid över.
    */
   var sokning = null;
-  function vantespel(s, ram, kat) {
+  // Bilarna som är tecknade var för sig efter foton: [namn, hästkrafter i en vanlig version, elbil, färg om modellen inte har en egen].
+  var SPELBILAR = [['Polestar 2', 299, true, '#e8ecf4'], ['MG5', 156, true, '#2f9df2'], ['Volvo V60', 197, false, '#2a5fb8'], ['Volkswagen ID.4', 204, true, '#1fd08a'], ['Tesla Model Y', 299, true, '#e23b4e'], ['Tesla Model 3', 283, true, '#e8ecf4'],
+    ['Kia Niro', 204, true, '#5fb0a0'], ['Kia EV3', 204, true, '#f2b01e'], ['Kia EV4', 204, true, '#a894ff'], ['Kia EV4 Fastback', 204, true, '#2f9df2'], ['Kia EV5', 217, true, '#1fd08a'], ['Volvo XC60', 250, false, '#f0647c'], ['Volvo EX30', 272, true, '#f2d04e'],
+    ['MG ZS EV', 156, true, '#e23b4e'], ['Toyota Corolla Touring Sports', 140, false, '#e23b4e'], ['Skoda Enyaq', 204, true, '#1fd08a'], ['Skoda Kamiq', 110, false, '#ff8a3c'], ['Polestar 4', 272, true, '#f0b429']];
+  var forraBil = -1;
+  /** En slumpad bil till spelet, aldrig samma två gånger i rad. Dess program byggs direkt, så att den är klar när man trycker. */
+  function slumpbil() {
+    var i = Math.floor(Math.random() * (SPELBILAR.length - 1)); if (forraBil >= 0 && i >= forraBil) i++;
+    forraBil = i;
+    var b = SPELBILAR[i], k = modell(b[0]), m = BILAR[k]; tecknad(m);
+    return { kat: k, namn: b[0], hk: b[1], el: b[2], kg: vikt(m, b[2]), rgb: lin(m.egenLack || b[3]) };
+  }
+  function vantespel(s, ram) {
     if (stilla()) return;
+    var bil = slumpbil();
     var b = document.createElement('button'); b.type = 'button'; b.className = 'ca-kor-start';
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M3.400 10.500l6-.3M20.600 10.500l-6-.3M12 14.600V21"/></svg>Kör medan du väntar';
     b.addEventListener('click', function () {
-      var txt = document.querySelector('.ca-kat-panel .ca-chip-aktiv .ca-chip-txt'), el = /^(elbil|laddhybrid)$/.test(kat);
       s.puffar = []; s.spar = null;
-      s.kor = korRam(s, { kat: kat, el: el, kg: vikt(BILAR[kat], el), namn: txt ? txt.textContent : 'Provkörning', hk: HK[kat] || 150 });
+      s.kor = korRam(s, bil); bil = slumpbil();
       var r = ram.getBoundingClientRect();
       if (r.top < 0 || r.bottom > window.innerHeight) ram.scrollIntoView({ block: 'center', behavior: 'smooth' });
       vack();
@@ -1436,7 +1390,7 @@
       if (visare) { visare.setAttribute('transform', 'rotate(' + (-120 + 240 * l.varv).toFixed(1) + ' 40 40)'); visare.parentNode.style.setProperty('--v', Math.min(1, l.varv).toFixed(3)); }
       var kmh = Math.round(l.fart * 36); if (tal && kmh !== sist) { tal.textContent = kmh; sist = kmh; }
     };
-    vantespel(s, ram, kat);
+    vantespel(s, ram);
     scener.push(s); vack();
     return sokning = function () { sokning = null; s.slut = true; if (s.kor) { s.kor.sluta(); slappTangent(); } };
   }
@@ -1516,19 +1470,16 @@
       '#ca-hero .ca-3d.ca-vagram{border-radius:22px;box-shadow:0 0 0 1px rgba(255,214,170,.35),0 9px 0 #150d33,0 34px 60px -22px rgba(255,122,92,.6);}',
       // Provkörningen
       '#ca-wrap .ca-kor-start{position:absolute;left:14px;bottom:14px;z-index:2;display:flex;align-items:center;gap:9px;min-height:46px;margin:0;padding:0 18px 0 13px;border:0;border-radius:14px;font-size:1rem;font-weight:800;line-height:1;font-family:inherit;color:#3b1a5a;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 4px 0 #a8573f,0 12px 22px -8px rgba(10,4,30,.8);cursor:pointer;transition:transform .15s;}#ca-wrap .ca-kor-start:hover{transform:translateY(-2px);}#ca-wrap .ca-kor-start:active{transform:translateY(3px);}.ca-kor-start svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;}.ca-korlage .ca-kor-start{display:none!important;}',
-      // Tittläget. touch-action släpps bara där, annars går det inte att rulla sidan med fingret på scenen.
-      '#ca-wrap .ca-kor-start.ca-titta{left:auto;right:14px;}.ca-tittlage .ca-3d-scen{touch-action:none;}.ca-vald-namn{position:absolute;left:14px;top:12px;z-index:2;max-width:calc(100% - 100px);padding:7px 12px;border-radius:10px;font-size:.88rem;font-weight:700;line-height:1.2;color:#fff;background:rgba(18,11,42,.78);pointer-events:none;}.ca-vald-namn[hidden]{display:none;}',
-      '.ca-titta-zoom{display:none;position:absolute;right:14px;top:12px;z-index:2;gap:8px;}.ca-tittlage .ca-titta-zoom{display:flex;}#ca-wrap .ca-titta-zoom button{width:44px;height:44px;margin:0;padding:0;border:0;border-radius:12px;font-size:1.5rem;font-weight:700;line-height:1;font-family:inherit;color:#fff;background:rgba(18,11,42,.82);cursor:pointer;}#ca-wrap .ca-titta-zoom button:focus-visible{outline:3px solid #fff;outline-offset:3px;}',
-      '.ca-3d.ca-korlage .ca-vag,.ca-3d.ca-tittlage .ca-vag{height:410px;}.ca-korlage .ca-3d-scen{cursor:default;}.ca-kor-hud{position:absolute;inset:0;z-index:3;pointer-events:none;color:#fff;user-select:none;-webkit-user-select:none;}.ca-kor-hud button{pointer-events:auto;font-family:inherit;}',
+      '.ca-3d.ca-korlage .ca-vag{height:410px;}.ca-korlage .ca-3d-scen{cursor:default;}.ca-kor-hud{position:absolute;inset:0;z-index:3;pointer-events:none;color:#fff;user-select:none;-webkit-user-select:none;}.ca-kor-hud button{pointer-events:auto;font-family:inherit;}',
       '.ca-kor-topp{position:absolute;left:14px;top:12px;right:124px;display:flex;flex-wrap:wrap;gap:7px;}.ca-kor-topp>*{padding:7px 12px;border-radius:10px;font-size:.88rem;font-weight:700;line-height:1.2;background:rgba(18,11,42,.78);}.ca-kor-topp i{display:inline-block;min-width:1.1em;font-style:normal;font-weight:800;color:#ffd08a;font-variant-numeric:tabular-nums;text-align:right;}',
       '.ca-kor-ord{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:4rem;font-weight:900;line-height:1;letter-spacing:-.03em;text-shadow:0 4px 0 rgba(60,20,90,.8),0 10px 30px rgba(10,4,30,.6);}.ca-kor-pop{animation:ca-kor-pop .45s cubic-bezier(.2,1.5,.4,1);}@keyframes ca-kor-pop{from{transform:scale(1.7);opacity:0}}',
       '.ca-kor-ratt,.ca-kor-pedal{position:absolute;bottom:16px;display:flex;align-items:flex-end;gap:10px;}.ca-kor-ratt{left:14px;}.ca-kor-pedal{right:14px;}#ca-wrap .ca-kor-k{display:grid;place-items:center;width:62px;height:62px;margin:0;padding:0;border:0;border-radius:16px;font-size:.92rem;font-weight:800;color:#fff;touch-action:none;cursor:pointer;background:linear-gradient(180deg,#5a4596,#2c1f63);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 0 #130b33,0 16px 22px -8px rgba(0,0,0,.6);transition:transform .08s,box-shadow .08s;}',
       '#ca-wrap .ca-kor-g{width:84px;height:88px;font-size:1.15rem;color:#06281d;background:linear-gradient(180deg,#7dffc6,#1fb985);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 7px 0 #0b5a40,0 18px 24px -8px rgba(0,0,0,.6);}#ca-wrap .ca-kor-b{width:72px;height:68px;background:linear-gradient(180deg,#ff7d8d,#c92f4d);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 6px 0 #6b1230,0 16px 22px -8px rgba(0,0,0,.6);}#ca-wrap .ca-kor-k:active,#ca-wrap .ca-kor-ned{transform:translateY(5px);box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 1px 0 #130b33;}',
-      '.ca-kor-k svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}.ca-kor-h svg{transform:scaleX(-1);}#ca-wrap .ca-kor-x{position:absolute;right:14px;top:114px;width:96px;min-height:34px;margin:0;padding:0;border:0;border-radius:10px;font-size:.82rem;font-weight:700;color:#fff;background:rgba(18,11,42,.78);cursor:pointer;}#ca-wrap .ca-kor-hud button:focus-visible,#ca-wrap .ca-kor-start:focus-visible,#ca-cards .ca-kor-bil:focus-visible{outline:3px solid #fff;outline-offset:3px;}',
+      '.ca-kor-k svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}.ca-kor-h svg{transform:scaleX(-1);}#ca-wrap .ca-kor-x{position:absolute;right:14px;top:114px;width:96px;min-height:34px;margin:0;padding:0;border:0;border-radius:10px;font-size:.82rem;font-weight:700;color:#fff;background:rgba(18,11,42,.78);cursor:pointer;}#ca-wrap .ca-kor-hud button:focus-visible,#ca-wrap .ca-kor-start:focus-visible{outline:3px solid #fff;outline-offset:3px;}',
       '.ca-kor-over .ca-kor-ratt,.ca-kor-over .ca-kor-pedal,.ca-kor-over .ca-kor-x{display:none;}.ca-kor-mal{position:absolute;left:50%;top:50%;width:min(88%,380px);box-sizing:border-box;padding:20px 22px 24px;border-radius:20px;text-align:center;transform:translate(-50%,-46%);background:linear-gradient(165deg,#3a2c78,#1b1342 75%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 9px 0 #0b0722,0 30px 50px -10px rgba(0,0,0,.8);pointer-events:auto;animation:ca-kor-pop .45s cubic-bezier(.2,1.3,.4,1);animation-name:ca-kor-ruta;}@keyframes ca-kor-ruta{from{opacity:0;transform:translate(-50%,-30%) scale(.9)}}',
       '.ca-kor-mal strong{display:block;font-size:1.6rem;font-weight:900;letter-spacing:-.02em;line-height:1.15;}#ca-wrap .ca-kor-mal p{margin:7px 0 17px;font-size:.98rem;line-height:1.5;color:#ddd6fe;}.ca-kor-mal>div{display:flex;flex-wrap:wrap;gap:12px;}#ca-wrap .ca-kor-mal button{flex:1 1 130px;min-height:50px;margin:0;padding:0 14px;border:0;border-radius:13px;font-size:.98rem;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#5a4596,#33256f);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 0 #130b33;}#ca-wrap .ca-kor-mal .ca-kor-igen{color:#06281d;background:linear-gradient(180deg,#7dffc6,#1fb985);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 5px 0 #0b5a40;}',
-      '@media(max-width:640px){.ca-3d.ca-korlage .ca-vag,.ca-3d.ca-tittlage .ca-vag{height:min(400px,82vh);}#ca-wrap .ca-kor-start.ca-titta{right:9px;}.ca-vald-namn{left:9px;top:9px;}.ca-titta-zoom{right:9px;top:9px;}.ca-kor-topp{left:9px;top:9px;right:86px;gap:5px;}.ca-kor-topp>*{padding:6px 9px;font-size:.8rem;}#ca-wrap .ca-kor-x{right:9px;top:84px;width:70px;}.ca-kor-ratt{left:9px;gap:8px;bottom:13px;}.ca-kor-pedal{right:9px;gap:8px;bottom:13px;}#ca-wrap .ca-kor-k{width:54px;height:58px;}#ca-wrap .ca-kor-b{width:62px;}#ca-wrap .ca-kor-g{width:76px;height:80px;}#ca-wrap .ca-kor-start{left:9px;bottom:9px;min-height:44px;padding:0 14px 0 10px;font-size:.92rem;}.ca-kor-ord{font-size:3.2rem;}}',
-      '@media(max-height:480px){.ca-3d.ca-korlage .ca-vag,.ca-3d.ca-tittlage .ca-vag{height:calc(100vh - 24px);min-height:270px;}}',
+      '@media(max-width:640px){.ca-3d.ca-korlage .ca-vag{height:min(400px,82vh);}.ca-kor-topp{left:9px;top:9px;right:86px;gap:5px;}.ca-kor-topp>*{padding:6px 9px;font-size:.8rem;}#ca-wrap .ca-kor-x{right:9px;top:84px;width:70px;}.ca-kor-ratt{left:9px;gap:8px;bottom:13px;}.ca-kor-pedal{right:9px;gap:8px;bottom:13px;}#ca-wrap .ca-kor-k{width:54px;height:58px;}#ca-wrap .ca-kor-b{width:62px;}#ca-wrap .ca-kor-g{width:76px;height:80px;}#ca-wrap .ca-kor-start{left:9px;bottom:9px;min-height:44px;padding:0 14px 0 10px;font-size:.92rem;}.ca-kor-ord{font-size:3.2rem;}}',
+      '@media(max-height:480px){.ca-3d.ca-korlage .ca-vag{height:calc(100vh - 24px);min-height:270px;}}',
       // Kategorikorten: bilen står på en podie som sticker upp ur kortet
       '#ca-wrap .ca-3d-pa .ca-kat-panel .ca-chips{gap:14px;padding-top:12px;}',
       '#ca-wrap .ca-3d-pa .ca-kat-panel .ca-chip{overflow:visible;padding:0 0 12px;border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--b) 74%,#150e38),#19113f 58%,#120c30);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.3),0 7px 0 #0b0722,0 20px 24px -14px rgba(0,0,0,.7);}',
@@ -1560,61 +1511,10 @@
     (document.body || document.documentElement).appendChild(s);
   }
 
-  var rubrik = null, valdBil = null;
-  function fargAv(val, kat) { return val && val.lack ? lin(BILAR[kat].egenLack || val.lack) : null; }
-  /** Namnet på det valda förslaget, uppe till vänster i scenen. */
-  function skylt() {
-    var e = rubrik && rubrik.c.parentNode.querySelector('.ca-vald-namn'); if (!e) return;
-    e.textContent = valdBil ? valdBil.namn : ''; e.hidden = !valdBil;
-  }
-  /** Tittläget: bilen stannar, scenen blir högre och det går att vrida, luta och zooma. */
-  function titta(pa, tillbaka) {
-    var s = rubrik, vag = s && s.c.parentNode; if (!s || dod) return;
-    var hem = s.hem; s.hem = pa ? tillbaka || null : null;
-    if (s.titta === pa) return;
-    s.titta = pa; if (pa) s.lyft = .09;
-    vag.parentNode.classList.toggle('ca-tittlage', pa);
-    var k = vag.querySelector('.ca-titta'); k.querySelector('span').textContent = pa ? 'Klar' : 'Titta runt'; k.setAttribute('aria-pressed', pa);
-    vack();
-    if (!pa && hem && hem.isConnected) hem.scrollIntoView({ block: 'start', behavior: stilla() ? 'auto' : 'smooth' });
-  }
-  function rullaTill() {
-    var r = rubrik.c.parentNode.getBoundingClientRect(), h = window.innerHeight;
-    if (r.top < 0 || r.bottom > h) window.scrollTo({ top: Math.max(0, r.top + window.scrollY - Math.max(12, (h - r.height) / 2)), behavior: stilla() ? 'auto' : 'smooth' });
-  }
-  /** Ett förslag ställs i scenen utan att köras. */
-  function visaBil(val) {
-    if (!rubrik || dod) return false;
-    var kat = modell(val.namn) || (BILAR[val.kat] ? val.kat : valdKat());
-    valdBil = val; rubrik.visa(kat, fargAv(val, kat)); skylt();
-    titta(true, val.tillbaka); rullaTill(); return true;
-  }
-  function tittknapp(ram) {
-    var vag = ram.querySelector('.ca-vag'), b = document.createElement('button'), z = document.createElement('div'), n = document.createElement('b');
-    n.className = 'ca-vald-namn'; n.hidden = true; vag.appendChild(n);
-    b.type = 'button'; b.className = 'ca-kor-start ca-titta'; b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg><span>Titta runt</span>';
-    b.addEventListener('click', function () { titta(!rubrik.titta); });
-    z.className = 'ca-titta-zoom';
-    z.innerHTML = '<button type="button" aria-label="Zooma in">+</button><button type="button" aria-label="Zooma ut">−</button>';
-    function zooma(f) { rubrik.zoom = inom(rubrik.zoom * f, ZOOM); vack(); }
-    z.firstChild.addEventListener('click', function () { zooma(1.25); }); z.lastChild.addEventListener('click', function () { zooma(.8); });
-    vag.appendChild(z); vag.appendChild(b);
-    // Pilarna vrider och lutar när någon av knapparna i scenen har fokus
-    vag.addEventListener('keydown', function (e) {
-      if (!rubrik.titta || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === 'ArrowLeft') rubrik.vrid -= .16; else if (e.key === 'ArrowRight') rubrik.vrid += .16;
-      else if (e.key === 'ArrowUp') rubrik.lyft = inom(rubrik.lyft + .08, LYFT); else if (e.key === 'ArrowDown') rubrik.lyft = inom(rubrik.lyft - .08, LYFT);
-      else if (e.key === '+') zooma(1.25); else if (e.key === '-') zooma(.8); else if (e.key === 'Escape') titta(false); else return;
-      e.preventDefault(); vack();
-    });
-  }
   function start() {
-    var hero = document.getElementById('ca-hero'), ram = hero && hero.querySelector('.ca-rubrikrad .ca-vagram');
-    if (!hero || !ram) return;
+    var hero = document.getElementById('ca-hero');
+    if (!hero) return;
     css(); hero.classList.add('ca-3d-pa');
-    ram.classList.add('ca-3d'); rubrik = rubrikscen(ram.querySelector('.ca-vag'));
-    ram.removeAttribute('aria-hidden'); tittknapp(ram);
     byggKort(); laddbilder(); sidbild(valdKat());
     window.caDrom3d.klar = true;
     if (window.caUpdateSliderFill) window.caUpdateSliderFill();
@@ -1629,8 +1529,7 @@
     var hero = document.getElementById('ca-hero'); if (!hero) return;
     hero.classList.remove('ca-3d-pa');
     if (sokning) sokning();
-    Array.prototype.forEach.call(document.querySelectorAll('.ca-tittlage'), function (e) { e.classList.remove('ca-tittlage'); });
-    Array.prototype.forEach.call(document.querySelectorAll('.ca-kor-start,.ca-kor-bil,.ca-titta-zoom,.ca-vald-namn'), function (e) { e.remove(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.ca-kor-start'), function (e) { e.remove(); });
     Array.prototype.forEach.call(document.querySelectorAll('.ca-3d'), function (e) { e.classList.remove('ca-3d'); });
     Array.prototype.forEach.call(document.querySelectorAll('.ca-3d-scen'), function (e) { e.remove(); });
     if (window.caDromSvg) window.caDromSvg();
@@ -1638,10 +1537,10 @@
 
   window.caDrom3d = {
     klar: false, BILAR: BILAR, byggBil: byggBil, kamera: kamera, korStart: korStart, TUNGA: TUNGA, byggTung: byggTung, BANA: BANA, filZ: filZ, vikt: vikt, korSteg: korSteg,
-    modell: modell, MODELLER: MODELLER,
+    modell: modell, MODELLER: MODELLER, SPELBILAR: SPELBILAR,
     /** Kör klar() när bilens egna program är byggt, eller direkt när den inte har något. */
     forbered: function (namn, klar) { var k = this.klar && modell(namn); if (k) tecknad(BILAR[k], klar); else klar(); },
-    /** Bilen som bild, snett framifrån. Till knappen Titta runt på bilkortet. */
+    /** Bilen som bild, snett framifrån. Till banderollen för Elbilsladdning. */
     bild: function (namn, kat, lack, vinkel, bredd) {
       if (!this.klar || dod) return '';
       var c = document.createElement('canvas'), k = modell(namn) || (BILAR[kat] ? kat : valdKat()); bredd = bredd || 300; var hojd = Math.round(bredd * .44); borja(bredd, hojd);
@@ -1649,10 +1548,8 @@
       var m = BILAR[k]; ritaBil(anvandBil(kamera(vinkel === undefined ? .72 : vinkel, .13, 24, [0, m.tak * .5, 0], Math.max(.0096 * m.L, .0262 * m.tak), bredd / hojd)), k, { snurr: .3, bak: .8, rgb: lack ? lin(m.egenLack || lack) : null }, false);
       kopiera(c, bredd, hojd); return c.toDataURL();
     },
-    /** Ställer förslaget i scenen högst upp, så att man kan titta runt på det utan att köra. */
-    visa: function (val) { return !!this.klar && visaBil(val); },
-    byt: function (kat) { if (!this.klar || !BILAR[kat]) return; if (rubrik) rubrik.byt(kat); sidbild(kat); vack(); },
-    sok: function (ram) { if (!this.klar) return null; if (rubrik) { rubrik.hem = null; titta(false); } ram.classList.add('ca-3d'); return sokscen(ram); }
+    byt: function (kat) { if (!this.klar || !BILAR[kat]) return; sidbild(kat); vack(); },
+    sok: function (ram) { if (!this.klar) return null; ram.classList.add('ca-3d'); return sokscen(ram); }
   };
 
   // Ytan skapas när sidan har laddat klart och har en lucka. Mitt i laddningen är grafikprocessen
