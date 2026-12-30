@@ -2119,7 +2119,7 @@ public class GroqService {
         var filter = adFilterFor(prefs.fuelType(), prefs.carCategory(), prefs.transmission());
         boolean pureEv = fuelIntent(prefs.fuelType(), prefs.carCategory()).pureEv();
         List<CarRecommendation> ut = new ArrayList<>(), langre = new ArrayList<>();
-        for (CarRecommendation b : bilar) {
+        for (CarRecommendation b : distinctModels(bilar)) {
             BlocketPriceService.PriceRange pris = blocketPriceService.fetchPriceRange(b.title(), filter);
             boolean nara = pris != null && pris.count() >= 2 && avvikelse(pris.typisktKr(), prefs.budget()) <= GANSKA_NARA_ANDEL;
             boolean kort = pureEv && !prefs.hasCharger() && b.evSpec() != null && b.evSpec().wltpKm() > 0
@@ -2317,7 +2317,8 @@ public class GroqService {
     static List<CarRecommendation> distinctModels(List<CarRecommendation> recs) {
         List<CarRecommendation> out = new ArrayList<>();
         for (CarRecommendation r : recs) {
-            if (out.stream().noneMatch(k -> sameModel(k.title(), r.title()))) out.add(r);
+            // "Corolla Touring Sports Hybrid" och "Corolla Hybrid" är samma modell (2026-12-30).
+            if (out.stream().noneMatch(k -> sammaModell(k.title(), r.title()))) out.add(r);
         }
         return out;
     }

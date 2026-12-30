@@ -70,6 +70,7 @@ public class IceConsumptionService {
             """);
 
         List<String[]> rows = readCsv();
+        rattaVarden(rows);
         Integer existing = jdbc.queryForObject("SELECT COUNT(*) FROM ice_consumption", Integer.class);
         if (existing != null && existing >= rows.size()) return; // redan seedad
 
@@ -83,6 +84,24 @@ public class IceConsumptionService {
         }
         cachedAll = null;
         log.info("ice_consumption seedad — {} nya rader ({} i CSV)", added, rows.size());
+    }
+
+    /** Skriver in ändrade värden från CSV:n på rader som redan finns. Tar aldrig bort något. */
+    private void rattaVarden(List<String[]> rows) {
+        Map<String, Variant> finns = new java.util.HashMap<>();
+        for (Map<String, Object> r : jdbc.queryForList("SELECT brand, variant, fuel, liter_per_mil FROM ice_consumption"))
+            finns.put(r.get("brand") + "\0" + r.get("variant"), new Variant((String) r.get("brand"), (String) r.get("variant"),
+                    (String) r.get("fuel"), ((Number) r.get("liter_per_mil")).doubleValue()));
+        int rattade = 0;
+        for (String[] r : rows) {
+            Variant v = finns.get(r[0] + "\0" + r[1]);
+            double liter = Double.parseDouble(r[3]);
+            if (v == null || v.fuel().equals(r[2]) && Math.abs(v.literPerMil() - liter) < 0.005) continue;
+            rattade += jdbc.update("UPDATE ice_consumption SET fuel = ?, liter_per_mil = ? WHERE brand = ? AND variant = ?", r[2], liter, r[0], r[1]);
+        }
+        if (rattade == 0) return;
+        cachedAll = null;
+        log.info("ice_consumption: {} rader rättade från CSV:n", rattade);
     }
 
     /**
@@ -438,19 +457,34 @@ public class IceConsumptionService {
 
     /** Motorerna som såldes årsmodellen. Utan årtal lämnas listan orörd. */
     private static List<Variant> salda(List<Variant> motorer, Integer arsmodell) {
-        return arsmodell == null ? motorer : motorer.stream().filter(v -> arsmodell >= forstaAret(v)).toList();
+        return arsmodell == null ? motorer : motorer.stream().filter(v -> arsmodell >= forstaAret(v) && arsmodell <= sistaAret(v)).toList();
     }
 
     /**
-     * Första årsmodellen för motorer som kom mitt i en generation. Bara Volvo är kontrollerat, mot Volvos
-     * pressmeddelanden och Vi Bilägare: mildhybriderna (B3 till B6) kom 2020 i XC60 och XC90 och 2021 i
-     * övriga, laddhybriderna med 350 och 455 hk kom 2022. Övriga märken ger 0, alltså ingen gräns.
+     * Första årsmodellen för motorer som kom mitt i en generation. Volvo är kontrollerat mot Volvos egna
+     * tabeller och pressmeddelanden: mildhybriderna (B3 till B6) kom 2020 i XC60 och XC90 och 2021 i övriga,
+     * laddhybriderna med 350 och 455 hk kom 2022. Övriga märken ger 0, alltså ingen gräns.
      */
     static int forstaAret(Variant v) {
+        String namn = v.variant();
+        if ("Toyota".equals(v.brand()) && namn.startsWith("C-HR 2.0")) return namn.contains("184") ? 2020 : 2024;
         if (!"Volvo".equals(v.brand())) return 0;
-        if ("laddhybrid".equals(v.fuel())) return v.variant().matches(".*\\b(350|455) hk.*") ? 2022 : 0;
-        if (!v.variant().matches(".*\\bB[3-6]\\b.*")) return 0;
-        return v.variant().matches("XC60 B[56].*|XC90.*") ? 2020 : 2021;
+        if ("laddhybrid".equals(v.fuel())) return namn.matches(".*\\b(350|455) hk.*") ? 2022 : 0;
+        // T5 och T6 hade 254 och 320 hk i de första årgångarna.
+        if (namn.matches("(XC60|XC90|V90|S90) T[56] .*(250|310) hk")) return 2019;
+        if (!namn.matches(".*\\bB[3-6]\\b.*")) return 0;
+        return namn.matches("XC60 B[56].*|XC90.*") ? 2020 : 2021;
+    }
+
+    /** Sista årsmodellen, för motorer som ersattes mitt i en generation. Utan känd gräns: inget slut. */
+    static int sistaAret(Variant v) {
+        String namn = v.variant();
+        if ("Toyota".equals(v.brand()) && namn.startsWith("C-HR")) return namn.contains("197") ? Integer.MAX_VALUE : 2023;
+        if (!"Volvo".equals(v.brand()) || "laddhybrid".equals(v.fuel())
+                || !namn.matches("(V60|S60|V90|S90|XC40|XC60|XC90) [TD][3-6]\\b.*")) return Integer.MAX_VALUE;
+        if (namn.startsWith("XC40 T3")) return 2022;
+        // Dieseln D5 och bensinmotorerna i XC60 och XC90 byttes ett år före de andra.
+        return namn.matches("XC60 (T5|T6|D5).*|XC90 (T5|D5).*") ? 2019 : 2020;
     }
 
     /** Närmast angivet hästkraftstal, annars medianvarianten på förbrukning. */

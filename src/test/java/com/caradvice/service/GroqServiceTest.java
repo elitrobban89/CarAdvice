@@ -3944,6 +3944,14 @@ class GroqServiceTest {
     }
 
     @Test
+    void sammaModellIOlikaKarossBlirEttKort() {
+        assertThat(GroqService.distinctModels(List.of(bara("Toyota Corolla Touring Sports Hybrid (2019)"), bara("Toyota Corolla Hybrid (2018)"),
+                bara("Volkswagen Passat (2019)"), bara("Volkswagen Passat GTE (2019)"))))
+                .extracting(CarRecommendation::title).first().isEqualTo("Toyota Corolla Touring Sports Hybrid (2019)");
+        assertThat(GroqService.distinctModels(List.of(bara("Toyota Corolla Touring Sports Hybrid (2019)"), bara("Toyota Corolla Hybrid (2018)")))).hasSize(1);
+    }
+
+    @Test
     void bilSomInteFinnsMedDrivmedletFalls() {
         when(iceConsumptionService.saknarDrivmedel("Skoda Karoq (2021)", "hybrid", 2021)).thenReturn(true);
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service().requireDrivmedel(

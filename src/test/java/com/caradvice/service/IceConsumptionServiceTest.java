@@ -327,12 +327,34 @@ class IceConsumptionServiceTest {
 
     @Test
     void volvosNyareMotorerVisasInteForAldreArsmodeller() {
-        assertThat(service.engineOptionsForTitle("Volvo V60 (2018)", 2018)).isNull();
-        assertThat(service.consumptionForTitle("Volvo V60 (2018)", null, "bensin", 2018)).isNull();
+        assertThat(service.engineOptionsForTitle("Volvo V60 (2018)", 2018)).contains("D4 190 hk", "T5 250 hk", "T6 AWD 310 hk").doesNotContain("B4", "455");
+        assertThat(service.consumptionForTitle("Volvo V60 (2018)", null, "diesel", 2018).literPerMil()).isBetween(0.55, 0.62);
+        assertThat(service.engineOptionsForTitle("Volvo V60 (2021)", 2021)).doesNotContain("T5", "D3");
+        assertThat(service.engineOptionsForTitle("Volvo V90 (2017)", 2017)).contains("D5 AWD 235 hk").doesNotContain("310");
         assertThat(service.engineOptionsForTitle("Volvo V60 (2021)", 2021)).contains("B4").doesNotContain("455");
         assertThat(service.engineOptionsForTitle("Volvo V60 (2022)", 2022)).contains("B4", "455");
         assertThat(service.engineOptionsForTitle("Volvo XC60 (2019)", 2019)).contains("D4").doesNotContain("B5");
         assertThat(service.engineOptionsForTitle("Volvo XC60 (2020)", 2020)).contains("B5").doesNotContain("B4");
+    }
+
+    @Test
+    void toyotaCHrFarMotornSomSaldesDaBilenByggdes() {
+        assertThat(service.engineOptionsForTitle("Toyota C-HR (2018)", 2018)).isEqualTo("1.8 Hybrid 122 hk");
+        assertThat(service.engineOptionsForTitle("Toyota C-HR (2021)", 2021)).contains("122", "184").doesNotContain("197");
+        assertThat(service.engineOptionsForTitle("Toyota C-HR (2024)", 2024)).isEqualTo("2.0 Hybrid 197 hk");
+    }
+
+    @Test
+    void uppstartenRattarAndradeVardenUtanAttTaBort() {
+        JdbcTemplate jdbc = new JdbcTemplate(new SimpleDriverDataSource(new org.h2.Driver(),
+                "jdbc:h2:mem:ratta_" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1", "sa", ""));
+        IceConsumptionService s = new IceConsumptionService(jdbc);
+        s.ensureTableAndSeed();
+        jdbc.update("UPDATE ice_consumption SET liter_per_mil = 0.68 WHERE variant = 'C-HR 2.0 Hybrid 197 hk'");
+        jdbc.update("INSERT INTO ice_consumption(brand, variant, fuel, liter_per_mil) VALUES ('Egen', 'Rad 1.0 100 hk', 'bensin', 0.5)");
+        s.ensureTableAndSeed();
+        assertThat(jdbc.queryForObject("SELECT liter_per_mil FROM ice_consumption WHERE variant = 'C-HR 2.0 Hybrid 197 hk'", Double.class)).isEqualTo(0.49);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ice_consumption WHERE brand = 'Egen'", Integer.class)).isEqualTo(1);
     }
 
     @Test

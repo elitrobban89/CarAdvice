@@ -842,8 +842,9 @@ Toyota;Corolla 1.8 Hybrid 122 hk;hybrid;0.55;
 Toyota;Corolla 2.0 Hybrid 184 hk;hybrid;0.6;
 Toyota;Corolla GR Sport 2.0 Hybrid 197 hk;hybrid;0.62;
 Toyota;Camry 2.5 Hybrid 218 hk;hybrid;0.68;sedan
-Toyota;C-HR 1.8 Hybrid 122 hk;hybrid;0.62;suv
-Toyota;C-HR 2.0 Hybrid 197 hk;hybrid;0.68;suv
+Toyota;C-HR 1.8 Hybrid 122 hk;hybrid;0.49;suv
+Toyota;C-HR 2.0 Hybrid 184 hk;hybrid;0.53;suv
+Toyota;C-HR 2.0 Hybrid 197 hk;hybrid;0.49;suv
 Toyota;Prius 2.5 Hybrid 223 hk;hybrid;0.52;
 Toyota;Prius 2.0 PHEV 223 hk;laddhybrid;0.48;
 Toyota;RAV4 2.5 Hybrid 222 hk;hybrid;0.75;suv
@@ -916,6 +917,9 @@ Volvo;S60 B3 163 hk;bensin;0.68;sedan
 Volvo;S60 B4 197 hk;bensin;0.75;sedan
 Volvo;S60 B5 AWD 250 hk;bensin;0.82;sedan
 Volvo;S60 T8 PHEV 455 hk;laddhybrid;0.55;sedan
+Volvo;S60 T4 190 hk;bensin;0.76;sedan
+Volvo;S60 T5 250 hk;bensin;0.76;sedan
+Volvo;S60 T6 AWD 310 hk;bensin;0.83;sedan
 Volvo;V60 B3 163 hk;bensin;0.7;kombi
 Volvo;V60 B4 197 hk;bensin;0.78;kombi
 Volvo;V60 B5 AWD 250 hk;bensin;0.85;kombi
@@ -924,6 +928,12 @@ Volvo;V60 B4 D 197 hk;diesel;0.55;kombi
 Volvo;V60 B5 D AWD 235 hk;diesel;0.6;kombi
 Volvo;V60 Cross Country B4 197 hk;bensin;0.82;kombi
 Volvo;V60 Cross Country B5 AWD 250 hk;bensin;0.88;kombi
+Volvo;V60 T4 190 hk;bensin;0.78;kombi
+Volvo;V60 T5 250 hk;bensin;0.78;kombi
+Volvo;V60 T6 AWD 310 hk;bensin;0.86;kombi
+Volvo;V60 D3 150 hk;diesel;0.58;kombi
+Volvo;V60 D4 190 hk;diesel;0.57;kombi
+Volvo;V60 D4 AWD 190 hk;diesel;0.6;kombi
 Volvo;V70 2.0 T 203 hk;bensin;0.85;kombi
 Volvo;V70 2.4 D5 163 hk;diesel;0.65;kombi
 Volvo;V90 B4 197 hk;bensin;0.8;kombi
@@ -934,15 +944,33 @@ Volvo;V90 B4 D 197 hk;diesel;0.58;kombi
 Volvo;V90 B5 D AWD 235 hk;diesel;0.62;kombi
 Volvo;V90 Cross Country B5 AWD 250 hk;bensin;0.92;kombi
 Volvo;V90 Cross Country B5 D AWD 235 hk;diesel;0.65;kombi
+Volvo;V90 T4 190 hk;bensin;0.8;kombi
+Volvo;V90 T5 250 hk;bensin;0.8;kombi
+Volvo;V90 T6 AWD 310 hk;bensin;0.91;kombi
+Volvo;V90 D3 150 hk;diesel;0.6;kombi
+Volvo;V90 D4 190 hk;diesel;0.6;kombi
+Volvo;V90 D4 AWD 190 hk;diesel;0.68;kombi
+Volvo;V90 D5 AWD 235 hk;diesel;0.68;kombi
 Volvo;S90 B4 197 hk;bensin;0.82;sedan
 Volvo;S90 B5 AWD 250 hk;bensin;0.9;sedan
 Volvo;S90 B6 AWD 300 hk;bensin;0.98;sedan
 Volvo;S90 T8 PHEV 455 hk;laddhybrid;0.58;sedan
+Volvo;S90 T4 190 hk;bensin;0.8;sedan
+Volvo;S90 T5 250 hk;bensin;0.8;sedan
+Volvo;S90 T6 AWD 310 hk;bensin;0.91;sedan
+Volvo;S90 D3 150 hk;diesel;0.6;sedan
+Volvo;S90 D4 190 hk;diesel;0.6;sedan
+Volvo;S90 D5 AWD 235 hk;diesel;0.68;sedan
 Volvo;XC40 B3 163 hk;bensin;0.75;suv
 Volvo;XC40 B4 197 hk;bensin;0.8;suv
 Volvo;XC40 B5 AWD 250 hk;bensin;0.88;suv
 Volvo;XC40 T5 PHEV 262 hk;laddhybrid;0.55;suv
 Volvo;XC40 D4 190 hk;diesel;0.6;suv
+Volvo;XC40 T3 163 hk;bensin;0.76;suv
+Volvo;XC40 T4 190 hk;bensin;0.81;suv
+Volvo;XC40 T4 AWD 190 hk;bensin;0.83;suv
+Volvo;XC40 T5 AWD 247 hk;bensin;0.87;suv
+Volvo;XC40 D3 150 hk;diesel;0.61;suv
 Volvo;XC60 B4 197 hk;bensin;0.85;suv
 Volvo;XC60 B5 AWD 250 hk;bensin;0.92;suv
 Volvo;XC60 B6 AWD 300 hk;bensin;1;suv
@@ -950,12 +978,19 @@ Volvo;XC60 T6 PHEV 350 hk;laddhybrid;0.58;suv
 Volvo;XC60 T8 PHEV 455 hk;laddhybrid;0.6;suv
 Volvo;XC60 D4 FWD 190 hk;diesel;0.62;suv
 Volvo;XC60 D5 AWD 235 hk;diesel;0.68;suv
+Volvo;XC60 T4 190 hk;bensin;0.89;suv
+Volvo;XC60 T5 AWD 250 hk;bensin;0.92;suv
+Volvo;XC60 T6 AWD 310 hk;bensin;0.95;suv
+Volvo;XC60 D3 150 hk;diesel;0.63;suv
+Volvo;XC60 D4 AWD 190 hk;diesel;0.68;suv
 Volvo;XC70 2.4 T5 AWD 254 hk;bensin;0.98;
 Volvo;XC70 D5 AWD 220 hk;diesel;0.75;
 Volvo;XC90 B5 AWD 250 hk;bensin;1.02;suv
 Volvo;XC90 B6 AWD 300 hk;bensin;1.1;suv
 Volvo;XC90 T8 PHEV 455 hk;laddhybrid;0.65;suv
 Volvo;XC90 D5 AWD 235 hk;diesel;0.75;suv
+Volvo;XC90 T5 AWD 250 hk;bensin;0.99;suv
+Volvo;XC90 T6 AWD 310 hk;bensin;1.03;suv
 Volvo;C30 1.6 100 hk;bensin;0.62;coupe
 Volvo;C30 T5 230 hk;bensin;0.98;coupe
 Volvo;C70 2.0 180 hk;bensin;0.85;cab
