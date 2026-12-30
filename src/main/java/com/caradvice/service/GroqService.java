@@ -1120,8 +1120,13 @@ public class GroqService {
             } catch (Exception ignored) {}
 
             // Laddhybridens effekt står i ice_consumption
-            if (horsepower == null && evSpec != null && iceVariant != null && "laddhybrid".equals(iceVariant.fuel()))
+            boolean volvo = VolvoLaddhybrid.ar(r.title());
+            if (horsepower == null && !volvo && evSpec != null && iceVariant != null && "laddhybrid".equals(iceVariant.fuel()))
                 horsepower = IceConsumptionService.parseHp(iceVariant.variant());
+            // Volvos T6 och T8 delar rad, så radens 455 hk får inte stå på en T6 eller en äldre T8.
+            if (volvo && evSpec != null && fuelSpec != null)
+                fuelSpec = new com.caradvice.model.FuelSpecDto(fuelSpec.consumptionLiterPerMil(), fuelSpec.gearbox(), horsepower,
+                        fuelSpec.engineVolumeLiters(), fuelSpec.fuel());
 
             // Samma verifiering för bensin-/diesel-/hybridbilar: ice_consumption-varianten som redan
             // hittades ovan (för förbrukningen) bär även riktig hk och motorbeteckning i sin variant-

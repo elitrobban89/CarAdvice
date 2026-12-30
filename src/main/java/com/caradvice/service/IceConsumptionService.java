@@ -262,7 +262,8 @@ public class IceConsumptionService {
     public java.util.Set<String> allModelNames() {
         java.util.Set<String> names = new java.util.LinkedHashSet<>();
         for (Variant v : findAll()) {
-            names.add(v.brand() + " " + modelWord(v));
+            // Ioniq Hybrid delar namn med elbilarna, och bagage och årtal hämtas per namn.
+            if (!"ioniq".equals(modelWord(v))) names.add(v.brand() + " " + modelWord(v));
         }
         return names;
     }
@@ -391,9 +392,8 @@ public class IceConsumptionService {
         List<Variant> candidates = new ArrayList<>();
         for (Variant v : findAll()) {
             if (!t.contains(normalize(v.brand()))) continue;
-            if (tokens.contains(modelWord(v))) candidates.add(v);
+            if (passar(v, t, tokens)) candidates.add(v);
         }
-        if (aldreAnGenerationen(candidates, arsmodell)) return null;
         candidates = salda(candidates, arsmodell);
         if (candidates.isEmpty()) return null;
 
@@ -448,16 +448,27 @@ public class IceConsumptionService {
         String t = normalize(CarTitle.stripYear(title));
         java.util.Set<String> tokens = titleTokens(t);
         List<Variant> rader = findAll().stream()
-                .filter(v -> t.contains(normalize(v.brand())) && tokens.contains(modelWord(v))).toList();
+                .filter(v -> t.contains(normalize(v.brand())) && passar(v, t, tokens)).toList();
         if (rader.isEmpty()) return false;
         if (aldreAnGenerationen(rader, arsmodell))
             return "hybrid".equals(drivmedel) && !t.matches(".*(toyota|lexus|honda|niro).*");
         return rader.stream().noneMatch(v -> v.fuel().equals(drivmedel));
     }
 
-    /** Motorerna som såldes årsmodellen. Utan årtal lämnas listan orörd. */
-    private static List<Variant> salda(List<Variant> motorer, Integer arsmodell) {
-        return arsmodell == null ? motorer : motorer.stream().filter(v -> arsmodell >= forstaAret(v) && arsmodell <= sistaAret(v)).toList();
+    /** "Ioniq" är också elbilarna Ioniq 5 och 6, så hybriden kräver att titeln säger hybrid. */
+    private static boolean passar(Variant v, String titel, java.util.Set<String> ord) {
+        String modell = modelWord(v);
+        return ord.contains(modell) && (!"ioniq".equals(modell) || titel.matches(".*(hybrid|\\bhev\\b).*") && !titel.contains("plug"));
+    }
+
+    /**
+     * Motorerna som såldes årsmodellen. Utan årtal lämnas listan orörd. Är bilen äldre än tabellens
+     * generation blir bara motorer med egna årtal kvar, till exempel den första Kia Niro.
+     */
+    private List<Variant> salda(List<Variant> motorer, Integer arsmodell) {
+        if (arsmodell == null) return motorer;
+        boolean aldre = aldreAnGenerationen(motorer, arsmodell);
+        return motorer.stream().filter(v -> !aldre || forstaAret(v) > 0).filter(v -> arsmodell >= forstaAret(v) && arsmodell <= sistaAret(v)).toList();
     }
 
     /**
@@ -467,7 +478,8 @@ public class IceConsumptionService {
      */
     static int forstaAret(Variant v) {
         String namn = v.variant();
-        if ("Toyota".equals(v.brand()) && namn.startsWith("C-HR 2.0")) return namn.contains("184") ? 2020 : 2024;
+        if ("Toyota".equals(v.brand()) && namn.startsWith("C-HR")) return namn.contains("122") ? 0 : namn.contains("184") ? 2020 : 2024;
+        if (namn.startsWith("Niro 1.6 GDI HEV DCT") || namn.startsWith("Ioniq")) return 2016;
         if (!"Volvo".equals(v.brand())) return 0;
         if ("laddhybrid".equals(v.fuel())) return namn.matches(".*\\b(350|455) hk.*") ? 2022 : 0;
         // T5 och T6 hade 254 och 320 hk i de första årgångarna.
@@ -479,10 +491,13 @@ public class IceConsumptionService {
     /** Sista årsmodellen, för motorer som ersattes mitt i en generation. Utan känd gräns: inget slut. */
     static int sistaAret(Variant v) {
         String namn = v.variant();
-        if ("Toyota".equals(v.brand()) && namn.startsWith("C-HR")) return namn.contains("197") ? Integer.MAX_VALUE : 2023;
+        if ("Toyota".equals(v.brand()) && namn.startsWith("C-HR")) return forstaAret(v) == 2024 ? Integer.MAX_VALUE : 2023;
+        if (namn.startsWith("Niro 1.6 GDI HEV DCT")) return 2021;
+        if (namn.startsWith("Ioniq")) return 2022;
         if (!"Volvo".equals(v.brand()) || "laddhybrid".equals(v.fuel())
                 || !namn.matches("(V60|S60|V90|S90|XC40|XC60|XC90) [TD][3-6]\\b.*")) return Integer.MAX_VALUE;
         if (namn.startsWith("XC40 T3")) return 2022;
+        if (namn.startsWith("XC90 D4")) return 2018;
         // Dieseln D5 och bensinmotorerna i XC60 och XC90 byttes ett år före de andra.
         return namn.matches("XC60 (T5|T6|D5).*|XC90 (T5|D5).*") ? 2019 : 2020;
     }
@@ -653,9 +668,8 @@ public class IceConsumptionService {
         List<Variant> candidates = new ArrayList<>();
         for (Variant v : findAll()) {
             if (!t.contains(normalize(v.brand()))) continue;
-            if (tokens.contains(modelWord(v))) candidates.add(v);
+            if (passar(v, t, tokens)) candidates.add(v);
         }
-        if (aldreAnGenerationen(candidates, arsmodell)) return null;
         candidates = salda(candidates, arsmodell);
         if (candidates.isEmpty()) return null;
 
@@ -698,9 +712,8 @@ public class IceConsumptionService {
         List<Variant> candidates = new ArrayList<>();
         for (Variant v : findAll()) {
             if (!t.contains(normalize(v.brand()))) continue;
-            if (tokens.contains(modelWord(v))) candidates.add(v);
+            if (passar(v, t, tokens)) candidates.add(v);
         }
-        if (aldreAnGenerationen(candidates, arsmodell)) return null;
         candidates = salda(candidates, arsmodell);
         if (candidates.isEmpty()) return null;
 

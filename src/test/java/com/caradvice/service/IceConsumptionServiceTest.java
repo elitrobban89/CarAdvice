@@ -341,7 +341,23 @@ class IceConsumptionServiceTest {
     void toyotaCHrFarMotornSomSaldesDaBilenByggdes() {
         assertThat(service.engineOptionsForTitle("Toyota C-HR (2018)", 2018)).isEqualTo("1.8 Hybrid 122 hk");
         assertThat(service.engineOptionsForTitle("Toyota C-HR (2021)", 2021)).contains("122", "184").doesNotContain("197");
-        assertThat(service.engineOptionsForTitle("Toyota C-HR (2024)", 2024)).isEqualTo("2.0 Hybrid 197 hk");
+        assertThat(service.engineOptionsForTitle("Toyota C-HR (2024)", 2024)).isEqualTo("1.8 Hybrid 140 hk · 2.0 Hybrid 197 hk");
+    }
+
+    @Test
+    void aldreNiroOchIoniqHybridFarSinaEgnaRader() {
+        IceGenerationService gen = mock(IceGenerationService.class);
+        when(gen.franArFor("Kia niro")).thenReturn(2022);
+        service.setIceGenerations(gen);
+        try {
+            assertThat(service.engineOptionsForTitle("Kia Niro Hybrid (2020)", 2020)).isEqualTo("1.6 GDI HEV DCT 141 hk");
+            assertThat(service.engineOptionsForTitle("Kia Niro Hybrid (2023)", 2023)).isEqualTo("1.6 GDI HEV 141 hk");
+        } finally { service.setIceGenerations(null); }
+        assertThat(service.consumptionForTitle("Hyundai Ioniq Hybrid (2021)", null, "hybrid", 2021).literPerMil()).isEqualTo(0.46);
+        for (String t : List.of("Hyundai Ioniq 5 (2022)", "Hyundai Ioniq Electric (2020)", "Hyundai Ioniq Plug-in Hybrid (2020)", "Hyundai Ioniq PHEV (2020)"))
+            assertThat(service.consumptionForTitle(t, null, null)).as(t).isNull();
+        assertThat(service.allModelNames()).doesNotContain("Hyundai ioniq");
+        assertThat(service.engineOptionsForTitle("Volvo XC90 (2017)", 2017)).contains("D4 AWD 190 hk");
     }
 
     @Test

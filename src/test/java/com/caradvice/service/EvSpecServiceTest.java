@@ -838,6 +838,24 @@ class EvSpecServiceTest {
     }
 
     @Test
+    void volvosLaddhybriderFarArsmodellensBatteriOchEffekt() {
+        when(repo.findAll()).thenReturn(List.of(new EvSpec("Volvo V60 PHEV", 3.7, 0.0, 18.8, 88, 510_000, "PHEV"),
+                new EvSpec("Volvo V60 T6", 3.7, 0.0, 18.8, 88, 510_000, "PHEV"), new EvSpec("Volvo XC90 PHEV", 7.4, 0.0, 18.8, 68, 790_000, "PHEV")));
+        assertThat(service().formatForTitle("Volvo V60 T8 (2020)", 15000).batteryKwh()).isEqualTo(11.6);
+        assertThat(service().formatForTitle("Volvo V60 T8 (2023)", 15000).batteryKwh()).isEqualTo(18.8);
+        assertThat(service().formatForTitle("Volvo XC90 T8 (2016)", 15000).batteryKwh()).isEqualTo(9.2);
+        assertThat(service().formatForTitle("Volvo V60 T6 AWD (2019)", 15000)).as("bensinmotorn").isNull();
+        assertThat(service().getSystemPowerHk("Volvo V60 T8 (2020)")).isEqualTo(390);
+        assertThat(service().getSystemPowerHk("Volvo V60 T6 Recharge (2021)")).isEqualTo(340);
+        assertThat(service().getSystemPowerHk("Volvo XC90 T8 (2016)")).isEqualTo(407);
+        assertThat(service().getSystemPowerHk("Volvo XC90 Recharge (2023)")).isEqualTo(455);
+        assertThat(service().getSystemPowerHk("Volvo V60 T6 (2024)")).isEqualTo(350);
+        assertThat(service().getSystemPowerHk("Volvo V60 Recharge (2021)")).as("T6 eller T8").isNull();
+        assertThat(service().verifiedEngineOptions("Volvo V60 Recharge (2021)")).isEqualTo("T6 340 hk · T8 390 hk · 11,6 kWh (50 km)");
+        assertThat(service().getSystemPowerHk("Kia Niro PHEV (2020)")).isEqualTo(141);
+    }
+
+    @Test
     void rechargeNarBadeLaddhybridradenOchElbilsraden() {
         // Volvo använder Recharge för BÅDA drivlinorna, så ordet betyder "laddbar" och inte
         // "laddhybrid". Skarpt i drift 2026-09-20: /api/ev-spec?car=Volvo V60 Recharge (2021)
@@ -847,7 +865,7 @@ class EvSpecServiceTest {
         EvSpec xc40  = new EvSpec("Volvo XC40 Recharge Twin", 11.0, 150.0, 75.0, 418, 600_000);
         when(repo.findAll()).thenReturn(List.of(v60, xc40));
 
-        assertThat(service().formatForTitle("Volvo V60 Recharge (2021)", 15000).wltpKm()).isEqualTo(56);
+        assertThat(service().formatForTitle("Volvo V60 Recharge (2021)", 15000).wltpKm()).isEqualTo(50);
         // ...och elbilen når fortfarande sin EGEN rad
         assertThat(service().formatForTitle("Volvo XC40 Recharge (2022)", 15000).wltpKm()).isEqualTo(418);
         // Spärren som INTE får luckras upp: en naken titel bär ingen badge, och en bensin-XC40
@@ -887,10 +905,10 @@ class EvSpecServiceTest {
         when(repo.findAll()).thenReturn(List.of(phev, t8));
 
         // Annonsens form: T8. Bara T8-raden är möjlig — PHEV-raden kräver ordet i titeln.
-        assertThat(service().formatForTitle("Volvo V90 T8 AWD (2021)", 15000).wltpKm())
+        assertThat(service().formatForTitle("Volvo V90 T8 AWD (2023)", 15000).wltpKm())
                 .isEqualTo(60);
         // AI:ns form: PHEV. Då är det tvärtom.
-        assertThat(service().formatForTitle("Volvo V90 PHEV (2021)", 15000).wltpKm())
+        assertThat(service().formatForTitle("Volvo V90 PHEV (2023)", 15000).wltpKm())
                 .isEqualTo(68);
         // Tredje formen, tillagd 2026-09-20: "Recharge" kokas ner till samma badge som PHEV,
         // så Volvos eget namn når laddhybridraden. Bär titeln BÅDA formerna ("T8 Recharge")

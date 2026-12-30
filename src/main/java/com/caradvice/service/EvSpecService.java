@@ -141,7 +141,14 @@ public class EvSpecService {
      * att {@code ice_consumption} prövas före {@code ev_spec}.
      */
     private EvSpec matchByTitle(String titel) {
-        if (titel == null) return null;
+        if (titel == null || VolvoLaddhybrid.arBensinT6(titel)) return null;
+        EvSpec rad = matcha(titel);
+        // Alla modeller har inte både en T6- och en T8-rad, men alla har en PHEV-rad.
+        if (rad == null && VolvoLaddhybrid.ar(titel)) rad = matcha(titel.replaceAll("(?i)\\bT[68]\\b", "PHEV"));
+        return VolvoLaddhybrid.forArsmodell(titel, rad);
+    }
+
+    private EvSpec matcha(String titel) {
         String title = medTabellnamn(titel);
         String cleaned = rensadTitel(title);
         String[] titleWords = cleaned.split("\\s+");
@@ -1010,6 +1017,11 @@ public class EvSpecService {
      */
     public String verifiedEngineOptions(String titel) {
         if (titel == null) return null;
+        if (VolvoLaddhybrid.ar(titel)) {
+            EvSpec rad = matchByTitle(titel);
+            String motorer = VolvoLaddhybrid.motorer(titel);
+            if (rad != null && motorer != null) return motorer + " · " + String.valueOf(rad.getBatteryKwh()).replace('.', ',') + " kWh (" + rad.getRangeKm() + " km)";
+        }
         String title = medTabellnamn(titel);
         // Samma rensning som matchByTitle, via den delade metoden: kopian som stod här saknade
         // både (?<!\w)-skyddet mot "(TU2025)" och laddhybridens ordnedkokning, så spec-chipsen
@@ -1351,21 +1363,18 @@ public class EvSpecService {
     private static final Generation A3_GEN3 = new Generation("A3 Sportback TFSI e", 2025, "audi a3");
 
     /**
-     * <b>Volvos laddhybrider har INGA generationstaggar, och det ar ett medvetet val — men en
-     * kand lucka.</b> Lamnas har som varning at nasta lasare.
+     * <b>Volvos laddhybrider har INGA generationstaggar, och det ar ett medvetet val.</b> Arsmodeller
+     * fore 2022 far sina varden av {@link VolvoLaddhybrid} sedan 2026-12-30.
      *
      * <p>Volvo bytte batteri 2022: 11,6 kWh blev 18,8 och rackvidden mer an fordubblades
      * (S60 90 km, V60 88, V90 85, XC60 76, XC90 68). Alla fem modellernas rader bar nu den NYA
-     * generationen, sa en 2020-annons far 2023 ars siffror.
+     * generationen, sa utan den klassen hade en 2020-annons fatt 2023 ars siffror.
      *
      * <p><b>Varfor inte ett generationspar som Passat och A3 fick?</b> Ett prov tvingade fram
      * svaret: {@code T6}- och {@code T8}-raderna finns for att tacka en TITELFORM
      * ({@code "Volvo V60 T6"}), inte for att beteckna en generation. Pass 1 kraver att titelns
      * ord finns i radnamnet, sa en T6-titel nas BARA av T6-raden — en ny 18,8-rad vid sidan av
-     * hade aldrig natts av {@code "Volvo V60 T6 (2024)"}. Ratt fix ar darfor att lagga in
-     * 11,6-generationen for alla fem modellerna under SINA EGNA titelformer, inte att tagga de
-     * befintliga. Det kraver matt underlag per modell (XC60 T8 2019-2021 gick ca 45 km), och
-     * det saknas.
+     * hade aldrig natts av {@code "Volvo V60 T6 (2024)"}.
      */
     private static final String VOLVO_PHEV_UTAN_GENERATIONSTAGG = "se javadoc ovan";
 
@@ -1797,6 +1806,7 @@ public class EvSpecService {
      */
     public Integer getSystemPowerHk(String title) {
         if (title == null) return null;
+        if (VolvoLaddhybrid.ar(title)) return VolvoLaddhybrid.hk(title);
         for (Versionseffekt v : VERSIONSEFFEKTER) if (v.galler(title)) return v.hk();
 
         // Hämtad effekt först: den gäller den RAD titeln matchar, så den ärver årsmodellfiltret i
@@ -1902,6 +1912,8 @@ public class EvSpecService {
     }
 
     private static final List<Versionseffekt> VERSIONSEFFEKTER = List.of(
+            new Versionseffekt(Pattern.compile("(?i)\\bNiro\\b.*(PHEV|Plug|laddhybrid)"), 1, 2021, 141),
+            new Versionseffekt(Pattern.compile("(?i)\\bIoniq\\b.*(PHEV|Plug|laddhybrid)"), 0, 0, 141),
             new Versionseffekt(Pattern.compile("(?i)\\bEQB\\b.*\\b350\\b"), 0, 0, 292),
             new Versionseffekt(Pattern.compile("(?i)\\bEQB\\b.*\\b250"), 0, 0, null),
             new Versionseffekt(Pattern.compile("(?i)\\bQ8\\b.*\\be-tron 50\\b"), 0, 0, 340),

@@ -333,6 +333,7 @@ Hyundai;i30 1.5 T-GDI 160 hk;bensin;0.68;
 Hyundai;i30 1.5 T-GDI 160 hk DCT;bensin;0.71;
 Hyundai;i30 2.0 T-GDI 275 hk N;bensin;0.98;
 Hyundai;i30 N 2.0 T-GDI 280 hk;bensin;0.98;
+Hyundai;Ioniq 1.6 GDI Hybrid 141 hk;hybrid;0.46;halvkombi
 Hyundai;Tucson 1.6 T-GDI 150 hk;bensin;0.8;suv
 Hyundai;Tucson 1.6 T-GDI 150 hk DCT;bensin;0.83;suv
 Hyundai;Tucson 1.6 T-GDI Hybrid 230 hk;hybrid;0.7;suv
@@ -403,7 +404,8 @@ Kia;Sorento 1.6 T-GDI HEV 230 hk;hybrid;0.78;suv
 Kia;Sorento 2.5 T-GDI 281 hk;bensin;1;suv
 Kia;Sorento PHEV 291 hk;laddhybrid;0.6;suv
 Kia;Sorento 2.2 CRDi 202 hk;diesel;0.78;suv
-Kia;Niro 1.6 GDI HEV 141 hk;hybrid;0.62;suv
+Kia;Niro 1.6 GDI HEV 141 hk;hybrid;0.47;suv
+Kia;Niro 1.6 GDI HEV DCT 141 hk;hybrid;0.48;suv
 Kia;Niro PHEV 183 hk;laddhybrid;0.48;suv
 Lancia;Ypsilon 1.0 Hybrid 70 hk;hybrid;0.55;halvkombi
 Land Rover;Defender 90 2.0 P300 300 hk;bensin;1.1;suv
@@ -843,6 +845,7 @@ Toyota;Corolla 2.0 Hybrid 184 hk;hybrid;0.6;
 Toyota;Corolla GR Sport 2.0 Hybrid 197 hk;hybrid;0.62;
 Toyota;Camry 2.5 Hybrid 218 hk;hybrid;0.68;sedan
 Toyota;C-HR 1.8 Hybrid 122 hk;hybrid;0.49;suv
+Toyota;C-HR 1.8 Hybrid 140 hk;hybrid;0.48;suv
 Toyota;C-HR 2.0 Hybrid 184 hk;hybrid;0.53;suv
 Toyota;C-HR 2.0 Hybrid 197 hk;hybrid;0.49;suv
 Toyota;Prius 2.5 Hybrid 223 hk;hybrid;0.52;
@@ -989,6 +992,7 @@ Volvo;XC90 B5 AWD 250 hk;bensin;1.02;suv
 Volvo;XC90 B6 AWD 300 hk;bensin;1.1;suv
 Volvo;XC90 T8 PHEV 455 hk;laddhybrid;0.65;suv
 Volvo;XC90 D5 AWD 235 hk;diesel;0.75;suv
+Volvo;XC90 D4 AWD 190 hk;diesel;0.75;suv
 Volvo;XC90 T5 AWD 250 hk;bensin;0.99;suv
 Volvo;XC90 T6 AWD 310 hk;bensin;1.03;suv
 Volvo;C30 1.6 100 hk;bensin;0.62;coupe
