@@ -176,14 +176,17 @@ prov('varje tecknad bil har en egen front i shadern', () => {
   assert.ok(BILAR[modell('Volvo EX30')].stil[0] === 17 && BILAR[modell('Volvo XC60 T8')].stil[0] === 16 && BILAR[modell('Tesla Model 3')].stil[0] === 18);
 });
 
-prov('den valda bilen ligger kvar efter körningen, och bilkortet kan visa den utan att köra', () => {
-  assert.ok(/s\.kat = val\.kat; s\.rgb = val\.rgb;/.test(kod), 'sluta() behåller bilen');
+prov('spelet finns bara medan sökningen pågår, och bilkortet visar bilen utan att köra', () => {
+  assert.strictEqual(fonster.caDrom3d.kor, undefined);
+  assert.ok(!/>Provkör</.test(huvud) && !/>Provkör</.test(kod), 'ingen provkörknapp utanför sökningen');
+  assert.strictEqual((kod.match(/korRam\(s, \{/g) || []).length, 1);
+  assert.ok(/s\.slut = true; if \(s\.kor\) \{ s\.kor\.sluta\(\);/.test(kod), 'resultatet avslutar körningen');
   assert.ok(/s\.byt = function \(kat\) \{\s*if \(kat === s\.grund\) return;/.test(kod), 'samma biltyp rör inte bilen');
-  assert.ok(huvud.includes("'visa' : 'kor'") && huvud.includes('ca-titta-bil'));
+  assert.strictEqual((huvud.match(/caDrom3d\.visa\(caProvBil/g) || []).length, 2);
   assert.strictEqual(fonster.caDrom3d.visa({ namn: 'MG5' }), false, 'innan grafikkortet svarat');
 });
 
-prov('jämförelsen har provkör och titta runt för varje bil, och fri jämförelse går efter drivlinan', () => {
+prov('jämförelsen har titta runt för varje bil, och fri jämförelse går efter drivlinan', () => {
   assert.ok(/ca-rum-plats[\s\S]{0,1500}ca-titta-bil/.test(huvud) && huvud.includes('targetEl ? caProvKat(recs[i])'));
   const kalla = huvud.slice(huvud.indexOf('function caProvKat(r)')), fn = kalla.slice(0, kalla.indexOf('\n}') + 2);
   const kat = vald => new Function('document', fn + ';return caProvKat')({ getElementById: () => ({ value: vald }) });

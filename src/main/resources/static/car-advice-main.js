@@ -3005,7 +3005,6 @@ CA_SPEC_IKON['Fördelar'] = ['#7dffc6', '<circle cx="12" cy="12" r="9"/><path cl
 CA_SPEC_IKON['Nackdel'] = ['#fca5a5', '<path d="M12 3.5L2.5 20h19z"/><path class="ca-lev-blink" d="M12 10v4.5M12 17v.3"/>'];
 CA_SPEC_IKON['Expert'] = ['#c4b5fd', '<path d="M4 5h16v11h-9l-4 4v-4H4z"/><path class="ca-lev-blink" d="M8 9h8"/><path class="ca-lev-blink ca-lev-blink2" d="M8 12h5"/>'];
 CA_SPEC_IKON['Passar dig'] = ['#f0abfc', '<circle cx="12" cy="7.5" r="4"/><path d="M4 21c.6-4.600 3.800-7 8-7s7.400 2.400 8 7"/><path class="ca-lev-blink" d="M17.500 4.500l1.500 1.500 2.800-3"/>'];
-CA_SPEC_IKON['Provkör'] = ['#3b1a5a', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M3.400 10.500l6-.3M20.600 10.500l-6-.3M12 14.600V21"/>'];
 CA_SPEC_IKON['Säkerhet'] = ['#7dd3fc', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9.5C7.5 20 4 17 4 12V6z"/><path class="ca-lev-blink" d="M8.5 12l2.5 2.5 4.5-5"/>'];
 CA_SPEC_IKON['Kostnad'] = ['#fbbf24', '<ellipse class="ca-lev-hopp" cx="12" cy="6" rx="7.5" ry="3" fill="#fbbf24" fill-opacity=".45"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>'];
 CA_SPEC_IKON['Värdeminskning'] = ['#a78bfa', '<path d="M3 4v16h18"/><g class="ca-lev-hopp"><path d="M7 7l4 4 3-2.500 5 5.500M19 10v4h-4"/></g>'];
@@ -3500,7 +3499,7 @@ function caEmblemHtml(title) {
     '#ca-cmp-val{margin:18px 0 10px;}#ca-cmp-val p{margin:0 0 8px;color:#e4defb;font-weight:700;font-size:.95rem;}#ca-cmp-val div{display:flex;flex-wrap:wrap;gap:8px;}#ca-cmp-val button{min-height:44px;margin:0;padding:8px 14px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#d6d0f3;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;box-shadow:none;}#ca-cmp-val button[aria-pressed="true"]{background:#ede9fe;color:#2b1a63;}#ca-cmp-val button:focus-visible{outline:2px solid #fff;outline-offset:2px;}' +
     '.ca-scen[style*="--ca-antal:5"] .ca-scen-spar,.ca-scen[style*="--ca-antal:4"] .ca-scen-spar{gap:10px;padding-left:12px;padding-right:12px;}' +
     '.ca-cmp .ca-kor-bil{flex:1 1 110px;min-height:46px;padding:8px 12px;border:0;border-radius:13px;font-family:inherit;font-size:.95rem;font-weight:800;color:#3b1a5a;cursor:pointer;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 4px 0 #a8573f;}.ca-cmp .ca-kor-bil:active{transform:translateY(3px);}',
-    '#ca-cards .ca-kor-rad{display:flex;flex-wrap:wrap;gap:0 14px;}#ca-cards .ca-titta-bil{padding-left:20px;}#ca-cards .ca-kor-bil{display:flex;align-items:center;gap:12px;min-height:58px;margin:16px 0 0;padding:8px 20px 8px 14px;border:0;border-radius:15px;text-align:left;font-family:inherit;font-size:1.02rem;font-weight:800;line-height:1.25;color:#3b1a5a;cursor:pointer;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 5px 0 #a8573f,0 16px 24px -10px rgba(10,4,30,.7);transition:transform .15s;}#ca-cards .ca-kor-bil:hover{transform:translateY(-2px);}#ca-cards .ca-kor-bil:active{transform:translateY(4px);}.ca-kor-bil small{display:block;font-size:.8rem;font-weight:600;color:#6b3a5e;}.ca-kor-bil[hidden]{display:none!important;}.ca-kor-bil img{flex:none;display:block;width:118px!important;height:52px!important;margin:-4px 0;}.ca-kor-bil .ca-spec-ikon{width:30px!important;height:30px!important;}@media(max-width:520px){#ca-cards .ca-kor-bil{width:100%;}}',
+    '#ca-cards .ca-kor-rad{display:flex;flex-wrap:wrap;gap:0 14px;}#ca-cards .ca-kor-bil{display:flex;align-items:center;gap:12px;min-height:58px;margin:16px 0 0;padding:8px 20px 8px 14px;border:0;border-radius:15px;text-align:left;font-family:inherit;font-size:1.02rem;font-weight:800;line-height:1.25;color:#3b1a5a;cursor:pointer;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 5px 0 #a8573f,0 16px 24px -10px rgba(10,4,30,.7);transition:transform .15s;}#ca-cards .ca-kor-bil:hover{transform:translateY(-2px);}#ca-cards .ca-kor-bil:active{transform:translateY(4px);}.ca-kor-bil small{display:block;font-size:.8rem;font-weight:600;color:#6b3a5e;}.ca-kor-bil[hidden]{display:none!important;}.ca-kor-bil img{flex:none;display:block;width:118px!important;height:52px!important;margin:-4px 0;}.ca-kor-bil .ca-spec-ikon{width:30px!important;height:30px!important;}@media(max-width:520px){#ca-cards .ca-kor-bil{width:100%;}}',
     // Vägen vidare: annonserna är det man ska trycka på och ser ut så.
     '#ca-cards .ca-kort-gor .ca-market-links{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}#ca-cards .ca-kort-gor .ca-market-links a{justify-content:space-between;gap:10px;min-height:60px;padding:9px 17px;border:0;border-radius:15px;font-size:1.12rem;font-weight:800;line-height:1.2;color:#fff;text-decoration:none;' +
       'background:linear-gradient(180deg,#a855f7,#6d4be8);box-shadow:inset 0 2px 0 rgba(255,255,255,.32),0 6px 0 #3d1b80,0 18px 26px -12px rgba(139,92,246,.8);transition:transform .18s,box-shadow .18s,filter .18s;}#ca-cards .ca-kort-gor .ca-market-links .ca-bytbil-btn{background:linear-gradient(180deg,#2f7fe0,#2456b8);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 6px 0 #14316e,0 18px 26px -12px rgba(56,130,246,.75);}',
@@ -3850,10 +3849,10 @@ function caKopplaScen(container) {
 }
 
 var CA_PROV_LACK = ['#a894ff', '#2f9df2', '#1fd08a', '#f0647c', '#f2b01e'];
-/** Bilen i 3D på provkörknappen, i samma färg som förslaget. */
+/** Bilen i 3D på knappen Titta runt, i samma färg som förslaget. */
 function caProvkorBild(r, i, kat) {
   var bild = window.caDrom3d.bild ? window.caDrom3d.bild(r.title, kat || document.getElementById('ca-category').value, CA_PROV_LACK[i % 5]) : '';
-  return bild ? '<img src="' + bild + '" alt="" width="118" height="52">' : caSpecIkon('Provkör');
+  return bild ? '<img src="' + bild + '" alt="" width="118" height="52">' : '';
 }
 
 /** Bilen som 3D-scenen vill ha den: förslagets egen färg och bilens riktiga hästkrafter. */
@@ -3872,7 +3871,7 @@ function caProvKat(r) {
   return /^(smaabil|familjebil|suv)$/.test(vald) ? vald : 'familjebil';
 }
 
-/** Provkörknapparna visas när 3D-scenen är igång, även när sökningen blev klar före den. */
+/** Knapparna Titta runt visas när 3D-scenen är igång, även när sökningen blev klar före den. */
 function caVisaProvkor() {
   if (!window.caDrom3d || !window.caDrom3d.klar) return;
   document.querySelectorAll('.ca-kor-bil[hidden]').forEach(function(btn) {
@@ -3881,7 +3880,7 @@ function caVisaProvkor() {
     window.caDrom3d.forbered(btn._bil.title, function() {
       if (!window.caDrom3d.klar) return;
       // I jämförelsen räcker fotot, så där är knapparna bara text.
-      if (!btn.closest('.ca-cmp') && !btn.classList.contains('ca-titta-bil')) btn.insertAdjacentHTML('afterbegin', caProvkorBild(btn._bil, +btn.dataset.idx));
+      if (!btn.closest('.ca-cmp')) btn.insertAdjacentHTML('afterbegin', caProvkorBild(btn._bil, +btn.dataset.idx));
       btn.hidden = false;
     });
   });
@@ -4066,8 +4065,7 @@ function caRenderCards(recommendations) {
         '</div>' +
         '<div class="ca-card-body">' +
           (caOnodig(r.whyRecommended) ? '' : '<div class="ca-why">' + caEsc(caStor(r.whyRecommended)) + '</div>') +
-          '<div class="ca-kor-rad">' + (!caStillaRorelse() ? '<button type="button" class="ca-kor-bil" hidden data-idx="' + i + '" aria-label="Provkör ' + caEsc(kortnamn) + '"><span>Provkör<small>Kör bilen i spelet</small></span></button>' : '') +
-          '<button type="button" class="ca-kor-bil ca-titta-bil" hidden data-idx="' + i + '" aria-label="Titta runt på ' + caEsc(kortnamn) + '"><span>Titta runt<small>Vrid och zooma</small></span></button></div>' +
+          '<div class="ca-kor-rad">' + '<button type="button" class="ca-kor-bil ca-titta-bil" hidden data-idx="' + i + '" aria-label="Titta runt på ' + caEsc(kortnamn) + '"><span>Titta runt<small>Vrid och zooma</small></span></button></div>' +
           (prosHtml || !caOnodig(con) ? '<div class="ca-dom">' + (prosHtml ? '<ul class="ca-pros" aria-label="Fördelar">' + prosHtml + '</ul>' : '') +
           (caOnodig(con) ? '' : '<div class="ca-dom-minus">' + caSpecIkon('Nackdel') + '<div class="ca-con" aria-label="Nackdel">' + caEsc(caStor(con)) + '</div></div>') + '</div>' : '') +
           caSpecHtml(r, egna.delar) +
@@ -4108,13 +4106,13 @@ function caRenderCards(recommendations) {
     caRitaJamforval(recommendations);
     caIkonVila(container.querySelectorAll('.ca-spec-del'));
     caWireFeedback(container);
-    // Provkörningen: samma kaross som i sökningen, förslagets egen färg och bilens riktiga hästkrafter
+    // Titta runt: samma kaross som i sökningen och förslagets egen färg
     var provKat = document.getElementById('ca-category').value;
     container.querySelectorAll('.ca-kor-bil').forEach(function(btn) {
       btn._bil = recommendations[+btn.dataset.idx];
       btn.addEventListener('click', function() {
         var i = +btn.dataset.idx;
-        window.caDrom3d[btn.classList.contains('ca-titta-bil') ? 'visa' : 'kor'](caProvBil(recommendations[i], i, provKat, document.getElementById('ca-kort-' + i)));
+        window.caDrom3d.visa(caProvBil(recommendations[i], i, provKat, document.getElementById('ca-kort-' + i)));
       });
     });
     caVisaProvkor();
@@ -4393,7 +4391,6 @@ function caStapelHtml(recs, id, data, fri) {
         '<span class="ca-tavla-foto"><span id="' + id + '-ram-' + i + '" style="display:none"><img id="' + id + '-bild-' + i + '" alt=""></span></span>' +
         '<span class="ca-tavla-rad">' + caCmpEmblem(r.title, 'var(--ca-ton)') + '<span>' + n + '</span></span></div>' + caSummering(r, fri, recs) +
         '<div class="ca-kor-rad">' +
-          (!caStillaRorelse() ? '<button type="button" class="ca-kor-bil" hidden data-idx="' + i + '" aria-label="Provkör ' + n + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.400"/><path d="M3.500 10.500c5-1.700 12-1.700 17 0M12 14.400V21"/></svg><span>Provkör</span></button>' : '') +
           '<button type="button" class="ca-kor-bil ca-titta-bil" hidden data-idx="' + i + '" aria-label="Titta runt på ' + n + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500l6 3.200v6.600l-6 3.200-6-3.200V7.700zM6 7.700l6 3.200 6-3.200M12 10.900v6.600"/><path d="M2.500 15.500c1.300 3.300 5.200 5.500 9.500 5.500s8.200-2.200 9.500-5.500M21.800 19l-.3-3.500-3.300 1"/></svg><span>Titta runt</span></button></div></div>';
     }).join('') + '</div>' +
     caKuberHtml(recs, data.filter(function(m) { return !caArKostnad(m); })) + '</div>';
@@ -4770,7 +4767,7 @@ function caRenderCompare(recs, targetEl) {
     btn._bil = recs[i];
     btn._kat = targetEl ? caProvKat(recs[i]) : document.getElementById('ca-category').value;
     btn.addEventListener('click', function() {
-      window.caDrom3d[btn.classList.contains('ca-titta-bil') ? 'visa' : 'kor'](caProvBil(recs[i], i, btn._kat, cmp.querySelector('.ca-cmp')));
+      window.caDrom3d.visa(caProvBil(recs[i], i, btn._kat, cmp.querySelector('.ca-cmp')));
     });
   });
   caVisaProvkor();

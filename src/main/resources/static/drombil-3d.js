@@ -1208,7 +1208,7 @@
       '<button type="button" class="ca-kor-x" aria-label="Avsluta provkörningen">Avsluta</button>';
     ram.appendChild(hud);
     function q(k) { return hud.querySelector(k); }
-    q('.ca-kor-namn').textContent = namn + (val.visaHk ? ' · ' + val.hk + ' hk' : '');
+    q('.ca-kor-namn').textContent = namn;
     var ord = q('.ca-kor-ord'), sagt = null, visare = q('.ca-varv-visare'), tal = q('.ca-varv-tal'), om = q('.ca-kor-om'), tidf = q('.ca-kor-tid');
     function sag(t) { if (t !== sagt) { sagt = t; ord.textContent = t; ord.classList.remove('ca-kor-pop'); void ord.offsetWidth; ord.classList.add('ca-kor-pop'); } }
     function pa(mal, typ, f, val2) { mal.addEventListener(typ, f, val2); nodslapp.push(function () { mal.removeEventListener(typ, f, val2); }); }
@@ -1248,22 +1248,26 @@
     }
     pa(document, 'keydown', tangent); pa(document, 'keyup', tangent); pa(window, 'blur', function () { styr.gas = styr.broms = false; });
     var klar = false, sluten = false;
+    function sparaRekord() {
+      if (g.omkorda <= rekord) return false;
+      rekord = g.omkorda; try { localStorage.setItem('ca-kor-rekord', rekord); } catch (e) {}
+      return true;
+    }
     function mal() {
       klar = true; styr.gas = styr.broms = false;
-      var nytt = g.omkorda > rekord; if (nytt) { rekord = g.omkorda; try { localStorage.setItem('ca-kor-rekord', rekord); } catch (e) {} }
+      var nytt = sparaRekord();
       var ruta = document.createElement('div'); ruta.className = 'ca-kor-mal'; ruta.setAttribute('role', 'status');
-      ruta.innerHTML = '<strong></strong><p></p><div><button type="button" class="ca-kor-igen">Kör igen</button><button type="button" class="ca-kor-klar"></button></div>';
+      ruta.innerHTML = '<strong></strong><p></p><div><button type="button" class="ca-kor-igen">Kör igen</button><button type="button" class="ca-kor-klar">Klar</button></div>';
       ruta.querySelector('strong').textContent = g.omkorda + (g.omkorda === 1 ? ' omkörd bil' : ' omkörda bilar');
       ruta.querySelector('p').textContent = (g.stracka / 1000).toFixed(1).replace('.', ',') + ' km på en minut. ' + (nytt ? 'Nytt rekord!' : 'Ditt rekord är ' + rekord + '.') + (g.krossade ? ' Du krossade ' + g.krossade + (g.krossade === 1 ? ' bil.' : ' bilar.') : g.krockar ? '' : ' Inte en enda smäll.');
-      ruta.querySelector('.ca-kor-klar').textContent = val.tillbaka && val.tillbaka.isConnected ? 'Tillbaka till bilen' : 'Klar';
       ruta.querySelector('.ca-kor-igen').addEventListener('click', function () { ruta.remove(); hud.classList.remove('ca-kor-over'); g = korStart(val.hk, val.kg, val.el); spel.g = g; klar = false; s.puffar = []; s.spar = null; sagt = null; vack(); });
-      ruta.querySelector('.ca-kor-klar').addEventListener('click', function () { var t = val.tillbaka; sluta(); if (t && t.isConnected) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      ruta.querySelector('.ca-kor-klar').addEventListener('click', sluta);
       hud.classList.add('ca-kor-over'); hud.appendChild(ruta); ord.textContent = '';
     }
     function sluta() {
-      if (sluten) return; sluten = true;
+      if (sluten) return; sluten = true; sparaRekord();
       nodslapp.forEach(function (f) { f(); }); hud.remove(); ram.parentNode.classList.remove('ca-korlage');
-      s.kor = null; s.puffar = []; s.spar = null; s.kat = val.kat; s.rgb = val.rgb; s.ut = null; skylt(); s.x = 0; s.sport = -40; vack();
+      s.kor = null; s.puffar = []; s.spar = null; vack();
     }
     var spel = { g: g, styr: styr, sluta: sluta, val: val, bak: 0, fram: 0,
       visa: function () {
@@ -1325,7 +1329,7 @@
     var pek = {}, rorde = 0;
     function fingrar() { return Object.keys(pek).map(function (k) { return pek[k]; }); }
     function mellan() { var f = fingrar(); return f.length > 1 ? Math.hypot(f[0][0] - f[1][0], f[0][1] - f[1][1]) : 0; }
-    c.addEventListener('pointerdown', function (e) { if (s.kor) return; pek[e.pointerId] = [e.clientX, e.clientY]; s.fart = 0; try { c.setPointerCapture(e.pointerId); } catch (x) {} c.classList.add('ca-3d-drar'); });
+    c.addEventListener('pointerdown', function (e) { pek[e.pointerId] = [e.clientX, e.clientY]; s.fart = 0; try { c.setPointerCapture(e.pointerId); } catch (x) {} c.classList.add('ca-3d-drar'); });
     c.addEventListener('pointermove', function (e) {
       var p = pek[e.pointerId]; if (!p) return;
       rorde = e.timeStamp; var fore = mellan(), dx = e.clientX - p[0], dy = e.clientY - p[1]; pek[e.pointerId] = [e.clientX, e.clientY];
@@ -1337,7 +1341,6 @@
     c.addEventListener('wheel', function (e) { if (!s.titta || e.ctrlKey) return; e.preventDefault(); s.zoom = inom(s.zoom * Math.exp(-e.deltaY * .0012), ZOOM); if (stilla()) enGang(); }, { passive: false });
     s.rita = function (dt, tid) {
       var m = matt(c); if (!m) return;
-      if (s.kor) { ritaKor(s, m, dt, tid); return; }
       if (!fingrar().length) { s.vrid += s.fart * dt; s.fart *= Math.exp(-dt * (s.titta ? 7 : 2.6)); }
       // still går mjukt från 0 (bilen rullar) till 1 (tittläget)
       s.still = stilla() ? +s.titta : inom(s.still + (s.titta ? dt : -dt) * 1.7, [0, 1]);
@@ -1360,7 +1363,6 @@
     s.byt = function (kat) {
       if (kat === s.grund) return;
       s.grund = kat; valdBil = null;
-      if (s.kor) s.kor.sluta();
       s.visa(kat, null); skylt();
     };
     /** Kör fram en annan bil. Utan rgb får den sin egen färg. */
@@ -1374,6 +1376,33 @@
   }
 
   /** Burnouten medan sökningen pågår. Förloppet kommer från caBurnLage, som även SVG-scenen läser. */
+  /**
+   * Scenen medan sökningen pågår: burnouten, och spelet för den som hellre kör än väntar (2026-12-30, förut
+   * låg det på varje bilkort). Funktionen som returneras avslutar båda, så resultatet tar alltid över.
+   */
+  var sokning = null;
+  function vantespel(s, ram, kat) {
+    if (stilla()) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'ca-kor-start';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M3.400 10.500l6-.3M20.600 10.500l-6-.3M12 14.600V21"/></svg>Kör medan du väntar';
+    b.addEventListener('click', function () {
+      var txt = document.querySelector('.ca-kat-panel .ca-chip-aktiv .ca-chip-txt'), el = /^(elbil|laddhybrid)$/.test(kat);
+      s.puffar = []; s.spar = null;
+      s.kor = korRam(s, { kat: kat, el: el, kg: vikt(BILAR[kat], el), namn: txt ? txt.textContent : 'Provkörning', hk: HK[kat] || 150 });
+      var r = ram.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > window.innerHeight) ram.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      vack();
+    });
+    ram.removeAttribute('aria-hidden');
+    ram.querySelector('.ca-vag').appendChild(b);
+  }
+  /** Den som håller i mellanslag eller en pil när bilarna kommer ska inte rulla förbi dem. */
+  function slappTangent() {
+    function stopp(e) { if (/^( |Arrow)/.test(e.key) && e.repeat) e.preventDefault(); }
+    function bort() { document.removeEventListener('keydown', stopp, true); document.removeEventListener('keyup', bort, true); }
+    document.addEventListener('keydown', stopp, true); document.addEventListener('keyup', bort, true);
+  }
+
   function sokscen(ram) {
     var c = ny('ca-3d-scen'), s = { c: c, alltid: true, t: 0, gatt: 0, puffar: [], bak: 0, fram: 0, syns: true, spar: null }, kat = valdKat(), m0 = BILAR[kat];
     var andra = Object.keys(KORT_TON).filter(function (k) { return k !== kat; }).map(function (k, i) { return { kat: k, x: 26 + i * 17, z: -3.5, snurr: 0, bak: 0, fart: 12 }; });
@@ -1382,6 +1411,7 @@
     s.rita = function (dt, tid) {
       if (!c.isConnected) { s.slut = true; return; }
       var m = matt(c); if (!m) return;
+      if (s.kor) { ritaKor(s, m, dt, tid); return; }
       s.t += dt;
       var l = window.caBurnLage(stilla() ? 2 : s.t), dx = l.fart * 13 * dt;
       s.gatt += dx; s.fram -= 0; s.fram += dx / m0.hjul[2]; s.bak += dx / m0.hjul[2] + l.spinn * 34 * dt;
@@ -1406,8 +1436,9 @@
       if (visare) { visare.setAttribute('transform', 'rotate(' + (-120 + 240 * l.varv).toFixed(1) + ' 40 40)'); visare.parentNode.style.setProperty('--v', Math.min(1, l.varv).toFixed(3)); }
       var kmh = Math.round(l.fart * 36); if (tal && kmh !== sist) { tal.textContent = kmh; sist = kmh; }
     };
+    vantespel(s, ram, kat);
     scener.push(s); vack();
-    return function () { s.slut = true; };
+    return sokning = function () { sokning = null; s.slut = true; if (s.kor) { s.kor.sluta(); slappTangent(); } };
   }
 
   /** Bilarna på kategorikorten. Bara den valda och den man pekar på rör sig. */
@@ -1481,12 +1512,12 @@
       // Rubrikscenen. SVG-scenen under släcks helt, så att dess animationer inte kostar något.
       '.ca-3d .ca-vag{--vs:1;height:250px;}.ca-3d .ca-vag .ca-vag-scen{display:none;}.ca-3d.ca-vagram{transform:none;}',
       '.ca-3d-scen{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y;animation:ca-3d-in .7s ease-out both;}.ca-3d-drar{cursor:grabbing;}@keyframes ca-3d-in{from{opacity:0}}',
-      '#ca-sok-scen .ca-3d-scen{cursor:default;pointer-events:none;}.ca-3d .ca-varv{width:96px;height:96px;filter:none;}',
+      '#ca-sok-scen .ca-3d-scen{cursor:default;pointer-events:none;}#ca-sok-scen.ca-korlage .ca-vag>.ca-varv,#ca-sok-scen.ca-korlage .ca-vag>.ca-kor-start{display:none;}.ca-3d .ca-varv{width:96px;height:96px;filter:none;}',
       '#ca-hero .ca-3d.ca-vagram{border-radius:22px;box-shadow:0 0 0 1px rgba(255,214,170,.35),0 9px 0 #150d33,0 34px 60px -22px rgba(255,122,92,.6);}',
       // Provkörningen
       '#ca-wrap .ca-kor-start{position:absolute;left:14px;bottom:14px;z-index:2;display:flex;align-items:center;gap:9px;min-height:46px;margin:0;padding:0 18px 0 13px;border:0;border-radius:14px;font-size:1rem;font-weight:800;line-height:1;font-family:inherit;color:#3b1a5a;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 4px 0 #a8573f,0 12px 22px -8px rgba(10,4,30,.8);cursor:pointer;transition:transform .15s;}#ca-wrap .ca-kor-start:hover{transform:translateY(-2px);}#ca-wrap .ca-kor-start:active{transform:translateY(3px);}.ca-kor-start svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;}.ca-korlage .ca-kor-start{display:none!important;}',
       // Tittläget. touch-action släpps bara där, annars går det inte att rulla sidan med fingret på scenen.
-      '#ca-wrap .ca-kor-start.ca-titta{left:auto;right:14px;}.ca-tittlage .ca-3d-scen{touch-action:none;}.ca-vald-namn{position:absolute;left:14px;top:12px;z-index:2;max-width:calc(100% - 100px);padding:7px 12px;border-radius:10px;font-size:.88rem;font-weight:700;line-height:1.2;color:#fff;background:rgba(18,11,42,.78);pointer-events:none;}.ca-vald-namn[hidden],.ca-korlage .ca-vald-namn{display:none;}',
+      '#ca-wrap .ca-kor-start.ca-titta{left:auto;right:14px;}.ca-tittlage .ca-3d-scen{touch-action:none;}.ca-vald-namn{position:absolute;left:14px;top:12px;z-index:2;max-width:calc(100% - 100px);padding:7px 12px;border-radius:10px;font-size:.88rem;font-weight:700;line-height:1.2;color:#fff;background:rgba(18,11,42,.78);pointer-events:none;}.ca-vald-namn[hidden]{display:none;}',
       '.ca-titta-zoom{display:none;position:absolute;right:14px;top:12px;z-index:2;gap:8px;}.ca-tittlage .ca-titta-zoom{display:flex;}#ca-wrap .ca-titta-zoom button{width:44px;height:44px;margin:0;padding:0;border:0;border-radius:12px;font-size:1.5rem;font-weight:700;line-height:1;font-family:inherit;color:#fff;background:rgba(18,11,42,.82);cursor:pointer;}#ca-wrap .ca-titta-zoom button:focus-visible{outline:3px solid #fff;outline-offset:3px;}',
       '.ca-3d.ca-korlage .ca-vag,.ca-3d.ca-tittlage .ca-vag{height:410px;}.ca-korlage .ca-3d-scen{cursor:default;}.ca-kor-hud{position:absolute;inset:0;z-index:3;pointer-events:none;color:#fff;user-select:none;-webkit-user-select:none;}.ca-kor-hud button{pointer-events:auto;font-family:inherit;}',
       '.ca-kor-topp{position:absolute;left:14px;top:12px;right:124px;display:flex;flex-wrap:wrap;gap:7px;}.ca-kor-topp>*{padding:7px 12px;border-radius:10px;font-size:.88rem;font-weight:700;line-height:1.2;background:rgba(18,11,42,.78);}.ca-kor-topp i{display:inline-block;min-width:1.1em;font-style:normal;font-weight:800;color:#ffd08a;font-variant-numeric:tabular-nums;text-align:right;}',
@@ -1538,7 +1569,7 @@
   }
   /** Tittläget: bilen stannar, scenen blir högre och det går att vrida, luta och zooma. */
   function titta(pa, tillbaka) {
-    var s = rubrik, vag = s && s.c.parentNode; if (!s || dod || (pa && s.kor)) return;
+    var s = rubrik, vag = s && s.c.parentNode; if (!s || dod) return;
     var hem = s.hem; s.hem = pa ? tillbaka || null : null;
     if (s.titta === pa) return;
     s.titta = pa; if (pa) s.lyft = .09;
@@ -1554,7 +1585,6 @@
   /** Ett förslag ställs i scenen utan att köras. */
   function visaBil(val) {
     if (!rubrik || dod) return false;
-    if (rubrik.kor) rubrik.kor.sluta();
     var kat = modell(val.namn) || (BILAR[val.kat] ? val.kat : valdKat());
     valdBil = val; rubrik.visa(kat, fargAv(val, kat)); skylt();
     titta(true, val.tillbaka); rullaTill(); return true;
@@ -1579,31 +1609,12 @@
       e.preventDefault(); vack();
     });
   }
-  /** Knappen i scenen. Den kör det förslag man senast valde, annars bilen i kategorin. */
-  function korknapp(ram) {
-    if (stilla()) return;
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'ca-kor-start';
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M3.400 10.500l6-.3M20.600 10.500l-6-.3M12 14.600V21"/></svg>Provkör';
-    b.addEventListener('click', function () { kor(valdBil); });
-    ram.querySelector('.ca-vag').appendChild(b);
-  }
-  function kor(val) {
-    if (!rubrik || dod || stilla()) return false;
-    if (rubrik.kor) rubrik.kor.sluta();
-    rubrik.hem = null; titta(false);
-    valdBil = val || null; skylt();
-    var grund = val && BILAR[val.kat] ? val.kat : valdKat(), kat = (val && modell(val.namn)) || grund, txt = document.querySelector('.ca-kat-panel .ca-chip-aktiv .ca-chip-txt');
-    var el = val ? !!val.el : /^(elbil|laddhybrid)$/.test(grund);
-    rubrik.ut = null; rubrik.puffar = []; rubrik.spar = null;
-    rubrik.kor = korRam(rubrik, { kat: kat, el: el, kg: vikt(BILAR[kat], el), namn: val ? val.namn : txt ? txt.textContent : 'Provkörning', hk: Math.round((val && val.hk) || HK[grund] || 150), visaHk: !!(val && val.hk), rgb: fargAv(val, kat), tillbaka: val && val.tillbaka });
-    rullaTill(); vack(); return true;
-  }
   function start() {
     var hero = document.getElementById('ca-hero'), ram = hero && hero.querySelector('.ca-rubrikrad .ca-vagram');
     if (!hero || !ram) return;
     css(); hero.classList.add('ca-3d-pa');
     ram.classList.add('ca-3d'); rubrik = rubrikscen(ram.querySelector('.ca-vag'));
-    ram.removeAttribute('aria-hidden'); korknapp(ram); tittknapp(ram);
+    ram.removeAttribute('aria-hidden'); tittknapp(ram);
     byggKort(); laddbilder(); sidbild(valdKat());
     window.caDrom3d.klar = true;
     if (window.caUpdateSliderFill) window.caUpdateSliderFill();
@@ -1617,7 +1628,7 @@
     dod = true; window.caDrom3d.klar = false;
     var hero = document.getElementById('ca-hero'); if (!hero) return;
     hero.classList.remove('ca-3d-pa');
-    if (rubrik && rubrik.kor) rubrik.kor.sluta();
+    if (sokning) sokning();
     Array.prototype.forEach.call(document.querySelectorAll('.ca-tittlage'), function (e) { e.classList.remove('ca-tittlage'); });
     Array.prototype.forEach.call(document.querySelectorAll('.ca-kor-start,.ca-kor-bil,.ca-titta-zoom,.ca-vald-namn'), function (e) { e.remove(); });
     Array.prototype.forEach.call(document.querySelectorAll('.ca-3d'), function (e) { e.classList.remove('ca-3d'); });
@@ -1630,7 +1641,7 @@
     modell: modell, MODELLER: MODELLER,
     /** Kör klar() när bilens egna program är byggt, eller direkt när den inte har något. */
     forbered: function (namn, klar) { var k = this.klar && modell(namn); if (k) tecknad(BILAR[k], klar); else klar(); },
-    /** Bilen som bild, snett framifrån. Till provkörknappen på bilkortet. */
+    /** Bilen som bild, snett framifrån. Till knappen Titta runt på bilkortet. */
     bild: function (namn, kat, lack, vinkel, bredd) {
       if (!this.klar || dod) return '';
       var c = document.createElement('canvas'), k = modell(namn) || (BILAR[kat] ? kat : valdKat()); bredd = bredd || 300; var hojd = Math.round(bredd * .44); borja(bredd, hojd);
@@ -1638,11 +1649,10 @@
       var m = BILAR[k]; ritaBil(anvandBil(kamera(vinkel === undefined ? .72 : vinkel, .13, 24, [0, m.tak * .5, 0], Math.max(.0096 * m.L, .0262 * m.tak), bredd / hojd)), k, { snurr: .3, bak: .8, rgb: lack ? lin(m.egenLack || lack) : null }, false);
       kopiera(c, bredd, hojd); return c.toDataURL();
     },
-    kor: function (val) { return !!this.klar && kor(val); },
     /** Ställer förslaget i scenen högst upp, så att man kan titta runt på det utan att köra. */
     visa: function (val) { return !!this.klar && visaBil(val); },
     byt: function (kat) { if (!this.klar || !BILAR[kat]) return; if (rubrik) rubrik.byt(kat); sidbild(kat); vack(); },
-    sok: function (ram) { if (!this.klar) return null; if (rubrik && rubrik.kor) rubrik.kor.sluta(); if (rubrik) { rubrik.hem = null; titta(false); } ram.classList.add('ca-3d'); return sokscen(ram); }
+    sok: function (ram) { if (!this.klar) return null; if (rubrik) { rubrik.hem = null; titta(false); } ram.classList.add('ca-3d'); return sokscen(ram); }
   };
 
   // Ytan skapas när sidan har laddat klart och har en lucka. Mitt i laddningen är grafikprocessen
