@@ -1,5 +1,157 @@
 # Morgonfix-logg
 
+## 2026-12-31
+
+**DOM: KOLLA** — inget trasigt i drift, men bagage-ompröningen (3f) har inte
+nått sin källa på minst 4 nätter och generationsårens missar är fortsatt
+19/19 `ej-hittad` (inget nytt, känt sedan 12-24).
+
+**Grundkollen:** a) lastScrapeFinishedAt 2026-12-31 00:28:23 (inom
+vintertidsfönstret). b) deployad commit 86a006a, matchar `origin/main`
+HEAD. c) status OK. d) uptimeSeconds 8539 (~2,4 h) — appen startade om
+22:13 UTC, en bit före nattkedjan (23:00 UTC); ingen färsk omstart i
+kedjans eget fönster.
+
+**evSpecs/cargo/models-fallet är LÖST (inte av natten, av `main`):** en
+lång rad commits direkt på `main` i kväll (`3b6b4ef`...`86a006a`, "Elbilar
+får aldrig växelsteg...", "Äldre Volvo-laddhybrider får rätt batteri...",
+"Golf GTE, Passat GTE och första A3 e-tron visar sitt batteri" m.fl.) la
+till ev_spec- och ice_consumption-rader för många laddhybrider/äldre
+elbilar. evSpecs 676→**701** (+25), ice_consumption 960→**999** (+39,
+räknat baklänges), cargo total 1895→**1897** (+2, cargo-specs egna "2 nya
+bilnamn"), models 2385→**2410**, variants 3531→**3597**. Kontrollräkning
+**1897+701+999=3597=variants**, går ihop — ingen förlorad rad, ren
+utökning. Ny baslinje skriven (ingen LARM i natt).
+
+**Bagagelarmet (3f) — AVVIKELSE, inte OK-stillestånd:** KB=11 (7
+omprövningar), medVolym 1066 (still) / bagageMissar 873 (still). O(7) är
+INTE ≈ KB(11) och, viktigare: `/api/admin/cargo-specs/missar` visar att
+INGEN rad fått en ny `provadDag` sedan **2026-12-27** (4 nätter: 28, 29,
+30, 31 saknas helt). Render-loggen förklarar varför: samtliga 11 försök i
+natt (`AutoDataCargoFillService`/`AutoDataScraperService`) gav **HTTP 403
+från https://www.auto-data.net/en/allbrands** — jobbet nådde aldrig
+källan, så ingen rad hann bli vare sig fylld eller ett nytt nej (koden
+skriver bara `noteraMiss` på ett tolkat "ingen volym"-svar, aldrig på ett
+nätverksfel — se `AutoDataCargoFillService.fyllSaknadeVolymer`, rad
+196-204). `auto-data 403` har synts i loggen några nätter (nämnt kort
+12-30) men inte tidigare kopplats till att hela bagage-ompröningen stått
+stilla sedan 12-27. www.auto-data.net går inte att nå från den här
+sessionen för att undersöka vidare (Allowed domains). Ingen kodfix
+möjlig härifrån — det är ett läge hos källan, inte i vår kod.
+
+**Generationsåren (3a):** total 291, missar 19 (310, stämmer). Oförändrat
+sedan 12-24: samtliga 19 missar är `ej-hittad`, 0 `vakten-avstod` (mot det
+friska mönstret 16/3, bl.a. **BMW 316d** — tidigare en stängd
+vakten-avstod-fråga — står nu som ej-hittad). forsöktDag 2026-12-20 (11
+dagar, 19 kvar till fönstret stänger). Ingen ny rörelse i natt
+(generationsår 0 av 0 kvar) — känt läge, ingen ny avvikelse.
+
+**vPIC-vakten:** kontrollerade 291, hoppade 0, vpicAnrop 275, OK 126,
+INGEN_DATA 165, AVVIKER **0** — matchar referensen exakt.
+
+**Drivmedelsräknaren:** total 532, el 445, ice 87, manuella 16 — exakt
+referensen, ingen flip bland de elva el-raderna eller de fem handsatta
+ice-raderna.
+
+**Kategorivakten:** totalt 2 (iBufferten 2, uptimeSeconds 8539/~2,4 h).
+Två nya utslag, vakten gjorde sitt jobb (kategori strukits till tomt):
+**Volkswagen Golf** (web-insights, motsägelse "volkswagen golf är ingen
+småbil") och **Tesla Model S** (web-insights, motsägelse "tesla model s
+är en lyx- eller sportbil"). Ingen åtgärd — informativt.
+
+**Kommandevakten:** annonskollen gav **0 LARM / 12 GRANSKA / 0
+ANNAN_DRIVLINA / 33 INGA_ANNONSER** på 45 bilar / 81 rader (+1 rad mot
+baslinjen). Nattens enda nya rad, **Tesla Cybertruck (2710)**, kom in via
+`WebInsightScraperService`s extravakt [M3/kommande] och fick INGA_ANNONSER
+(0 Blocket-annonser) — korrekt parkerad, ingen bil säljs i Sverige ännu.
+Inga nya kö-beslut i natt; `atgarder.json` skrivs om med tom lista
+(oförändrad).
+
+**Splashvakten:** skriptets egen dom LARM (exitkod 2), men **verifierat
+med `curl -v`**: Databaser/Dokumentläsaren/Fångdjupet/Java-labbar
+(databaswebb/dokumentlasaren/fangdjupet/java-labbar.onrender.com) nekas av
+den här sessionens agentproxy — `connect_rejected, HTTP 403 (this
+session's network settings don't allow this host)` — ett
+Allowed domains-gap i den här sessionen, INTE ett apphaveri (samma
+slutsats som 12-30). Övriga sex appar OK (Java 27.0.1.1, Spring Boot
+4.2.0/4.2.1, PostgreSQL 18.7). **Ny VARNING:** Elbilsladdning använder nu
+`api.riksbank.se` (valutakurser, se commit `ad252f8` "Valutakurserna
+hämtas från Riksbanken...") men saknar en splashrad för det — namnges här,
+ändras inte (annat repo).
+
+**Laddtips:** ingen ny rad. `ev-fact-candidates?efterId=2706` gav bara en
+kandidat (2714, Tesla Model 3 NHTSA-dörrhandtag) som inte är en
+laddnings-/räckviddsfakta trots temastämpeln "laddning" — ingen kandidat
+höll.
+
+**Bilvideorna:** 1 ny rad i `videor` (taket 8, äldsta borttagen:
+Alriks Bilars "Kan Tesla Model Y eller Polestar 4 SUV slå Volvo EX60?",
+12-23): Elbilsmagasinets årskrönika "Tack för 2026 | Kände panik men blev
+ändå bäst" (gKAALwEpbSs, 2026-12-30) — titeln säger inget om innehållet,
+beskrivningen bekräftar en bred elbilsmarknads-krönika. Inga nya
+`titlar`- eller `dolda`-kandidater bland de senaste 7 dygnens klipp från
+Alriks Bilar, Elbilsmagasinet, BilTV med Perstad och Autogefühl (de övriga
+fyra kanalerna har inget nytt sedan 11-25 till 12-17, under 60-dagars
+gränsen). `BilvideoUrvalServiceTest` grön.
+
+**Elbilsnyheter:** 26 rubriker gicks igenom (CarUp 8, Auto Motor & Sport
+11, M3 7), alla tre källor svarar, nyaste 2026-12-30 (igår). Ingen
+uppenbar reklam/dubblett/icke-elbilsrubrik hittades — filen lämnas orörd.
+carup.se/automotorsport.se/m3.se går inte att läsa från den här sessionen
+för djupare kontroll av enskilda rubriker.
+
+**Bästa elbilarna / Leasingpriserna:** orörda — www.m3.se, www.kia.com och
+leasabil.com är fortsatt oåtkomliga från den här sessionens nätverk
+(Allowed domains).
+
+**Elprisremsan (13b, var natt):** `/api/elkostnad` 200 OK (energiskatt
+36,0 öre, nätavgift 28,0 öre), men `kontrollerad` är **2026-12-13 (18
+dagar)** — måndagskontrollen är missad minst en gång. Försökte göra den i
+natt: www.skatteverket.se, vattenfalleldistribution.se och www.ellevio.se
+är alla oåtkomliga från den här sessionen. `bilresa.onrender.com`
+elprisetjustnu är färskt (uppdaterat för 4 min sedan).
+
+**Övrigt (inte nattkedjan):** GroqService hade flera 429/schemafel kl
+23:14 igår kväll i AI-rekommendationerna (budgetbil-sökning) — löstes av
+egna fallbacker i appen, ingen åtgärd, nämns bara för fullständighet.
+
+### Morgonfixen
+- **Gren:** `auto/morgonfix` fanns inte på `origin` — ny omgång från
+  `origin/main` (86a006a).
+- **Kodfix:** ingen (inget entydigt att belägga — auto-data.net-403 är ett
+  källäge, inte ett kodfel; se Bagagelarmet ovan).
+- **Kö-beslut (atgarder.json):** inga nya (se Kommandevakten). Filen
+  oförändrad (tom lista).
+- **Baslinjen:** ny baslinje skriven (`scripts/mat-baslinje.js`,
+  kontrollräkning 3597/3597 går ihop).
+- **Bilvideorna:** se ovan, 1 ny rad, 1 borttagen.
+- **Laddtips, Elbilsnyheter, Bästa elbilarna, Leasingpriserna:** oförändrade
+  (se respektive avsnitt ovan).
+- Bygg (`JAVA_HOME=/opt/jdk-27 mvn -q -DskipTests package`) grönt.
+  Riktat prov `BilvideoUrvalServiceTest` grönt. Ändrade filer: 2
+  (`baslinje.json`, `bilvideor.json`) — `baslinje.json` räknas inte mot
+  taket (ramar rad 8), så 1 av 5. 0 kodrader ändrade, 0 datarader i
+  `atgarder.json`.
+- **Väntar på dig:**
+  - **Bagagelarmet:** auto-data.net svarar 403 på alla förfrågningar,
+    minst 4 nätter i rad (sedan 12-27) — bagage-ompröningen står still.
+    Kräver antingen att källan öppnar upp igen av sig själv eller en
+    undersökning av varför (UA/IP-spärr?) — går inte att testa härifrån
+    (domänen är inte i Allowed domains).
+  - Generationsårens `ej-hittad`-mönster (19/19, inkl. BMW 316d) är
+    fortsatt omvänt mot det friska 16/3 — oförändrat sedan 12-24, ingen
+    ny information i natt men lyfts igen tills någon tittar på uppslaget.
+  - Elbilsladdning: ny splashrad behövs för `api.riksbank.se`
+    (valutakurser) — annat repo.
+  - `/api/elkostnad` `kontrollerad` är 18 dagar gammal (måndagskontrollen
+    missad) — skatteverket.se/vattenfalleldistribution.se/ellevio.se
+    oåtkomliga härifrån för att göra den.
+  - www.m3.se (bästa elbilar), www.kia.com/leasabil.com (leasingpriser),
+    carup.se/automotorsport.se/m3.se (elbilsnyheter, djupare kontroll) och
+    databaswebb/dokumentlasaren/fangdjupet/java-labbar.onrender.com
+    (splashvakten) — samtliga oåtkomliga från den här sessionens nätverk,
+    se Allowed domains.
+
 ## 2026-12-30
 
 ### Uppföljning samma dag (för hand, efter nattens rapport)
