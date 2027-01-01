@@ -50,7 +50,8 @@ public class EvDatabaseScraperService {
      * via RSA Sverige (Moberg Bil i Göteborg), 14 Blocket-träffar, elbilen Jaecoo 5 kommer 2027.
      * Listan är en ögonblicksbild av marknaden, inte en dom för all framtid.
      */
-    public static final Set<String> EXCLUDED_BRANDS = Set.of("TOGG", "Changan", "Elaris", "MG IM");
+    public static final Set<String> EXCLUDED_BRANDS = Set.of("TOGG", "Changan", "Elaris", "MG IM",
+            "Ferrari", "Lamborghini", "Hummer", "Aston Martin");
 
     /** Namnet börjar med ett uteslutet märke (skiftlägesokänsligt). */
     public static boolean isExcludedBrand(String carName) {

@@ -69,7 +69,6 @@
     {"bil":"Hyundai Staria","liter":831,"max":0,"kalla":"https://www.automobiledimension.com/model/hyundai/staria","kontrollerad":"2027-01-01","not":"alla säten uppe"},
     {"bil":"Nissan e-NV200","liter":443,"max":0,"kalla":"https://www.automobiledimension.com/model/nissan/e-nv200-evalia","kontrollerad":"2027-01-01","not":"Evalia sjusitsig; femsitsig 1000"},
     {"bil":"Bentley Continental","liter":235,"max":0,"kalla":"https://cars-data.com/en/bentley/continental/spec/boot-capacity","kontrollerad":"2027-01-01","not":"äldre GTC; GT 358, laddhybrid mindre"},
-    {"bil":"Aston Martin DB11","liter":270,"max":0,"kalla":"https://en.wikipedia.org/wiki/Aston_Martin_DB11","kontrollerad":"2027-01-01"},
     {"bil":"Chevrolet Corvette","liter":144,"max":0,"kalla":"https://www.ultimatespecs.com/car-specs/Chevrolet/112996/Chevrolet-Corvette-C7-Stingray-Convertible.html","kontrollerad":"2027-01-01","not":"C7 cabriolet; kupén är större"},
     {"bil":"Kia PV5","liter":1330,"max":0,"kalla":"https://www.kia.com/uk/pbv/lineup/pv5-passenger/","kontrollerad":"2027-01-01","not":"Passenger, femsitsig"},
     {"bil":"ORA 300 PRO","liter":228,"max":0,"kalla":"https://www.completecar.ie/car-reviews/article/Ora/Funky_Cat/Funky_Cat_300Pro_(2023)/2084/12034/2022-Ora-Funky-Cat-300Pro-(2023)-review.html","kontrollerad":"2027-01-01"},

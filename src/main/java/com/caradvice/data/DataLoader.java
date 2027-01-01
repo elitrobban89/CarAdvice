@@ -1475,7 +1475,7 @@ public class DataLoader implements CommandLineRunner {
 
     void seedCargoSpecs() {
         java.util.List<CargoSpec> uteslutna = cargoRepo.findAll().stream()
-                .filter(r -> com.caradvice.scraper.CargoSpecSyncService.UTESLUTNA_BILAR.contains(r.getCarName())).toList();
+                .filter(r -> com.caradvice.scraper.CargoSpecSyncService.arUteslutet(r.getCarName())).toList();
         if (!uteslutna.isEmpty()) cargoRepo.deleteAll(uteslutna);
         java.util.List<CargoSpec> rader = cargoRepo.findAll();
         java.util.Set<String> existing = rader.stream()

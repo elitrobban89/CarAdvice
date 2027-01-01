@@ -244,6 +244,8 @@ class DataLoaderDedupeTest {
 
         verify(cargoRepo).deleteAll(java.util.List.of(urus));
         assertThat(DataLoader.bagageUrFil()).extracting(DataLoader.Bagagerad::namn)
-                .doesNotContainAnyElementsOf(com.caradvice.scraper.CargoSpecSyncService.UTESLUTNA_BILAR);
+                .noneMatch(com.caradvice.scraper.CargoSpecSyncService::arUteslutet);
+        assertThat(com.caradvice.scraper.CargoSpecSyncService.arUteslutet("Aston Martin DB9")).isTrue();
+        assertThat(com.caradvice.scraper.CargoSpecSyncService.arUteslutet("GMC Hummer EV")).isFalse();
     }
 }

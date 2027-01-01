@@ -72,8 +72,17 @@ public class CargoSpecSyncService {
      */
     static final int MAX_NYA_PER_KORNING = 400;
 
-    /** Bilar användaren inte vill ha i appen. DataLoader raderar raden, och synken lägger inte tillbaka namnet. */
-    public static final Set<String> UTESLUTNA_BILAR = Set.of("Lamborghini Urus", "Hummer H3", "Aston Martin DBX");
+    /**
+     * Märken användaren inte vill ha i appen. DataLoader raderar raderna, och synken lägger inte
+     * tillbaka dem. Elbilarna spärras av {@link EvDatabaseScraperService#EXCLUDED_BRANDS}.
+     */
+    public static final Set<String> UTESLUTNA_MARKEN = Set.of("Ferrari", "Lamborghini", "Hummer", "Aston Martin");
+
+    /** Namnet är ett uteslutet märke följt av en modell. "GMC Hummer EV" träffas inte. */
+    public static boolean arUteslutet(String carName) {
+        return carName != null && UTESLUTNA_MARKEN.stream()
+                .anyMatch(m -> carName.regionMatches(true, 0, m + " ", 0, m.length() + 1));
+    }
 
     private final CargoSpecRepository repo;
 
@@ -120,7 +129,7 @@ public class CargoSpecSyncService {
                 }
                 for (String model : models) {
                     String carName = displayName + " " + model;
-                    if (!UTESLUTNA_BILAR.contains(carName) && !existing.contains(normalize(carName))) {
+                    if (!arUteslutet(carName) && !existing.contains(normalize(carName))) {
                         toSave.add(new CargoSpec(carName, null, null));
                         existing.add(normalize(carName));
                         log.info("CargoSpec: adding '{}'", carName);
