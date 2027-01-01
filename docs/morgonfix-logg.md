@@ -1,5 +1,56 @@
 # Morgonfix-logg
 
+## 2027-01-01
+
+**DOM: LARM** — annonskollen gav LARM på Renault Clio (2725): bilen säljs
+(50 Blocket-annonser) och raden saknade nyhetsord. Släppt i natt via
+`atgarder.json`. Ett nytt hål i veteranvakten (Volvo 245 Turbo, 2726)
+hittades och lagades. Övrigt i drift är oförändrat sedan 12-31 (auto-data
+403 sedan 12-27, generationsårens missar 19/19 ej-hittad sedan 12-24,
+Allowed domains-gapet mot fyra appar) — se fullständig rapport i
+sessionen för detaljer.
+
+**Kodfix 1 — veteranvaktens hål (Volvo 245):**
+`src/main/java/com/caradvice/model/InsightTaxonomy.java`, `UTGANGNA_MODELLER`
+— lade till `"volvo 245", 1993`. Id 2726 (CarUp, natten mot 01-01):
+"Bromsarna på den 1984 Volvo 245 Turbo var helt rostade och bilen gick
+varken att köra eller rulla." Inget samlarord, och "den 1984" är ingen
+modellårsposition `MODELLAR` känner igen ("från 1984"/"1984 års"), så
+bara modellregeln kunde fälla den — och Volvo 245 (kombivarianten av
+240-serien, samma slutår 1993) saknades i tabellen. Ingen levande "245"
+säljs i dag (kontrollerat mot `/api/cars`). Raden 2726 själv rättas inte
+retroaktivt (ingen direkt skrivning mot produktions-API) — fixen gäller
+framåt.
+Prov: `InsightTaxonomyTest.volvo245TurboArUtgangenSomVolvo240` (ny) —
+rött före fixen (`Expecting actual not to be null`), grönt efter.
+`mvn test`: 1477 prov, 0 fel, 0 fallna.
+
+**Kobeslut (atgarder.json):** `slapp` id 2725 (Renault Clio) — annonskollen
+LARM, bilen säljs löpande i Sverige.
+
+**Bilvideor (avsnitt 22):** lyfte fram Alriks Bilars "Kan Tesla Model Y
+eller Polestar 4 SUV slå Volvo EX60?" (XOqI3nfAjCk, 2026-12-27, stort
+elbilstest) — tog bort den äldsta raden (cSxJqWaYXcU) för att hålla taket
+på 8.
+
+**Elbilsnyheter (avsnitt 23):** dolde Auto Motor & Sports "Manuell
+växellåda snart ett minne blott" (2026-12-30) — tredje natten i rad
+samma ämne läcker igenom (M3 12-28, CarUp 12-29); filtret ELBIL/INTE bör
+skärpas, se rapporten under "Väntar på dig".
+
+**Laddtips:** ingen ny rad — kvällens enda godkända kandidat (Volvo EX60,
+id 2677, Vi Bilägare) stod redan i filen sedan 2026-12-29 (dubblett,
+skrevs inte).
+
+**Baslinjen:** skrevs INTE om i natt (ramar rad 15: vid LARM skrivs ingen
+ny baslinje) — gårdagens (2026-12-31, commit 86a006a) ligger kvar.
+
+**Leasingpriser/Bästa elbilarna:** kia.com, leasabil.com och m3.se nås
+inte från den här sessionen (Allowed domains) — filerna lämnade orörda,
+se rapporten under "Väntar på dig".
+
+**Över taket — kvar till i morgon:** inget, allt som hittades rymdes.
+
 ## 2026-12-31
 
 **DOM: KOLLA** — inget trasigt i drift, men bagage-ompröningen (3f) har inte
