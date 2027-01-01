@@ -51,7 +51,7 @@ public class EvDatabaseScraperService {
      * Listan är en ögonblicksbild av marknaden, inte en dom för all framtid.
      */
     public static final Set<String> EXCLUDED_BRANDS = Set.of("TOGG", "Changan", "Elaris", "MG IM",
-            "Ferrari", "Lamborghini", "Hummer", "Aston Martin");
+            "Ferrari", "Lamborghini", "Hummer", "Aston Martin", "Bentley", "Lotus", "Chevrolet Corvette");
 
     /** Namnet börjar med ett uteslutet märke (skiftlägesokänsligt). */
     public static boolean isExcludedBrand(String carName) {

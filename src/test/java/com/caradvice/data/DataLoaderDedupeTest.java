@@ -247,5 +247,8 @@ class DataLoaderDedupeTest {
                 .noneMatch(com.caradvice.scraper.CargoSpecSyncService::arUteslutet);
         assertThat(com.caradvice.scraper.CargoSpecSyncService.arUteslutet("Aston Martin DB9")).isTrue();
         assertThat(com.caradvice.scraper.CargoSpecSyncService.arUteslutet("GMC Hummer EV")).isFalse();
+        assertThat(com.caradvice.scraper.CargoSpecSyncService.arUteslutet("Chevrolet Corvette")).isTrue();
+        assertThat(com.caradvice.scraper.CargoSpecSyncService.arUteslutet("Lotus emira")).isTrue();
+        assertThat(com.caradvice.scraper.CargoSpecSyncService.arUteslutet("Chevrolet Camaro")).isFalse();
     }
 }

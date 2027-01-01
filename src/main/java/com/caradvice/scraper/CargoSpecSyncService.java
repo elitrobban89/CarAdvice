@@ -73,15 +73,16 @@ public class CargoSpecSyncService {
     static final int MAX_NYA_PER_KORNING = 400;
 
     /**
-     * Märken användaren inte vill ha i appen. DataLoader raderar raderna, och synken lägger inte
+     * Märken (och modellen Corvette) användaren inte vill ha i appen. DataLoader raderar raderna, och synken lägger inte
      * tillbaka dem. Elbilarna spärras av {@link EvDatabaseScraperService#EXCLUDED_BRANDS}.
      */
-    public static final Set<String> UTESLUTNA_MARKEN = Set.of("Ferrari", "Lamborghini", "Hummer", "Aston Martin");
+    public static final Set<String> UTESLUTNA_MARKEN = Set.of("Ferrari", "Lamborghini", "Hummer", "Aston Martin",
+            "Bentley", "Lotus", "Chevrolet Corvette");
 
-    /** Namnet är ett uteslutet märke följt av en modell. "GMC Hummer EV" träffas inte. */
+    /** Namnet är ett uteslutet namn, ensamt eller följt av mer. "GMC Hummer EV" och "Chevrolet Camaro" träffas inte. */
     public static boolean arUteslutet(String carName) {
         return carName != null && UTESLUTNA_MARKEN.stream()
-                .anyMatch(m -> carName.regionMatches(true, 0, m + " ", 0, m.length() + 1));
+                .anyMatch(m -> (carName + " ").regionMatches(true, 0, m + " ", 0, m.length() + 1));
     }
 
     private final CargoSpecRepository repo;
