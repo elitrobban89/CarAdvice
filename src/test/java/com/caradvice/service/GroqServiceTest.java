@@ -4031,6 +4031,25 @@ class GroqServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void nyBilFarAretsArsmodellOchNyprisOchMasteSaljasIdag() {
+        int iAr = java.time.Year.now().getValue();
+        when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(a -> a.getArgument(0, String.class).equals("MG5 (" + iAr + ")") ? null
+                        : new BlocketPriceService.PriceRange(280_000, 340_000, 9, "280 000 – 340 000 kr (9 annonser)", 300_000));
+        when(newCarPriceService.priceForTitle("Kia Ceed SW (" + iAr + ")")).thenReturn(312_000);
+        java.util.function.Function<String, CarRecommendation> bil = titel -> new CarRecommendation(titel, "194 900–299 000 kr", "", List.of(), "",
+                null, null, null, null, null, null, null, null, null);
+        List<CarRecommendation> ut = (List<CarRecommendation>) org.springframework.test.util.ReflectionTestUtils.invokeMethod(service(), "enrichRecommendations",
+                List.of(bil.apply("Kia Ceed SW (2023)"), bil.apply("Skoda Octavia (2022)"), bil.apply("MG5 (2023)"), bil.apply("Volkswagen e-Golf (2020)")),
+                15_000, "spelar ingen roll", false, null, null, true, BlocketPriceService.AdFilter.NONE, false);
+        assertThat(ut).extracting(CarRecommendation::title).containsExactly("Kia Ceed SW (" + iAr + ")", "Skoda Octavia (" + iAr + ")");
+        assertThat(ut.get(0).price()).isEqualTo("fr. 312 000 kr");
+        assertThat(ut.get(0).blocketPrice()).as("annonspriset får inte stå i stället för nypriset").isNull();
+        assertThat(ut.get(1).blocketPrice()).as("utan nypris gäller annonser på nya årsmodeller").contains("9 annonser");
+    }
+
+    @Test
     void prisernaHamtasMedanAinSkriver() {
         var s = medPrisklasser();
         s.varmPriser = true;

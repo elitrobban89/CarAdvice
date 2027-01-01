@@ -899,6 +899,17 @@ public class GroqService {
         return golv != null && golv.kr() > budgetKr + BUDGET_CEILING_MARGIN_KR;
     }
 
+    /**
+     * Nya bilar och leasing får årets årsmodell. AI:n skrev årtal ur sitt minne, så "Kia Ceed SW (2023)" visades
+     * som ny, och årtalet styrde dessutom vilka annonser priset hämtades ur.
+     */
+    static CarRecommendation medAretsArsmodell(CarRecommendation r) {
+        if (r.title() == null) return r;
+        return new CarRecommendation(CarTitle.stripYear(r.title()).trim() + " (" + java.time.Year.now().getValue() + ")", r.price(), r.whyRecommended(),
+                r.pros(), r.con(), r.fitSummary(), r.expertOpinion(), r.safetyRating(), r.evSpec(), r.cargoSpec(), r.fuelSpec(),
+                r.blocketPrice(), r.horsepower(), r.engineOptions());
+    }
+
     private List<CarRecommendation> enrichRecommendations(List<CarRecommendation> parsed, int kmPerYear) {
         return enrichRecommendations(parsed, kmPerYear, null, false);
     }
@@ -964,6 +975,8 @@ public class GroqService {
                                                           Map<String, BlocketPriceService.PriceRange> rangesOut,
                                                           Map<String, Integer> nyprisOut, boolean newCar,
                                                           BlocketPriceService.AdFilter adFilter, boolean valdVersion) {
+        boolean nybil = newCar && !leasing && !valdVersion;
+        if ((nybil || leasing) && !valdVersion) parsed = parsed.stream().map(GroqService::medAretsArsmodell).toList();
         List<CompletableFuture<BlocketPriceService.PriceRange>> blocketFutures = parsed.stream()
                 .map(r -> CompletableFuture.supplyAsync(() -> {
                     try {
@@ -1000,6 +1013,11 @@ public class GroqService {
             } catch (Exception ignored) {}
             try { cargo = cargoSpecService.formatForTitle(r.title()); } catch (Exception ignored) {}
             try { blocketRange = blocketFutures.get(i).get(6, TimeUnit.SECONDS); } catch (Exception ignored) {}
+            // En ny bil ska säljas i dag. Finns ingen annons med årsmodell från i fjol eller senare har den slutat säljas
+            if (nybil && (blocketRange == null || !Slutar.finns(r.title()))) {
+                log.info("{} visas inte som ny bil: inga annonser på så nya årsmodeller", r.title());
+                continue;
+            }
             if (rangesOut != null && blocketRange != null) rangesOut.put(r.title(), blocketRange);
             // Nypris per titel: ev_spec för el/PHEV, new_car_price för bensin/diesel. Behövs
             // separat eftersom kortet bara bär evSpec — en ICE-bil har inget prisfält alls.
@@ -1007,6 +1025,7 @@ public class GroqService {
             if (nypris == null) {
                 try { nypris = newCarPriceService.priceForTitle(r.title()); } catch (Exception ignored) {}
             }
+            if (nypris != null && nypris <= 0) nypris = null;   // 0 betyder att priset saknas
             if (nyprisOut != null && nypris != null) nyprisOut.put(r.title(), nypris);
 
             // Märkets eget listpris går före handlarannonserna i leasingläge: det är siffran
@@ -1025,7 +1044,8 @@ public class GroqService {
                     if (rangesOut != null) rangesOut.put(r.title(), blocketRange);
                 }
             }
-            String blocketPrice = blocketRange != null ? blocketRange.formatted() : null;
+            // Den som söker en ny bil betalar nypriset. Annonsernas pris gäller bara när vi saknar det
+            String blocketPrice = blocketRange != null && !(nybil && nypris != null) ? blocketRange.formatted() : null;
             // Samma jämförelse i båda lägena, men aldrig över prislägena: i leasingläge är
             // både AI:ns siffra och annonsintervallet kr/mån
             String price = correctedPrice(r.price(), blocketRange, r.title(), leasing);
@@ -1056,11 +1076,11 @@ public class GroqService {
             // i stället för att AI:ns gissning får stå oemotsagd (Kia EV3: "170 000–190 000 kr"
             // för en bil som kostar 370 000 ny)
             boolean harAnnonser = blocketRange != null && blocketRange.count() >= 2;
-            if (!leasing && !harAnnonser && nypris != null) {
+            if (!leasing && (!harAnnonser || nybil) && nypris != null) {
                 String uppskattat = estimatedPrice(nypris, CarTitle.year(r.title()),
                         java.time.Year.now().getValue(), newCar);
                 if (uppskattat != null && !uppskattat.equals(price)) {
-                    log.warn("Inga annonser för {} — AI-priset {} ersätts med {} räknat på nypris {} kr",
+                    log.warn("{}: AI-priset {} ersätts med {} räknat på nypris {} kr",
                             r.title(), price, uppskattat, nypris);
                     price = uppskattat;
                 }
@@ -1693,6 +1713,8 @@ public class GroqService {
         List<CarRecommendation> result = enrichRecommendations(medRackviddsversion(parsed, prefs), prefs.kmPerYear(), prefs.fuelType(),
                 isLeasing, ranges, nypriser, prefs.newCar(),
                 adFilterFor(prefs.fuelType(), prefs.carCategory(), prefs.transmission()));
+        if (result.isEmpty() && prefs.newCar() && !isLeasing)
+            throw new RuntimeException("Vi hittade ingen ny bil som säljs i dag och passar sökningen. Försök igen, eller höj budgeten.");
 
         // Taket gäller alla lägen. Nybilssök omfattas trots att begagnatpriset är fel måttstock
         // där, för slutsatsen håller i EN riktning: kostar billigaste BEGAGNADE exemplaret mer
@@ -4729,7 +4751,9 @@ public class GroqService {
 
     String buildCacheKey(CarPreferences prefs) {
         return prefs.budget() + "|" + prefs.carCategory() + "|" + prefs.hasCharger() + "|" +
-               kmBucket(prefs.kmPerYear()) + "|" + prefs.usage() + "|" + prefs.passengers() + "|" + prefs.newCar() + "|" +
+               kmBucket(prefs.kmPerYear()) + "|" + prefs.usage() + "|" + prefs.passengers() + "|" + prefs.newCar() +
+               // Årsmodellen på en ny bil följer året, så svaret får inte leva kvar i nästa
+               (prefs.newCar() || "leasing".equals(prefs.budgetType()) ? "-" + java.time.Year.now().getValue() : "") + "|" +
                (prefs.fuelType() != null ? prefs.fuelType() : "") + "|" +
                (prefs.transmission() != null ? prefs.transmission() : "") + "|" +
                (prefs.budgetType() != null ? prefs.budgetType() : "köp") + "|" +
@@ -6146,8 +6170,10 @@ public class GroqService {
                   // Privatleasing tecknas på en ny bil ur märkets aktuella utbud. En "Škoda
                   // Enyaq iV 80 (2023)" går inte att privatleasa alls — den finns bara begagnad.
                   + " PRIVATLEASING GÄLLER NYA BILAR: föreslå ENDAST modeller som säljs nya i"
-                  + " Sverige idag, med årsmodell " + currentYear + " eller " + (currentYear + 1)
-                  + " i title-fältet. En utgången årsmodell går inte att leasa." : "";
+                  + " Sverige idag, med årsmodell " + currentYear
+                  + " i title-fältet. En utgången årsmodell går inte att leasa."
+                : prefs.newCar() ? " NY BIL: föreslå ENDAST modeller som säljs nya i Sverige idag, med årsmodell " + currentYear
+                  + " i title-fältet och nypriset i \"price\"." : "";
 
         // Bagagekravet mäts mot NORMALvolymen (baksätet uppfällt) — maxvolymen med nedfällt säte
         // är ett annat mått och nästan tre gånger så stort, så en bil skulle glida igenom på fel
