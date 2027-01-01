@@ -686,6 +686,47 @@ public class CargoSpecService {
             el("Jaguar I-Pace\\b", 9999, 505, 1163), el("Lexus UX 300e\\b", 9999, 316, 1231), el("Lexus RZ\\b", 9999, 522, 1515),
             el("Mercedes(-Benz)? EQE SUV\\b", 9999, 520, 1675), el("Hyundai Kona (Electric|EV)\\b", 2023, 332, 1114));
 
+    /**
+     * Motornamn till modellrad: "BMW 320d" och "Mercedes GLC220" når annars aldrig "BMW 3-serien" och
+     * "Mercedes GLC". Åren är de där radens volym gäller generationen (eller är lägre än den), så en titel
+     * utan år eller utanför spannet får inget svar. Används bara när den vanliga matchningen är tom.
+     */
+    private record Motornamn(java.util.regex.Pattern namn, String rad, int franAr, int tillAr) {}
+    private static Motornamn mb(String klass, String nummer, String rad, int franAr, int tillAr) {
+        return new Motornamn(java.util.regex.Pattern.compile("(?i)^Mercedes(-Benz)? " + klass + "[ -]?" + nummer
+                + "(?![\\d+])"), rad, franAr, tillAr);
+    }
+    private static Motornamn bmw(String nummer, String rad, int franAr) {
+        return new Motornamn(java.util.regex.Pattern.compile("(?i)^BMW " + nummer + "(?!\\d)"), rad, franAr, 9999);
+    }
+    // C400, GLC400, GLA/GLB350 och "250+" är utelämnade: de är också elbilar med eget bagage.
+    private static final List<Motornamn> MOTORNAMN = List.of(
+            mb("A", "(160|180|200|220|250)", "Mercedes A-Klass", 2019, 9999),
+            mb("B", "(160|180|200|220|250)", "Mercedes B-klass", 2012, 2018),
+            mb("C", "(160|180|200|220|250|300)", "Mercedes C-klass", 2014, 9999),
+            mb("E", "(200|220|250|300|350|400|450)", "Mercedes E-klass", 2016, 9999),
+            mb("S", "(350|400|450|500|580)", "Mercedes S-klass", 2021, 9999),
+            mb("GLA", "(180|200|220|250)", "Mercedes GLA", 2014, 9999),
+            mb("GLB", "(180|200|220|250)", "Mercedes GLB", 2020, 9999),
+            mb("GLC", "(200|220|300)", "Mercedes GLC", 2023, 9999),
+            mb("GLE", "(300|350|400|450|580)", "Mercedes GLE", 2019, 9999),
+            bmw("1(16|18|20|28)", "BMW 1-serie", 2020), bmw("3(16|18|20|25|28|30|35|40)", "BMW 3-serien", 2012),
+            bmw("4(18|20|25|28|30|35|40)", "BMW 4-serie", 2014), bmw("5(18|20|23|25|28|30|35|40|50)", "BMW 5-serien", 2010));
+
+    /** Laddhybrider ("330e", "GLC300de") och andra karosser har mindre bagage än modellraden. */
+    private static final java.util.regex.Pattern ANNAT_BAGAGE = java.util.regex.Pattern.compile(
+            "(?i)\\d\\s?d?e\\b|hybrid|phev|plug|elektri|electric|\\bEQ\\b|coup|cab|convertible|gran |\\bGT\\b");
+
+    private CargoSpec modellradForMotornamn(String namn, Integer ar) {
+        if (ar == null || ANNAT_BAGAGE.matcher(namn).find()) return null;
+        for (Motornamn m : MOTORNAMN) {
+            if (ar < m.franAr() || ar > m.tillAr() || !m.namn().matcher(namn).find()) continue;
+            String rad = normalize(m.rad());
+            return repo.findAll().stream().filter(c -> rad.equals(normalize(c.getCarName()))).findFirst().orElse(null);
+        }
+        return null;
+    }
+
     public CargoSpecDto formatForTitle(String title) {
         String namn = title == null ? "" : CarTitle.stripYear(title);
         Integer ar = CarTitle.year(title);
@@ -693,6 +734,7 @@ public class CargoSpecService {
             if (e.namn().matcher(namn).find() && (e.tillAr() == 9999 || (ar != null && ar <= e.tillAr())))
                 return new CargoSpecDto(e.liter(), e.max());
         CargoSpec match = matchForTitle(title);
+        if (match == null || match.getCargoLiters() == null) match = modellradForMotornamn(namn, ar);
         if (match == null || match.getCargoLiters() == null) return null;
         return new CargoSpecDto(match.getCargoLiters(),
                 match.getCargoMaxLiters() != null ? match.getCargoMaxLiters() : 0);

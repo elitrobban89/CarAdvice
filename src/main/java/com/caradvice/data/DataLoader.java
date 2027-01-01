@@ -1370,7 +1370,21 @@ public class DataLoader implements CommandLineRunner {
     }
 
     /** Nattsynken har lagt in namnet utan volym. Bara dessa fylls i: andra tomma rader kan vara tömda med flit. */
-    static final java.util.Set<String> FYLL_TOM_BAGAGERAD = java.util.Set.of("Maxus Euniq 6");
+    static final java.util.Set<String> FYLL_TOM_BAGAGERAD = java.util.Set.of("Maxus Euniq 6",
+            "SEAT tarraco",
+            "Kia proceed",
+            "Honda ZR-V",
+            "Opel insignia",
+            "Citroen C3 Picasso",
+            "Hyundai i40",
+            "Volkswagen e-Golf",
+            "Volkswagen Golf Alltrack",
+            "Citroen C4 Cactus",
+            "MG S5 EV",
+            "MG S5",
+            "Kia Venga",
+            "Citroen DS3",
+            "Suzuki S-CROSS");
 
     void seedCargoSpecs() {
         java.util.List<CargoSpec> rader = cargoRepo.findAll();
@@ -1573,6 +1587,23 @@ public class DataLoader implements CommandLineRunner {
             { "Nissan Qashqai",          504,  1585 },
             { "Ford Fiesta",             292,  1093 },
             { "Ford Puma",               456,  1216 },
+            // Ifyllda för hand 2027-01-01 när auto-data stängt: tillverkarens tal (Seat, Honda) eller
+            // samstämmiga biltester. Skiljer sig karosser eller årgångar åt står det lägre talet, utom
+            // i40 där sedanens 525 l är belagt av flera källor.
+            { "SEAT tarraco",             760,  1920 },
+            { "Kia proceed",              594,  1545 },
+            { "Honda ZR-V",               380,  1312 },
+            { "Opel insignia",            490,  1450 },
+            { "Citroen C3 Picasso",       385,     0 },
+            { "Hyundai i40",              525,     0 },
+            { "Volkswagen e-Golf",        341,  1231 },
+            { "Volkswagen Golf Alltrack", 605,  1620 },
+            { "Citroen C4 Cactus",        348,  1170 },
+            { "MG S5 EV",                 453,  1441 },
+            { "MG S5",                    453,  1441 },
+            { "Kia Venga",                440,  1253 },
+            { "Citroen DS3",              285,   980 },
+            { "Suzuki S-CROSS",           430,     0 },
         };
 
         java.util.List<CargoSpec> toSave = new java.util.ArrayList<>();

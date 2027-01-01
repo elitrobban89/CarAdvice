@@ -103,6 +103,26 @@ class CargoSpecServiceFillTest {
     }
 
     @Test
+    void motornamnFarModellradensVolymBaraNarGenerationenArSaker() {
+        when(repo.findAll()).thenReturn(List.of(
+                new CargoSpec("Mercedes GLC220", null, null), new CargoSpec("Mercedes GLC", 620, 1640),
+                new CargoSpec("Mercedes 200", null, null), new CargoSpec("Mercedes C-klass", 455, 1510),
+                new CargoSpec("BMW 3-serien", 480, 1510), new CargoSpec("BMW 330e", 375, 0)));
+
+        assertThat(service.formatForTitle("Mercedes GLC220 (2023)").cargoLiters()).isEqualTo(620);
+        assertThat(service.formatForTitle("Mercedes C 200 (2018)").cargoLiters()).isEqualTo(455);
+        assertThat(service.formatForTitle("BMW 320d Touring (2020)").cargoLiters()).isEqualTo(480);
+        assertThat(service.formatForTitle("BMW 330e (2020)").cargoLiters()).isEqualTo(375);
+
+        assertThat(service.formatForTitle("Mercedes GLC220 (2018)")).isNull();      // förra generationen
+        assertThat(service.formatForTitle("Mercedes GLC220")).isNull();             // okänd generation
+        assertThat(service.formatForTitle("BMW 320d (2008)")).isNull();
+        assertThat(service.formatForTitle("Mercedes C300e (2020)")).isNull();       // laddhybrid
+        assertThat(service.formatForTitle("Mercedes C 300 de (2020)")).isNull();
+        assertThat(service.formatForTitle("Mercedes C200 Coupé (2018)")).isNull();
+    }
+
+    @Test
     void volymNollFyllerInget() {
         // Sidan saknade siffran — då ska varken rad fyllas eller skapas, annars ser en omätt
         // bil ut som en bil utan bagage och fälls av vakten
