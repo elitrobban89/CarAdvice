@@ -1458,8 +1458,28 @@ public class GroqService {
         }
     }
 
+    /** Hämta priserna medan AI:n skriver. Av utan Spring, så att enhetsproven inte får en tråd vid sidan av. */
+    @Value("${caradvice.varm-priser:true}")
+    boolean varmPriser;
+
+    /**
+     * Slår upp priserna på bilarna som ska fylla listan medan AI:n skriver sina tre. Väntan är ändå dödtid, och
+     * påfyllningen hittar sedan priserna i {@link BlocketPriceService}s cache. Kostar inga tokens.
+     */
+    private void varmPriserna(CarPreferences prefs, long start) {
+        if (!varmPriser || !harGolvvakt(prefs) || sparatSvar(buildCacheKey(prefs)) != null) return;
+        Thread.ofVirtual().name("varm-priser").start(() -> {
+            try {
+                fyllListan(List.of(), prefs, start);
+            } catch (Exception e) {
+                log.debug("Förvärmningen av priser avbröts: {}", e.toString());
+            }
+        });
+    }
+
     private Result sokOchFyll(CarPreferences prefs) throws Exception {
         long start = System.currentTimeMillis();
+        varmPriserna(prefs, start);
         Result r;
         try {
             r = sokMedReserv(prefs);

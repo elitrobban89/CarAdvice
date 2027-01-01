@@ -31,6 +31,7 @@ public class BlocketPriceService {
     private static final String USER_AGENT =
             "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0";
     private static final long CACHE_TTL_MS = 30 * 60 * 1_000L;
+    private static final long TOM_TTL_MS = 3 * 60 * 1_000L;
     private static final int FETCH_LIMIT = 60;
     /** Blocket returnerar aldrig fler än 50 träffar, oavsett {@code lim} — och {@code page} ignoreras. */
     private static final int PAGE_CAP = 50;
@@ -300,7 +301,11 @@ public class BlocketPriceService {
             if (!filter.isEmpty() && (result == null || result.count() < MIN_ADS_FOR_RANGE))
                 result = rangeFor(query, Ar.kring(year), leasing, AdFilter.NONE);
 
-            if (result == null) return null;
+            // Inga annonser: kom ihåg det några minuter, så att samma sökning inte frågar Blocket om igen
+            if (result == null) {
+                cache.put(cacheKey, new CacheEntry(null, System.currentTimeMillis() - CACHE_TTL_MS + TOM_TTL_MS));
+                return null;
+            }
             cache.put(cacheKey, new CacheEntry(result, System.currentTimeMillis()));
             return result;
 

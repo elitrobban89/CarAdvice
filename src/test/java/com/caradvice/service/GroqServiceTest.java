@@ -4017,6 +4017,15 @@ class GroqServiceTest {
     }
 
     @Test
+    void prisernaHamtasMedanAinSkriver() {
+        var s = medPrisklasser();
+        s.varmPriser = true;
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(s, "varmPriserna", elbil225(List.of()), System.currentTimeMillis());
+        org.mockito.Mockito.verify(blocketPriceService, org.mockito.Mockito.timeout(5_000).atLeast(5))
+                .fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void olikaBilarNaraBudgetenOchEnForBilligByts() {
         var bilar = medPrisklasser().narmastBudgeten(List.of(bara("MG5 (2022)"), bara("Renault Zoe (2019)")), elbil225(null));
         assertThat(bilar).hasSize(8).extracting(CarRecommendation::title).noneMatch(t -> t.contains("Urban"));
