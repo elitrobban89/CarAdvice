@@ -219,4 +219,82 @@ prov('väntespelet når mobilen: 3D som blir klart under sökningen tar över, o
   assert.ok(/kvar && \(!stilla\(\) \|\| spelar\(\)\)/.test(kod), 'klockan går medan man kör');
 });
 
+const { nyBuckla, buckla, bucklaNormaler, skadeniva, delSteg, nyDel, DELAR, SAK, VAXT, utplacering, vagkant, Nat, puff, verkstad } = fonster.caDrom3d.skador;
+
+prov('bucklan ligger i en egen kopia: karossens hörn är orörda, och bara plåten runt träffen flyttas', () => {
+  for (const kat of ['suv', modell('Volvo V60'), 'lastbil']) {
+    const m = BILAR[kat] || TUNGA[kat], n = TUNGA[kat] ? byggTung(m) : byggBil(m), v = new Float32Array(n.v), fore = v.slice(), nv = v.length / 10, b = nyBuckla(v, nv, new Float32Array(nv * 7));
+    for (let i = 0; i < 6; i++) buckla(v, nv, b, { x: -m.L / 2, y: .7, z: .4, dx: 1, dz: 0, r: 1, djup: .4, tryck: TUNGA[kat] ? 0 : 1 });
+    bucklaNormaler(v, new Uint16Array(n.i), nv, b);
+    assert.deepStrictEqual(v, fore, kat + ': karossen ändrades');
+    let flyttade = 0;
+    for (let i = 0; i < nv; i++) {
+      const d = Math.hypot(b[i * 7 + 3], b[i * 7 + 4], b[i * 7 + 5]); if (d > .01) flyttade++;
+      assert.ok(d < .63 && b[i * 7 + 6] >= 0 && b[i * 7 + 6] <= 1, kat + ' bucklan är för djup: ' + d);
+      assert.ok(Math.abs(Math.hypot(b[i * 7], b[i * 7 + 1], b[i * 7 + 2]) - 1) < 1e-3, kat + ' normal ' + i);
+      if (v[i * 10] > 1) assert.strictEqual(d, 0, kat + ' fronten rördes av en smäll bakifrån');
+    }
+    assert.ok(flyttade > 3, kat + ': ' + flyttade);
+  }
+});
+
+prov('den egna bilen tar stryk i fem steg, men körningen tar aldrig slut av det', () => {
+  assert.deepStrictEqual([0, 7, 8, 30, 55, 80, 100].map(skadeniva), [0, 0, 1, 2, 3, 4, 4]);
+  let mest = 0;
+  for (let i = 0; i < 20; i++) { const { g } = varv(200, () => {}); mest = Math.max(mest, g.skada); assert.ok(g.skada > 8 && g.skada <= 100 && g.stracka > 600 && g.kvar === 0, g.skada + ' ' + g.stracka); assert.ok(g.handelser.length <= 14 && g.flackar.length <= 8); }
+  assert.ok(mest > 55, 'störst skada ' + mest);
+  // Högst ungefär en åttondel segare
+  const tid = skada => { const g = korStart(200); g.trafik = []; g.start = 0; g.paketOm = 1e9; let t = 0; while (g.v < 100 / 3.6) { g.skada = skada; korSteg(g, { gas: true }, 1 / 60, 4.8); t += 1 / 60; } return t; };
+  assert.ok(tid(100) > tid(0) && tid(100) < tid(0) * 1.2, tid(0) + ' ' + tid(100));
+});
+
+prov('skadan beror på var och hur hårt man träffar', () => {
+  const krock = (fil, franFil, x, v, kat) => { const g = korStart(200), l = (TUNGA[kat] || { L: 4.5 }).L; g.start = 0; g.stracka = 1900; g.v = v; g.fil = g.forra = fil; g.fran = franFil; g.z = -3.5 * franFil; g.trafik = [{ x: x === undefined ? 4.65 + l / 2 : x, fil: 0, kat, l, z: 0, raknad: false }];
+    for (let i = 0; i < 90 && !g.handelser.length; i++) korSteg(g, { gas: true }, 1 / 60, 4.8); return g.handelser[0]; };
+  const hart = krock(0, 0, undefined, 40, 'suv'), lost = krock(0, 0, undefined, 23, 'suv'), sida = krock(0, 1, 0, 22, 'suv'), lastbil = krock(0, 1, 0, 22, 'lastbil');
+  assert.ok(hart.plats === 'bak' && lost.plats === 'bak' && hart.kraft > lost.kraft + .15, hart.kraft + ' ' + lost.kraft);
+  assert.ok(hart.lx < -1.5 && hart.px > 1.5, 'dess bakdel och min front');
+  assert.ok(sida.plats === 'sida' && sida.typ === 'krasch' && Math.abs(sida.pz) > .5 && lastbil.typ === 'studs', sida.plats + ' ' + sida.pz + ' ' + lastbil.typ);
+});
+
+prov('skiftnyckeln lagar bilen, och den ligger bara i en körbar fil', () => {
+  const g = korStart(200); g.start = 0; g.stracka = 1300; g.v = 25; g.fil = 0; g.z = 0; g.skada = 90; g.paketOm = 0; g.trafik = [];
+  verkstad(g, 1 / 60); assert.ok(g.paket && g.paket.fil < 2 && g.paket.x > 90);
+  g.paket.fil = 0; for (let i = 0; i < 60 * 8 && g.paket; i++) verkstad(g, 1 / 60);
+  assert.ok(g.skada === 45 && g.plaster && g.handelser.some(h => h.typ === 'lagad'));
+  const h = korStart(200); h.skada = 90; h.paketOm = 0; h.stracka = BANA.smal; verkstad(h, 1 / 60); assert.strictEqual(h.paket, null, 'inget där filerna går ihop');
+  const hel = korStart(200); hel.paketOm = 0; verkstad(hel, 1 / 60); assert.strictEqual(hel.paket, null, 'inget när bilen är hel');
+});
+
+prov('lösa delar och rök har tak, och delarna lägger sig på vägen och försvinner', () => {
+  const g = korStart(200); g.v = 0; const delar = Array.from({ length: 5 }, () => ({ typ: null, tid: 0 }));
+  for (const typ of Object.keys(DELAR)) { assert.ok(SAK[typ], typ); nyDel(delar, typ, 12, 2, 5, 3, 3, 1); }
+  assert.strictEqual(delar.length, 5); assert.ok(delar.every(d => d.typ));
+  for (let i = 0; i < 60 * 5; i++) { delSteg(delar, g, 1 / 60, 2.4); delar.forEach(d => assert.ok(!d.typ || (d.y > 0 && [d.x, d.z, d.gir, d.nig, d.rull].every(Number.isFinite)))); }
+  assert.ok(delar.every(d => !d.typ || d.y < .6), 'har landat');
+  for (let i = 0; i < 60 * 12; i++) delSteg(delar, g, 1 / 60, 2.4);
+  assert.ok(delar.every(d => !d.typ), 'är borta');
+  const rok = []; for (let i = 0; i < 2000; i++) puff(rok, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2); assert.strictEqual(rok.length, 350);
+});
+
+prov('naturen står bredvid vägen, sorterad, och formerna är hela', () => {
+  const ut = utplacering(); let antal = 0;
+  assert.deepStrictEqual(utplacering(), ut, 'samma varje gång');
+  for (const [sort, rad] of Object.entries(ut)) {
+    antal += rad.length; const n = new Nat(); VAXT[sort](n);
+    assert.ok(n.v.length / 10 < 4000 && n.v.every(Number.isFinite) && Math.max(...n.i) < n.v.length / 10, sort);
+    rad.forEach((p, i) => { assert.ok(!i || p[0] >= rad[i - 1][0], sort + ' är osorterad');
+      const [x, z] = p, hoger = vagkant(x), vanster = x < BANA.smal + 30 ? 4 : -5.5; assert.ok(z > hoger || z < vanster, sort + ' på vägen vid ' + x + ': ' + z); });
+  }
+  for (const bygg of Object.values(SAK)) { const n = new Nat(); bygg(n); assert.ok(n.v.every(Number.isFinite) && n.v.length / 10 < 4000); }
+  assert.ok(antal > 2000 && ut.hus.length >= 6, antal);
+});
+
+prov('när körningen avslutas släpps allt på grafikkortet, och minskad rörelse slipper skak, kast och oskärpa', () => {
+  assert.ok(/s\.kor = null; s\.puffar = \[\]; s\.spar = null; stadaSpel\(\);/.test(kod));
+  const stada = kod.slice(kod.indexOf('function stadaSpel'), kod.indexOf('// ── Rökens pool'));
+  ['platser', 'sakNat', 'natur', 'markVao'].forEach(n => assert.ok(stada.includes(n), n));
+  assert.ok(/kast = lugnt \? 0/.test(kod) && /runt = lugnt \? 0/.test(kod) && /skak = lugnt \? 0/.test(kod) && /if \(stilla\(\) \|\| fart/.test(kod) && /!lugnt && v\.tid % \.8/.test(kod));
+});
+
 if (fel) process.exit(1);
