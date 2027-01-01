@@ -1702,7 +1702,8 @@ public class DataLoader implements CommandLineRunner {
         }
         // Nattrutinens rader fyller bara tomma namn som redan finns: ett felstavat namn ska inte bli en ny bil.
         for (Bagagerad b : bagageUrFil()) {
-            rader.stream().filter(r -> b.namn().equals(r.getCarName()) && r.getCargoLiters() == null).forEach(r -> {
+            rader.stream().filter(r -> b.namn().equals(r.getCarName()) && (r.getCargoLiters() == null
+                    || r.getCargoLiters().equals(RATTAD_BAGAGE.get(b.namn())))).forEach(r -> {
                 r.setCargoLiters(b.liter());
                 r.setCargoMaxLiters(b.max());
                 toSave.add(r);
@@ -1710,6 +1711,9 @@ public class DataLoader implements CommandLineRunner {
         }
         if (!toSave.isEmpty()) cargoRepo.saveAll(toSave);
     }
+
+    /** Bil → volymen som låg fel i drift. Den byts mot talet i filen; alla andra befintliga volymer lämnas. */
+    static final java.util.Map<String, Integer> RATTAD_BAGAGE = java.util.Map.of("Nissan Patrol", 308);
 
     static final String BAGAGE_RESURS = "morgonfix/bagage.json";
 

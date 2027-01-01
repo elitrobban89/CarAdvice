@@ -220,4 +220,17 @@ class DataLoaderDedupeTest {
         assertThat(tom.getCargoLiters()).isEqualTo(992);
         assertThat(ifylld.getCargoLiters()).isEqualTo(480);
     }
+
+    @Test
+    void rattadVolymBytsBaraNarDetGamlaTaletStarKvar() {
+        var fel = new com.caradvice.model.CargoSpec("Nissan Patrol", 308, 0);
+        org.mockito.Mockito.when(cargoRepo.findAll()).thenReturn(java.util.List.of(fel));
+        loader().seedCargoSpecs();
+        assertThat(fel.getCargoLiters()).isEqualTo(668);
+
+        var annan = new com.caradvice.model.CargoSpec("Nissan Patrol", 550, 0);
+        org.mockito.Mockito.when(cargoRepo.findAll()).thenReturn(java.util.List.of(annan));
+        loader().seedCargoSpecs();
+        assertThat(annan.getCargoLiters()).isEqualTo(550);
+    }
 }

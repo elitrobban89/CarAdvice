@@ -90,7 +90,7 @@
     {"bil":"Mercedes SL-klass","liter":235,"max":0,"kalla":"https://www.ultimatespecs.com/car-specs/Mercedes-Benz/2797/Mercedes-Benz-SL-(R230)-55-AMG.html","kontrollerad":"2027-01-01","not":"R230; R129 har 260"},
     {"bil":"Toyota MR2","liter":90,"max":0,"kalla":"https://www.cars-data.com/en/toyota-mr2/cargo-capacity","kontrollerad":"2027-01-01","not":"roadster 2000-2003; kupé 142-219"},
     {"bil":"Lotus Eletre","liter":688,"max":1532,"kalla":"https://www.greencarguide.co.uk/car-reviews-and-road-tests/lotus-eletre-review/","kontrollerad":"2027-01-01","not":"femsitsig"},
-    {"bil":"Nissan Patrol","liter":308,"max":0,"kalla":"https://www.ultimatespecs.com/car-specs/Nissan/6748/Nissan-Patrol-GR-(Y61)-30-Di-turbo.html","kontrollerad":"2027-01-01","not":"Y61 tredörrars; femdörrars 668"},
+    {"bil":"Nissan Patrol","liter":668,"max":0,"kalla":"https://www.ultimatespecs.com/car-specs/Nissan/6751/Nissan-Patrol-GR-(Y61)-Long-30-Di-Turbo.html","kontrollerad":"2027-01-01","not":"Y61 femdörrars; tredörrars 308"},
     {"bil":"Opel Zafira Life","liter":603,"max":0,"kalla":"https://www.automobiledimension.com/model/opel/zafira-life-m","kontrollerad":"2027-01-01","not":"mellanlängden, nio säten; kort kaross är mindre"},
     {"bil":"NIO EL8","liter":265,"max":0,"kalla":"https://www.electrive.com/2024/06/14/nio-presents-the-el8-for-europe/","kontrollerad":"2027-01-01","not":"alla sex säten uppe; 810 med tredje raden fälld"},
     {"bil":"Volvo 480","liter":161,"max":0,"kalla":"https://www.ultimatespecs.com/car-specs/Volvo/678/Volvo-480-Turbo.html","kontrollerad":"2027-01-01"},
