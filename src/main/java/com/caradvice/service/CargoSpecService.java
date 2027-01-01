@@ -719,7 +719,7 @@ public class CargoSpecService {
 
     /** Laddhybrider ("330e", "GLC300de") och andra karosser har mindre bagage än modellraden. */
     private static final java.util.regex.Pattern ANNAT_BAGAGE = java.util.regex.Pattern.compile(
-            "(?i)\\d\\s?d?e\\b|hybrid|phev|plug|elektri|electric|\\bEQ\\b|coup|cab|convertible|gran |\\bGT\\b");
+            "(?i)\\d\\s?[dx]?e\\b|hybrid|phev|plug|elektri|electric|\\bEQ\\b|coup|cab|convertible|gran |\\bGT\\b");
 
     private CargoSpec modellradForMotornamn(String namn, Integer ar) {
         if (ar == null || ANNAT_BAGAGE.matcher(namn).find()) return null;
@@ -731,12 +731,53 @@ public class CargoSpecService {
         return null;
     }
 
+    /**
+     * Motornamnets volym per generation, där modellraden gäller en annan generation: "Mercedes GLC 220d (2018)"
+     * fick den nya bilens 620 liter i stället för 550. Överlappar två generationer samma år gäller det lägre talet,
+     * och det gör det också när sedan och kombi skiljer sig. {@code max} 0 = okänd.
+     * Källor, lästa 2027-01-01: autosize.org (BMW och Mercedes per generation) och carbuyer.co.uk (1-serie F20, GLC X253).
+     * CLS 2004-2010, GL, GLK, R, SLC och V har modellradens tal: där finns en generation, eller raden är lägst.
+     */
+    private record Generationsvolym(java.util.regex.Pattern namn, int franAr, int tillAr, int liter, int max) {}
+    private static Generationsvolym gen(String namn, int franAr, int tillAr, int liter, int max) {
+        return new Generationsvolym(java.util.regex.Pattern.compile("(?i)^" + namn + "(?![\\d+])"), franAr, tillAr, liter, max);
+    }
+    private static final String MB = "Mercedes(-Benz)? ", TRE = "[ -]?\\d{3}";
+    private static final List<Generationsvolym> GENERATIONSVOLYM = List.of(
+            gen("BMW M?1[1-4]\\d", 2004, 2011, 330, 1150), gen("BMW M?1[1-4]\\d", 2012, 2019, 360, 1200),
+            gen("BMW M?2[1-4]\\d", 2014, 9999, 390, 0), gen("BMW 3[1-4]\\d", 2005, 2011, 450, 0),
+            gen("BMW 5[2-5]\\d", 2004, 2009, 500, 0), gen("BMW M?7[2-6]\\d", 2009, 2015, 500, 0),
+            gen("BMW M?7[2-6]\\d", 2016, 2022, 515, 0), gen("BMW M?7[2-6]\\d", 2023, 9999, 500, 0),
+            gen("BMW M?8[4-5]0", 2018, 9999, 350, 0),
+            gen(MB + "A" + TRE, 2005, 2012, 435, 1370), gen(MB + "A" + TRE, 2013, 2018, 341, 1157),
+            gen(MB + "B" + TRE, 2005, 2011, 544, 2245), gen(MB + "C" + TRE, 2008, 2013, 475, 0),
+            gen(MB + "E" + TRE, 2006, 2015, 540, 0), gen(MB + "S" + TRE, 2006, 2012, 560, 0), gen(MB + "S" + TRE, 2013, 2020, 510, 0),
+            gen(MB + "GLC(" + TRE + "| ?(43|63))?", 2015, 2022, 550, 1600),
+            gen(MB + "ML" + TRE, 2005, 2011, 551, 2050), gen(MB + "ML" + TRE, 2012, 2015, 690, 2010),
+            gen(MB + "GLE" + TRE, 2015, 2018, 690, 2010), gen(MB + "GLK" + TRE, 2008, 2015, 450, 1550),
+            gen(MB + "GL" + TRE, 2013, 2015, 680, 2300), gen(MB + "GLS" + TRE, 2016, 9999, 680, 2300),
+            gen(MB + "CLA" + TRE, 2013, 2018, 470, 0), gen(MB + "CLA" + TRE, 2019, 2024, 460, 0),
+            gen(MB + "CLS" + TRE, 2004, 2010, 505, 0), gen(MB + "CLS" + TRE, 2011, 2017, 475, 0), gen(MB + "CLS" + TRE, 2018, 2023, 490, 0),
+            gen(MB + "R" + TRE, 2006, 2013, 869, 0), gen(MB + "SLC" + TRE, 2016, 2020, 335, 0), gen(MB + "V" + TRE, 2014, 9999, 610, 0),
+            gen(MB + "EQA" + TRE, 0, 9999, 340, 1320), gen(MB + "EQB" + TRE, 0, 9999, 495, 1710), gen(MB + "EQC" + TRE, 0, 9999, 500, 1460),
+            gen(MB + "EQE(?!.*SUV)[ -]?\\d{2,3}", 0, 9999, 430, 0), gen(MB + "EQS(?!.*SUV)[ -]?\\d{2,3}", 0, 9999, 610, 1770));
+
+    private static CargoSpecDto generationsvolym(String namn, Integer ar) {
+        if (ANNAT_BAGAGE.matcher(namn).find()) return null;
+        for (Generationsvolym g : GENERATIONSVOLYM)
+            if ((ar == null ? g.franAr() == 0 : ar >= g.franAr() && ar <= g.tillAr()) && g.namn().matcher(namn).find())
+                return new CargoSpecDto(g.liter(), g.max());
+        return null;
+    }
+
     public CargoSpecDto formatForTitle(String title) {
         String namn = title == null ? "" : CarTitle.stripYear(title);
         Integer ar = CarTitle.year(title);
         for (Elbagage e : ELBAGAGE)
             if (e.namn().matcher(namn).find() && (e.tillAr() == 9999 || (ar != null && ar <= e.tillAr())))
                 return new CargoSpecDto(e.liter(), e.max());
+        CargoSpecDto gen = generationsvolym(namn, ar);
+        if (gen != null) return gen;
         CargoSpec match = matchForTitle(title);
         if (match == null || match.getCargoLiters() == null) match = modellradForMotornamn(namn, ar);
         if (match == null || match.getCargoLiters() == null) return null;
@@ -762,6 +803,10 @@ public class CargoSpecService {
         ut.put("matchadRad", match == null ? null : match.getCarName());
         ut.put("liter", match == null ? null : match.getCargoLiters());
         ut.put("maxLiter", match == null ? null : match.getCargoMaxLiters());
+        // Det kortet visar. "liter" ovan är bara tabellraden: motornamn som BMW 320d får sin volym i formatForTitle
+        CargoSpecDto kort = formatForTitle(title);
+        ut.put("kortetsLiter", kort == null ? null : kort.cargoLiters());
+        ut.put("kortetsMaxLiter", kort == null ? null : kort.cargoMaxLiters());
         ut.put("matchadArsmodell", match == null ? null : ar.get(normalize(match.getCarName())));
         String cleaned = normalize(CarTitle.stripYear(title == null ? "" : title));
         String forstaOrdet = cleaned.isBlank() ? "" : cleaned.split("\\s+")[0];

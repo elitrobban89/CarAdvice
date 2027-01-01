@@ -114,12 +114,34 @@ class CargoSpecServiceFillTest {
         assertThat(service.formatForTitle("BMW 320d Touring (2020)").cargoLiters()).isEqualTo(480);
         assertThat(service.formatForTitle("BMW 330e (2020)").cargoLiters()).isEqualTo(375);
 
-        assertThat(service.formatForTitle("Mercedes GLC220 (2018)")).isNull();      // förra generationen
+        assertThat(service.formatForTitle("Mercedes GLC220 (2018)").cargoLiters()).isEqualTo(550);   // förra generationen
+        assertThat(service.formatForTitle("Mercedes-Benz GLC 220d (2020)").cargoLiters()).isEqualTo(550);
         assertThat(service.formatForTitle("Mercedes GLC220")).isNull();             // okänd generation
-        assertThat(service.formatForTitle("BMW 320d (2008)")).isNull();
+        assertThat(service.formatForTitle("BMW 320d (2008)").cargoLiters()).isEqualTo(450);
+        assertThat(service.formatForTitle("BMW 320d (1998)")).isNull();
         assertThat(service.formatForTitle("Mercedes C300e (2020)")).isNull();       // laddhybrid
         assertThat(service.formatForTitle("Mercedes C 300 de (2020)")).isNull();
         assertThat(service.formatForTitle("Mercedes C200 Coupé (2018)")).isNull();
+    }
+
+    @Test
+    void aldreGenerationerFarSinEgenVolymOchAdminvynVisarSammaTalSomKortet() {
+        when(repo.findAll()).thenReturn(List.of(new CargoSpec("BMW 118", null, null), new CargoSpec("Mercedes EQE SUV", 520, 1675)));
+
+        assertThat(service.formatForTitle("BMW 118i (2009)").cargoLiters()).isEqualTo(330);
+        assertThat(service.formatForTitle("BMW 118d (2015)").cargoLiters()).isEqualTo(360);
+        assertThat(service.formatForTitle("BMW 730d xDrive (2018)").cargoLiters()).isEqualTo(515);
+        assertThat(service.formatForTitle("Mercedes A 180 (2015)").cargoLiters()).isEqualTo(341);
+        assertThat(service.formatForTitle("Mercedes CLA 200 (2016)").cargoLiters()).isEqualTo(470);
+        assertThat(service.formatForTitle("Mercedes EQB300").cargoLiters()).isEqualTo(495);          // bara en generation
+        assertThat(service.formatForTitle("Mercedes-Benz EQE 350 SUV (2024)")).isNotEqualTo(new com.caradvice.model.CargoSpecDto(430, 0));
+
+        assertThat(service.formatForTitle("BMW 118i")).isNull();                                     // okänd generation
+        assertThat(service.formatForTitle("BMW 1502 (1976)")).isNull();
+        assertThat(service.formatForTitle("BMW 225xe (2018)")).isNull();                             // laddhybrid
+        assertThat(service.formatForTitle("BMW 220i Cabriolet (2017)")).isNull();
+
+        assertThat(service.traffForTitle("BMW 118d (2015)")).containsEntry("liter", null).containsEntry("kortetsLiter", 360);
     }
 
     @Test
