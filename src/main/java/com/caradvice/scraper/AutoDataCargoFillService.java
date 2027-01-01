@@ -58,6 +58,7 @@ public class AutoDataCargoFillService {
     private volatile int senastKvarBagage = -1;
     private volatile int senastKvarGenerationer = -1;
     private volatile int senastOmprovningarBagage = -1;
+    private volatile int senastHamtningsfelBagage = -1;
 
     public AutoDataCargoFillService(AutoDataScraperService autoData, CargoSpecService cargoSpecs,
                                     IceConsumptionService iceConsumption,
@@ -140,7 +141,16 @@ public class AutoDataCargoFillService {
         return senastOmprovningarBagage;
     }
 
+    /**
+     * Hur många bilar som föll på hämtningen vid senaste {@link #fyllSaknadeVolymer}, -1 före första
+     * körningen. 2026-12-27 började auto-data svara 403 på allt, och jobbet rapporterade OK i fem nätter.
+     */
+    public int senastHamtningsfelBagage() {
+        return senastHamtningsfelBagage;
+    }
+
     public int fyllSaknadeVolymer() {
+        senastHamtningsfelBagage = 0;
         List<String> namn = arbetslista();
         senastKvarBagage = namn.size();
         int omprovningar = 0;
@@ -203,6 +213,7 @@ public class AutoDataCargoFillService {
                 hamtningsfel++;
             }
         }
+        senastHamtningsfelBagage = hamtningsfel;
         // "kvar att pröva" är listan EFTER att kända nej sållats bort, och de räknas därför
         // separat: står fyllda på 0 medan kvar också är 0 har jobbet betat av allt det når —
         // står fyllda på 0 medan kvar är stort är det hämtningen som är trasig.

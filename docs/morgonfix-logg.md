@@ -51,6 +51,12 @@ se rapporten under "Väntar på dig".
 
 **Över taket — kvar till i morgon:** inget, allt som hittades rymdes.
 
+### Uppföljning samma dag (för hand, efter nattens rapport)
+- **Elkostnad:** energiskatt 36,2 öre (Skatteverket, gäller från 2027-01-01), nätavgift 29 öre (Vattenfall enkeltariff 46,5 inkl moms = 37,2 exkl, Ellevio 21,76 exkl). Källorna pekar på 2027 års prislistor.
+- **auto-data 403:** källan har lagt en Cloudflare-kontroll framför sidorna och nekar även en vanlig hemuppkoppling. Inte ett IP-fel hos Render. Jobbet skriver nu ut hämtningsfelen i scrape-status.
+- **Elbilsnyheter:** manuella växellådor sållas bort i filtret, om inte rubriken handlar om elbilar.
+- **Splashvakten:** Riksbanken är känd som källa bakom Laddpriser-raden.
+
 ## 2026-12-31
 
 **DOM: KOLLA** — inget trasigt i drift, men bagage-ompröningen (3f) har inte

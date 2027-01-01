@@ -332,6 +332,20 @@ class AutoDataCargoFillServiceTest {
     }
 
     @Test
+    void sparradKallaRaknasSomHamtningsfel() {
+        assertEquals(-1, service.senastHamtningsfelBagage());
+
+        modeller();
+        when(cargoSpecs.namnUtanVolym()).thenReturn(List.of("AC Cobra", "Volvo XC60"));
+        when(cargoSpecs.formatForTitle(anyString())).thenReturn(null);
+        when(autoData.bagageForBil(eq("AC Cobra"), any(), any())).thenThrow(new RuntimeException("HTTP 403"));
+
+        service.fyllSaknadeVolymer();
+
+        assertEquals(1, service.senastHamtningsfelBagage(), "bara bilen som inte gick att hämta");
+    }
+
+    @Test
     void arbetslistornasLangdSparasSaNollrapportenGarAttLasa() {
         /*
          * Natten 2026-10-18 gav "bagagevolymer: 0, generationsår: 0" utan loggrad — raderna är

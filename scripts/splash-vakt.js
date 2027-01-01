@@ -93,6 +93,7 @@ const INTEGRATIONER = [
   { vard: /(youtube\.com|googleapis\.com|ytimg\.com)$/, namn: 'YouTube',             ord: ['youtube'] },
   { vard: /chargeprice\.app$/,                namn: 'Chargeprice',                   ord: ['chargeprice'], sekundar: 'prisreserv bakom Laddpriser-raden' },
   { vard: /api-ninjas\.com$/,                 namn: 'API Ninjas',                    ord: ['api ninjas'], sekundar: 'prisreserv bakom Laddpriser-raden' },
+  { vard: /(^|\.)riksbank\.se$/,             namn: 'Riksbanken',                    ord: ['riksbanken'], sekundar: 'valutakurser bakom Laddpriser-raden' },
   { vard: /nobil\.no$/,                       namn: 'NOBIL',                         ord: ['nobil'], sekundar: 'antal uttag bakom Laddstationer-raden' },
   { vard: /(mynewsdesk\.com|cision\.com)$/,   namn: 'Pressflöden',                   ord: ['press'], sekundar: 'pressmeddelanden bakom elbilsindexet' },
   { vard: /elbilsvaruhuset\.se$/,             namn: 'Elbilsvaruhuset',               ord: ['elbilsvaruhuset'], sekundar: 'andrahandspriser' },

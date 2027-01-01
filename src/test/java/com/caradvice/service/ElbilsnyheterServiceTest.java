@@ -73,6 +73,14 @@ class ElbilsnyheterServiceTest {
     }
 
     @Test
+    void manuellVaxelladaArIngenElbilsnyhet() {
+        String ingress = "Elbilarna tar över marknaden.";
+        assertThat(ElbilsnyheterService.handlarOmElbil("Manuell växellåda snart ett minne blott", ingress, List.of("Elbilar"))).isFalse();
+        assertThat(ElbilsnyheterService.handlarOmElbil("Manuella lådan dödsdömd", ingress, List.of())).isFalse();
+        assertThat(ElbilsnyheterService.handlarOmElbil("Elbilen med manuell växellåda", "", List.of())).isTrue();
+    }
+
+    @Test
     void amnetSattsUrRubriken() {
         assertThat(ElbilsnyheterService.amne("Bakslag för elbilarna: EU röstar igenom mildare utsläppsmål")).isEqualTo("Regler");
         assertThat(ElbilsnyheterService.amne("34 nya snabbladdare i Östersund")).isEqualTo("Laddning");

@@ -95,6 +95,8 @@ public class ElbilsnyheterService {
     /** I ingressen krävs själva ordet: ett märke kan nämnas i förbigående ("en Teslaägare får nyckelkort"). */
     static final Pattern ELBIL_I_INGRESS = Pattern.compile("\\belbil|\\beldriv|\\bhelelektrisk", SKIFTLAGE);
     private static final Pattern INTE = Pattern.compile("diesel|formel 1|motorsport|\\bF1\\b|\\bquiz\\b|annons", SKIFTLAGE);
+    /** Ämnet hör till bensinbilen och läckte in via ingressen tre nätter i rad (2026-12-28 till 30). En rubrik om elbilar går före. */
+    private static final Pattern MANUELL_LADA = Pattern.compile("\\bmanuell\\w*\\s+(?:växel)?låd", SKIFTLAGE);
 
     /** Ämnet som appen filtrerar på, första träffen vinner. EU är versalt, annars träffar "eu" i ord. */
     private static final Map<String, Pattern> AMNEN = new LinkedHashMap<>();
@@ -268,8 +270,9 @@ public class ElbilsnyheterService {
 
     static boolean handlarOmElbil(String rubrik, String ingress, List<String> kategorier) {
         if (INTE.matcher(rubrik + " " + String.join(" ", kategorier)).find()) return false;
-        return ELBIL.matcher(rubrik).find()
-                || ELBIL_I_INGRESS.matcher(ingress).find()
+        if (ELBIL.matcher(rubrik).find()) return true;
+        if (MANUELL_LADA.matcher(rubrik).find()) return false;
+        return ELBIL_I_INGRESS.matcher(ingress).find()
                 || kategorier.stream().anyMatch(c -> c.equalsIgnoreCase("Elbilar"));
     }
 

@@ -45,7 +45,11 @@ public class CargoSpecSyncScheduler {
                             + ", bagagevolymer: " + fyllda + " av " + autoDataFill.senastKvarBagage() + " kvar"
                             // Omprövningar av utgångna nej flyttar inte bagageMissar (raden skrivs
                             // om), så utan talet såg en avbetad front ut som en död källa. Se 11-23.
-                            + " (" + autoDataFill.senastOmprovningarBagage() + " omprövningar)"
+                            + " (" + autoDataFill.senastOmprovningarBagage() + " omprövningar"
+                            // Utan talet såg en spärrad källa ut som en avbetad lista. Se 2026-12-27.
+                            + (autoDataFill.senastHamtningsfelBagage() > 0
+                                    ? ", " + autoDataFill.senastHamtningsfelBagage() + " hämtningsfel: auto-data nås inte" : "")
+                            + ")"
                             + ", generationsår: " + generationer + " av " + autoDataFill.senastKvarGenerationer() + " kvar");
         });
         log.info("Daily CargoSpec sync finished — {} rader berörda", added);
