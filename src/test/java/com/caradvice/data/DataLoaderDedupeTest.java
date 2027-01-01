@@ -152,4 +152,31 @@ class DataLoaderDedupeTest {
         assertThat(maxus.getCargoMaxLiters()).isEqualTo(1388);
         assertThat(tomd.getCargoLiters()).isNull();
     }
+
+    @Test
+    void bagageradernaHarKallaOchStarBaraEnGang() {
+        assertThat(DataLoader.BAGAGE_MED_KALLA).allSatisfy(b -> {
+            assertThat(b.kalla()).as(b.namn()).startsWith("https://");
+            assertThat(b.liter()).as(b.namn()).isBetween(100, 1000);
+            assertThat(b.max() == 0 || b.max() > b.liter()).as(b.namn()).isTrue();
+        });
+        assertThat(DataLoader.BAGAGE_MED_KALLA).extracting(DataLoader.Bagagerad::namn)
+                .doesNotHaveDuplicates().doesNotContainAnyElementsOf(DataLoader.FYLL_TOM_BAGAGERAD);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void tomBagageradFyllsMenBefintligVolymStarKvar() {
+        var tom = new com.caradvice.model.CargoSpec("Saab 9000", null, null);
+        var ifylld = new com.caradvice.model.CargoSpec("Audi TT", 305, 712);
+        org.mockito.Mockito.when(cargoRepo.findAll()).thenReturn(java.util.List.of(tom, ifylld));
+
+        loader().seedCargoSpecs();
+
+        ArgumentCaptor<Iterable<com.caradvice.model.CargoSpec>> sparade = ArgumentCaptor.forClass(Iterable.class);
+        verify(cargoRepo).saveAll(sparade.capture());
+        assertThat(sparade.getValue()).contains(tom).doesNotContain(ifylld);
+        assertThat(tom.getCargoLiters()).isEqualTo(487);
+        assertThat(ifylld.getCargoLiters()).isEqualTo(305);
+    }
 }

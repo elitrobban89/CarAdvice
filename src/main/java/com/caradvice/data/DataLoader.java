@@ -1410,6 +1410,69 @@ public class DataLoader implements CommandLineRunner {
             "Suzuki Grand Vitara",
             "Saab 9-3X");
 
+    /** Bagagevolym med sidan talet står på. Max 0 = okänd. */
+    record Bagagerad(String namn, int liter, int max, String kalla) {}
+
+    /**
+     * Omgång 3, 2027-01-01. Raderna fylls bara när volymen är tom, så en befintlig siffra skrivs aldrig
+     * över. Skiljer sig årgång eller kaross gäller det lägre talet; kommentaren säger vilken bil det är.
+     */
+    static final java.util.List<Bagagerad> BAGAGE_MED_KALLA = java.util.List.of(
+            new Bagagerad("Volvo 850", 445, 0, "https://cararac.com/trunk_capacity/volvo/850.html"), // sedan
+            new Bagagerad("Volvo 855", 455, 0, "https://cararac.com/trunk_capacity/volvo/850.html"), // kombin
+            new Bagagerad("Saab 9000", 487, 0, "https://cararac.com/trunk_capacity/saab/9000.html"), // CS; äldre 625
+            new Bagagerad("MG EHS", 441, 1291, "https://www.fiches-auto.fr/essai-ehs/test-778-2083-vie-a-bord-ehs.php"), // 2024-; äldre 448/1375
+            new Bagagerad("Renault Scenic", 410, 0, "https://www.rac.co.uk/drive/car-reviews/renault/scenic/scenic-2003-2009"), // 2003-2009; 2009- har 555
+            new Bagagerad("Renault GRAND SCENIC", 550, 0, "https://www.fiches-auto.fr/essai-scenic-2/test-74-458-vie-a-bord.php"), // 2004-2009; 2016- har 596
+            new Bagagerad("Citroen C4 Picasso", 500, 1734, "https://www.netcarshow.com/citroen/2007-c4_picasso/"), // 2007-2013; senare 537
+            new Bagagerad("Citroen C4 Spacetourer", 537, 1851, "https://www.carbuyer.co.uk/citroen/c4-spacetourer/practicality"),
+            new Bagagerad("Citroen C4 X", 510, 1360, "https://autoexpress.co.uk/citroen/c4/362854/citroen-c4-x-review-reasonably-priced-rather-quirky-family-car"),
+            new Bagagerad("Citroen Berlingo", 675, 3000, "https://www.carbuyer.co.uk/reviews/citroen/berlingo/multispace/9086/practicality"), // 2008-2018
+            new Bagagerad("Citroen C2", 193, 0, "https://parkers.co.uk/citroen/c2/review/practicality"),
+            new Bagagerad("Peugeot Partner", 640, 2800, "https://parkers.co.uk/peugeot/partner-tepee/review/practicality"), // Tepee; Auto Express anger 675/3000
+            new Bagagerad("Audi TT", 250, 0, "https://parkers.co.uk/audi/tt/rs/review/practicality"), // roadster 2006-2014; kupé 270-305
+            new Bagagerad("Audi A2", 390, 0, "https://en.wikipedia.org/wiki/Audi_A2"), // 2000-2005
+            new Bagagerad("Toyota GR86", 226, 0, "https://www.parkers.co.uk/toyota/gr86/review/practicality/"),
+            new Bagagerad("Subaru BRZ", 201, 0, "https://www.carsguide.com.au/toyota/gr-86/vs/subaru-brz"), // annan uppgift 237
+            new Bagagerad("Toyota Supra", 290, 0, "https://www.parkers.co.uk/toyota/gr-supra/review/practicality/"), // 2019-
+            new Bagagerad("Alpine A110", 196, 0, "https://www.automobiledimension.com/sports-cars.php"), // fram och bak ihop
+            new Bagagerad("Opel Vectra", 460, 0, "https://auto.ru/catalog/cars/opel/vectra/specifications/obem-bagazhnika/"), // lägsta av alla karosser; C har 500-530
+            new Bagagerad("Mercedes CLS", 505, 0, "https://cararac.com/trunk_capacity/mercedes-benz/cls.html"), // 2004-2010; senare 520
+            new Bagagerad("Mercedes SLK", 300, 0, "https://parkers.co.uk/mercedes-benz/slk/roadster-2004/used-review/practicality"), // 2004-2011, tak uppe
+            new Bagagerad("Mercedes CLE", 385, 0, "https://www.theaa.com/cars/reviews/mercedes/cle"), // cabriolet, tak uppe; kupé 420
+            new Bagagerad("Mercedes ML-Klass", 613, 0, "https://cararac.com/trunk_capacity/mercedes-benz/ml.html"), // 1998-2000; senare 633-690
+            new Bagagerad("Mercedes M-Klass", 613, 0, "https://cararac.com/trunk_capacity/mercedes-benz/ml.html"), // samma bil som ML
+            new Bagagerad("Mercedes GL", 680, 2300, "https://parkers.co.uk/mercedes-benz/gl-class/amg/review/practicality"), // femsitsigt läge
+            new Bagagerad("Mazda CX-7", 455, 0, "https://www.parkers.co.uk/mazda/cx-7/review/practicality/"), // maxtalet skiljer 744-1348 mellan källor
+            new Bagagerad("Seat ALTEA", 409, 0, "https://www.autoexpress.co.uk/seat/altea/16623/seat-altea"), // inte XL
+            new Bagagerad("Jaguar X-Type", 445, 0, "https://parkers.co.uk/jaguar/x-type/estate-2004/22d-s-5d/specs"), // kombi; sedan 452
+            new Bagagerad("Jaguar XJ", 470, 0, "https://parkers.co.uk/jaguar/xj/saloon-2003/used-review/practicality"), // 2003-2009; senare 478-520
+            new Bagagerad("Smart FORTWO", 220, 0, "https://cararac.com/trunk_capacity/smart/fortwo.html"), // 2007-2014; senare 260
+            new Bagagerad("Hyundai Grand Santa Fe", 634, 0, "https://automobiledimension.com/model/hyundai/grand-santa-fe"), // femsitsigt läge
+            new Bagagerad("Jeep Cherokee", 412, 1267, "https://parkers.co.uk/jeep/cherokee/review/practicality"), // 2014-2019
+            new Bagagerad("Jeep Wrangler Unlimited", 498, 0, "https://parkers.co.uk/jeep/wrangler-unlimited/4x4-2018/36-v6-jk-edition-4dr-auto-4d/specs"), // JK; 2018- har 533
+            new Bagagerad("Chevrolet Aveo", 220, 653, "https://www.autoexpress.co.uk/chevrolet/aveo"), // 2008-2011; senare 290/653
+            new Bagagerad("Honda FR-V", 439, 0, "https://parkers.co.uk/honda/fr-v/hatchback-2004/18-i-vtec-ex-5d/specs"),
+            new Bagagerad("Honda CR-Z", 225, 401, "https://www.autoexpress.co.uk/honda/cr-z"),
+            new Bagagerad("Nissan Almera", 355, 0, "https://www.parkers.co.uk/nissan/almera/hatchback-2000/18-16v-sxe-5d/specs/"), // 2000-2006
+            new Bagagerad("MINI One", 150, 0, "https://cararac.com/trunk_capacity/mini/hatch.html"), // 2001-2006; senare 160 och 211
+            new Bagagerad("BMW 6-Serie", 350, 0, "https://parkers.co.uk/bmw/6-series/convertible/review/practicality"), // cabriolet, tak uppe; kupé 460
+            new Bagagerad("BMW 8-Serie", 350, 0, "https://parkers.co.uk/bmw/8-series/convertible/review/practicality"), // cabriolet, tak uppe; kupé 420
+            new Bagagerad("Lexus GS", 451, 0, "https://www.parkers.co.uk/lexus/gs/review/practicality/"),
+            new Bagagerad("Lexus ES", 454, 0, "https://www.carbuyer.co.uk/lexus/es/practicality"),
+            new Bagagerad("Lexus LS", 430, 0, "https://mag.lexus.co.uk/suv-boot-space"),
+            new Bagagerad("Alfa Romeo GT", 320, 0, "https://www.parkers.co.uk/alfa-romeo/gt/coupe-2004/20-jts-cloverleaf-2d/specs/"),
+            new Bagagerad("Peugeot 406", 430, 0, "https://goauto.com.au/amp/peugeot/406/st-hdi-sedan/2002-04-26/36704.html"), // sedan
+            new Bagagerad("Peugeot 607", 481, 0, "https://www.auto-abc.eu/compare/Peugeot-406-v21631-vs-Peugeot-607-v20097"),
+            new Bagagerad("BYD Han", 410, 0, "https://greencarscompare.com/global/car/byd-han-awd-2023/faq/"),
+            new Bagagerad("Ford Explorer EV", 445, 1417, "https://autoexpress.co.uk/ford/explorer/365474/ford-explorer-boot-space-comfort-practicality"), // AWD; RWD 470/1460
+            new Bagagerad("Renault 5 E-Tech", 326, 1000, "https://www.renault.ie/electric-vehicles/r5-e-tech-electric/dimensions.html"), // maxtalet från ev-database-raderna
+            new Bagagerad("Mercedes EQA250+", 340, 1320, "https://ev-database.org/imp/car/1985/Mercedes-Benz-EQA-250plus"),
+            new Bagagerad("Mercedes EQA300", 340, 1320, "https://ev-database.org/car/2987/Mercedes-Benz-EQA-300-4MATIC"),
+            new Bagagerad("Mercedes EQE300", 430, 0, "https://ev-database.org/car/3239/Mercedes-Benz-EQE-300"),
+            new Bagagerad("Mercedes EQE350", 430, 0, "https://ev-database.org/car/1899/Mercedes-EQE-350-4MATIC"),
+            new Bagagerad("Mercedes EQE350 SUV", 520, 1675, "https://ev-database.org/car/2046/Mercedes-EQE-SUV-350plus"));
+
     void seedCargoSpecs() {
         java.util.List<CargoSpec> rader = cargoRepo.findAll();
         java.util.Set<String> existing = rader.stream()
@@ -1667,6 +1730,17 @@ public class DataLoader implements CommandLineRunner {
                     toSave.add(r);
                 });
             }
+        }
+        for (Bagagerad b : BAGAGE_MED_KALLA) {
+            if (!existing.contains(b.namn())) {
+                toSave.add(new CargoSpec(b.namn(), b.liter(), b.max()));
+                continue;
+            }
+            rader.stream().filter(r -> b.namn().equals(r.getCarName()) && r.getCargoLiters() == null).forEach(r -> {
+                r.setCargoLiters(b.liter());
+                r.setCargoMaxLiters(b.max());
+                toSave.add(r);
+            });
         }
         if (!toSave.isEmpty()) cargoRepo.saveAll(toSave);
     }
