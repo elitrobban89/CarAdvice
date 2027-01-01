@@ -57,7 +57,7 @@ se rapporten under "Väntar på dig".
 - **Elbilsnyheter:** manuella växellådor sållas bort i filtret, om inte rubriken handlar om elbilar.
 - **Splashvakten:** Riksbanken är känd som källa bakom Laddpriser-raden.
 - **Bagage utan auto-data:** motornamn som "BMW 320d (2020)" och "Mercedes GLC220 (2023)" får nu modellradens volym (`CargoSpecService.MOTORNAMN`), bara för årsmodeller där generationen är säker och aldrig för laddhybrid, kupé eller cabriolet. 92 rader är ifyllda för hand i `DataLoader.BAGAGE_MED_KALLA` med källadress per rad (ev-database svarade 429, så de fem EQ-raderna är inte kontrollerade mot sidan). bagageMissar minskar inte av det här: listans namn saknar årtal.
-- **Bagage, googlat:** 82 bilar till i `morgonfix/bagage.json`, varje tal avläst på källsidan. Från och med nästa natt fyller rutinen på själv, högst 10 per natt (nattrutin.md avsnitt 26).
+- **Bagage, googlat:** 95 bilar till i `morgonfix/bagage.json`, varje tal avläst på källsidan. Från och med nästa natt fyller rutinen på själv, högst 10 per natt (nattrutin.md avsnitt 26).
 
 ## 2026-12-31
 

@@ -82,7 +82,20 @@
     {"bil":"Hummer H3","liter":835,"max":1577,"kalla":"https://www.autozine.co.uk/hummer/h3/37-adventure-automatic","kontrollerad":"2027-01-01"},
     {"bil":"Jaguar XK8","liter":307,"max":0,"kalla":"https://www.ultimatespecs.com/car-specs/Jaguar/7822/Jaguar-XK-8-Convertible.html","kontrollerad":"2027-01-01","not":"cabriolet"},
     {"bil":"Jaguar XJ8","liter":410,"max":0,"kalla":"https://www.ultimatespecs.com/car-specs/Jaguar/7802/Jaguar-XJ-(X308)-40.html","kontrollerad":"2027-01-01","not":"1997-2003"},
-    {"bil":"Jaguar XJR","liter":410,"max":0,"kalla":"https://www.ultimatespecs.com/car-specs/Jaguar/7798/Jaguar-XJ-(X308)-R-40-Supercharged.html","kontrollerad":"2027-01-01","not":"1997-2003"}
+    {"bil":"Jaguar XJR","liter":410,"max":0,"kalla":"https://www.ultimatespecs.com/car-specs/Jaguar/7798/Jaguar-XJ-(X308)-R-40-Supercharged.html","kontrollerad":"2027-01-01","not":"1997-2003"},
+    {"bil":"Opel Combo Life","liter":597,"max":2126,"kalla":"https://motorsactu.com/opel-combo-life-more-power-and-refinement-for-powertrain-portfolio/","kontrollerad":"2027-01-01","not":"kort kaross, femsitsig; XL 850"},
+    {"bil":"Audi RS5","liter":465,"max":0,"kalla":"https://www.carkeys.co.uk/car-reviews/2018-audi-rs5-review","kontrollerad":"2027-01-01","not":"kupé 2018"},
+    {"bil":"Audi S5","liter":455,"max":829,"kalla":"https://www.autoexpress.co.uk/audi/s5/coupe","kontrollerad":"2027-01-01","not":"kupé 2007-2016; cabriolet 380, Sportback 480"},
+    {"bil":"Hyundai Trajet","liter":304,"max":2716,"kalla":"https://carspector.com/car/hyundai/034410/","kontrollerad":"2027-01-01","not":"sjusitsig; annan uppgift 523/1801"},
+    {"bil":"Mercedes SL-klass","liter":235,"max":0,"kalla":"https://www.ultimatespecs.com/car-specs/Mercedes-Benz/2797/Mercedes-Benz-SL-(R230)-55-AMG.html","kontrollerad":"2027-01-01","not":"R230; R129 har 260"},
+    {"bil":"Toyota MR2","liter":90,"max":0,"kalla":"https://www.cars-data.com/en/toyota-mr2/cargo-capacity","kontrollerad":"2027-01-01","not":"roadster 2000-2003; kupé 142-219"},
+    {"bil":"Lotus Eletre","liter":688,"max":1532,"kalla":"https://www.greencarguide.co.uk/car-reviews-and-road-tests/lotus-eletre-review/","kontrollerad":"2027-01-01","not":"femsitsig"},
+    {"bil":"Nissan Patrol","liter":308,"max":0,"kalla":"https://www.ultimatespecs.com/car-specs/Nissan/6748/Nissan-Patrol-GR-(Y61)-30-Di-turbo.html","kontrollerad":"2027-01-01","not":"Y61 tredörrars; femdörrars 668"},
+    {"bil":"Opel Zafira Life","liter":603,"max":0,"kalla":"https://www.automobiledimension.com/model/opel/zafira-life-m","kontrollerad":"2027-01-01","not":"mellanlängden, nio säten; kort kaross är mindre"},
+    {"bil":"NIO EL8","liter":265,"max":0,"kalla":"https://www.electrive.com/2024/06/14/nio-presents-the-el8-for-europe/","kontrollerad":"2027-01-01","not":"alla sex säten uppe; 810 med tredje raden fälld"},
+    {"bil":"Volvo 480","liter":161,"max":0,"kalla":"https://www.ultimatespecs.com/car-specs/Volvo/678/Volvo-480-Turbo.html","kontrollerad":"2027-01-01"},
+    {"bil":"MG 4 EV Urban","liter":577,"max":0,"kalla":"https://www.rac.co.uk/drive/car-reviews/mg-motor-uk/4-urban/4-urban/","kontrollerad":"2027-01-01","not":"mätt till taket, inklusive 98 under golvet"},
+    {"bil":"Smart Roadster","liter":59,"max":0,"kalla":"https://www.autozine.co.uk/smart/roadster/specs","kontrollerad":"2027-01-01"}
   ],
   "ejHittade": []
 }
