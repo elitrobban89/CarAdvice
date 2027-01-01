@@ -56,7 +56,7 @@ se rapporten under "Väntar på dig".
 - **auto-data 403:** källan har lagt en Cloudflare-kontroll framför sidorna och nekar även en vanlig hemuppkoppling. Inte ett IP-fel hos Render. Jobbet skriver nu ut hämtningsfelen i scrape-status.
 - **Elbilsnyheter:** manuella växellådor sållas bort i filtret, om inte rubriken handlar om elbilar.
 - **Splashvakten:** Riksbanken är känd som källa bakom Laddpriser-raden.
-- **Bagage utan auto-data:** motornamn som "BMW 320d (2020)" och "Mercedes GLC220 (2023)" får nu modellradens volym (`CargoSpecService.MOTORNAMN`), bara för årsmodeller där generationen är säker och aldrig för laddhybrid, kupé eller cabriolet. 14 vanliga bilar är ifyllda för hand i `DataLoader`. bagageMissar minskar inte av det här: listans namn saknar årtal.
+- **Bagage utan auto-data:** motornamn som "BMW 320d (2020)" och "Mercedes GLC220 (2023)" får nu modellradens volym (`CargoSpecService.MOTORNAMN`), bara för årsmodeller där generationen är säker och aldrig för laddhybrid, kupé eller cabriolet. 38 rader är ifyllda för hand i `DataLoader`. bagageMissar minskar inte av det här: listans namn saknar årtal.
 
 ## 2026-12-31
 
