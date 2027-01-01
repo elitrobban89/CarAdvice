@@ -684,7 +684,11 @@ public class CargoSpecService {
             el("Honda e(?![:\\w])", 9999, 171, 861), el("Kia e-Soul\\b", 9999, 315, 1339), el("Kia Soul EV\\b", 9999, 281, 891),
             el("Audi e-tron(?! GT)\\b", 9999, 660, 1725), el("Volvo XC40 (Recharge|P8|Pure)(?!.*\\bT[45]\\b)", 9999, 419, 1295),
             el("Jaguar I-Pace\\b", 9999, 505, 1163), el("Lexus UX 300e\\b", 9999, 316, 1231), el("Lexus RZ\\b", 9999, 522, 1515),
-            el("Mercedes(-Benz)? EQE SUV\\b", 9999, 520, 1675), el("Hyundai Kona (Electric|EV)\\b", 2023, 332, 1114));
+            el("Mercedes(-Benz)? EQE SUV\\b", 9999, 520, 1675), el("Hyundai Kona (Electric|EV)\\b", 2023, 332, 1114),
+            // Raden "Opel Zafira" är Zafira Life (2019-, skåpbil). De äldre är familjebussar; talen gäller femsitsigt läge.
+            // B och Tourer såldes samtidigt 2012-2014, så utan "Tourer" i titeln gäller B:s lägre tal.
+            el("Opel Zafira Tourer\\b", 9999, 710, 1860), el("Opel Zafira Life\\b", 9999, 603, 3968),
+            el("Opel Zafira(?! Electric|[ -]e\\b)", 2005, 640, 1700), el("Opel Zafira(?! Electric|[ -]e\\b)", 2018, 645, 1820));
 
     /**
      * Motornamn till modellrad: "BMW 320d" och "Mercedes GLC220" når annars aldrig "BMW 3-serien" och

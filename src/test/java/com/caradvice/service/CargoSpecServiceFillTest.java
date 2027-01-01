@@ -123,6 +123,19 @@ class CargoSpecServiceFillTest {
     }
 
     @Test
+    void zafiraFarSinGenerationsVolymOchInteSkapbilens() {
+        when(repo.findAll()).thenReturn(List.of(
+                new CargoSpec("Opel Zafira", 603, 3968), new CargoSpec("Opel Zafira Life", null, null)));
+
+        assertThat(service.formatForTitle("Opel Zafira (2003)").cargoLiters()).isEqualTo(640);
+        assertThat(service.formatForTitle("Opel Zafira (2008)").cargoLiters()).isEqualTo(645);
+        assertThat(service.formatForTitle("Opel Zafira (2013)").cargoMaxLiters()).isEqualTo(1820);
+        assertThat(service.formatForTitle("Opel Zafira Tourer (2015)").cargoLiters()).isEqualTo(710);
+        assertThat(service.formatForTitle("Opel Zafira Life (2021)").cargoLiters()).isEqualTo(603);
+        assertThat(service.formatForTitle("Opel Zafira (2022)").cargoLiters()).isEqualTo(603);
+    }
+
+    @Test
     void volymNollFyllerInget() {
         // Sidan saknade siffran — då ska varken rad fyllas eller skapas, annars ser en omätt
         // bil ut som en bil utan bagage och fälls av vakten
