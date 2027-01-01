@@ -377,20 +377,22 @@
     'float brus(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(tal(i),tal(i+vec2(1,0)),f.x),mix(tal(i+vec2(0,1)),tal(i+vec2(1,1)),f.x),f.y);}\n' +
     'vec3 ton(vec3 c){c*=.6;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}\n';
 
-  var BIL_VS = '#version 300 es\nprecision highp float;\nlayout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aE;\n' +
-    'uniform mat4 uVP;uniform vec4 uPlats;uniform vec4 uNav;uniform float uSnurr,uSpegel,uGir,uKross;out vec3 vO,vP,vN;out vec4 vE;\n' +
-    'void main(){vec3 p=aP,n=aN;vO=aP;vE=aE;\n' +
+  var BIL_VS = '#version 300 es\nprecision highp float;\nlayout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aE;layout(location=3) in vec4 aB;\n' +
+    'uniform mat4 uVP;uniform vec4 uPlats;uniform vec4 uNav;uniform vec2 uRull;uniform float uSnurr,uSpegel,uGir;out vec3 vO,vP,vN;out vec4 vE;out float vB;\n' +
+    // aB är bucklan: hur långt plåten tryckts in och hur skrapad den är. Måleriet räknas ur läget före bucklan, så lyktor och springor följer med.
+    'void main(){vec3 p=aP+aB.xyz,n=aN;vO=aP;vE=aE;vB=aB.w;\n' +
     // Hjulet: skala, sida och snurr. Kroppen: nigning och höjd.
     'if(uNav.w>0.){p*=uNav.w;if(uSnurr>0.)p.z*=1.;p.z*=sign(uNav.z);n.z*=sign(uNav.z);p+=uNav.xyz;}\n' +
-    // Krocken: bakvagnen trycks ihop och plåten bucklas
-    'else{if(uKross>0.){float d=clamp(-.7-p.x,0.,1.6)*uKross;vec3 b=sin(p.yzx*vec3(9.,6.,5.)+p.zxy*vec3(5.,7.,8.));p.x+=d*(.34+.1*b.x);p.y+=d*(.09*b.y-.04);p.z*=1.-.09*d*(1.+b.z);n=normalize(n+b*.55*min(d,1.));}\n' +
+    'else{\n' +
     'float c=cos(uPlats.w),s=sin(uPlats.w);p.xy=mat2(c,s,-s,c)*(p.xy-vec2(0,.4))+vec2(0,.4);n.xy=mat2(c,s,-s,c)*n.xy;}\n' +
+    // Rullningen: en volt i luften, eller en buss som gungar
+    'if(uRull.x!=0.){float rc=cos(uRull.x),rs=sin(uRull.x);mat2 Q=mat2(rc,rs,-rs,rc);p.yz=Q*(p.yz-vec2(uRull.y,0.))+vec2(uRull.y,0.);n.yz=Q*n.yz;}\n' +
     // Giren: bakvagnen slänger runt framaxeln
     'float gc=cos(uGir),gs=sin(uGir);mat2 G=mat2(gc,gs,-gs,gc);p.xz=G*(p.xz-vec2(1.4,0.))+vec2(1.4,0.);n.xz=G*n.xz;\n' +
     'p+=uPlats.xyz;p.y*=uSpegel;n.y*=uSpegel;vP=p;vN=n;gl_Position=uVP*vec4(p,1);}';
 
-  var BIL_FS = GEMENSAMT + 'in vec3 vO,vP,vN;in vec4 vE;out vec4 ut;\n' +
-    'uniform vec3 uLack,uTon;uniform vec4 uHjul,uMatt,uDorr,uStil,uRuta;uniform float uSnurr,uFart,uSpegel,uPod,uBroms,uGlod,uTona;\n' +
+  var BIL_FS = GEMENSAMT + 'in vec3 vO,vP,vN;in vec4 vE;in float vB;out vec4 ut;\n' +
+    'uniform vec4 uSkada;uniform vec2 uSpel;uniform vec3 uLack,uTon;uniform vec4 uHjul,uMatt,uDorr,uStil,uRuta;uniform float uSnurr,uFart,uSpegel,uPod,uBroms,uGlod,uTona;\n' +
     'vec3 miljo(vec3 d,float r){float y=d.y;\n' +
     'vec3 c=mix(vec3(1.55,.7,.42),vec3(.95,.3,.5),smoothstep(0.,.2+r*.2,y));c=mix(c,vec3(.36,.18,.66),smoothstep(.12,.5,y));c=mix(c,vec3(.12,.09,.36),smoothstep(.45,1.,y));\n' +
     'vec3 m=mix(vec3(.17,.09,.2),vec3(.035,.025,.07),smoothstep(0.,-.55,y));c=mix(m,c,smoothstep(-.03-r*.35,.03+r*.35,y));\n' +
@@ -640,7 +642,7 @@
     '  else{float r=length(vec2(q.x-B*.66,a.y));b0=.1-r;bd=kant(.013-abs(r-.07));}\n' +
     '  float bl=kant(b0)*smoothstep(.05,.25,-N.x);farg=mix(farg,vec3(.22,.004,.012),bl);bd=max(bd*bl,bl*kant(.006-abs(b0-.011))*.75);farg=mix(farg,vec3(.04,.003,.009),bl);glans=mix(glans,1.4,bl);glod+=bd*vec3(2.1,.06,.09)*(1.+uBroms*1.4)+bl*vec3(.03,.0,.002)*(1.+uBroms*6.);\n' +
     '  float sk=kant(ruta(vec2(o.z,o.y-yb+.19),vec2(.25,.052),.012))*bak;farg=mix(farg,vec3(.8),sk);farg*=1.-.8*sk*step(abs(o.z),.18)*step(abs(o.y-yb+.19),.024)*step(.35,fract(o.z*17.));\n' +
-    '  metall*=1.-max(sk,bl);float lu=max(linje(q.x-B*.84,.004)*kant(o.y-yb+.29),linje(o.y-yb+.29,.004)*kant(B*.84-q.x))*(1.-bl)*(1.-sk)*smoothstep(.1,.3,-N.x);farg*=1.-.85*lu;glans*=1.-.7*lu;\n' +
+    '  metall*=1.-max(sk,bl);float lu=max(linje(q.x-B*.84,.004+.004*uSpel.x)*kant(o.y-yb+.29),linje(o.y-yb+.29,.004+.004*uSpel.x)*kant(B*.84-q.x))*(1.-bl)*(1.-sk)*smoothstep(.1,.3,-N.x);farg*=1.-.85*lu;glans*=1.-.7*lu;\n' +
     '  float gb=kant(ruta(vec2(o.z,o.y-yb+.115),vec2(.27,.011),.006))*bak*(1.-bl);farg=mix(farg,vec3(.6,.6,.68),gb);\n' +
     ' }\n' +
     '#endif\n' +
@@ -699,11 +701,23 @@
     '}else if(id==8){vec3 e=vE.y<0.?uTon*2.4*uGlod:vE.yzw*1.5;ut=vec4(ton(e),1);return;\n' +
     '}else if(id==9){farg=vE.yzw;metall=0.;glans=.4;skrov=.8;\n' +
     '}else if(id==10){farg=vE.y>.5?vec3(.16,.15,.2):vec3(.75,.75,.84);metall=1.;skrov=.2;}\n' +
+    // I spelet ser man bilen bakifrån hela tiden: veck i plåten, djupare springor och ljusare lyktor
+    'if(uSpel.x>0.&&id<2){float bakat=smoothstep(.25,.6,-N.x)*step(o.x,0.);if(id==0){float bl=o.y-vE.y+.3,sl=abs(o.z)-uMatt.y*.3;N.y+=bakat*metall*(.5*clamp(bl/.02,-1.,1.)*exp(-abs(bl)/.07)-.35*exp(-pow((o.y-uMatt.z-.36)/.05,2.)));N.z+=bakat*metall*.25*sign(o.z)*exp(-pow(sl/.05,2.));N=normalize(N);\n' +
+    ' farg*=1.-bakat*.3*smoothstep(.34,.05,o.y-uMatt.z);}glod*=1.+.35*step(o.x,0.);}\n' +
+    // Krockskadan: hål där luckan satt, balk där stötfångaren satt, skrapad lack, sprucket glas och släckta lyktor
+    'if(uSkada.w>0.&&id!=2&&id!=3){float yl=o.y-uMatt.z,ab=abs(o.z)/uMatt.y;\n' +
+    ' if(id==0){float hal=uSkada.x*step(o.x,-uMatt.x*.78)*kant(ruta(vec2(o.z,o.y-(uMatt.z+.37+vE.y-.05)*.5),vec2(uMatt.y*.68,max(.05,(vE.y-uMatt.z-.42)*.5)),.05));float utan=max(uSkada.y*step(o.x,-uMatt.x*.84),uSkada.z*step(uMatt.x*.84,o.x))*kant(.33-yl);\n' +
+    '  float balk=utan*kant(ruta(vec2(o.z,yl-.2),vec2(uMatt.y*.74,.04),.01));farg=mix(farg,vec3(.012,.01,.018),max(hal,utan));farg=mix(farg,vec3(.3,.29,.34),balk);metall*=1.-max(hal,utan);glans*=1.-.85*max(hal,utan);glod*=1.-max(hal,utan);}\n' +
+    ' float rep=brus(vec2(o.x*5.+o.z*7.,o.y*46.))*.6+brus(vec2(o.x*19.,o.y*13.+o.z*17.))*.4,skr=smoothstep(1.-vB*.72,1.06-vB*.62,rep);\n' +
+    ' if(id==1&&metall<.3&&vB>.04){vec2 g=abs(o.z)>uMatt.y*.72?o.xy:o.zy;float s=max(linje(brus(g*9.)-.5,.008),linje(brus(g*17.+7.)-.5,.008))*smoothstep(.04,.3,vB);farg=mix(farg,vec3(.85,.9,1.),s*.8);}\n' +
+    ' else{farg=mix(farg,vec3(.36,.34,.4),skr*.85);farg*=1.-.35*smoothstep(.3,1.,vB)*(1.-skr);skrov=max(skrov,.5*skr);glans*=1.-.4*skr;}glod*=1.-smoothstep(.22,.5,vB);}\n' +
     'if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.02);\n' +
     'float nv=max(dot(N,V),0.),F=.045+.955*pow(1.-nv,5.);vec3 R=reflect(-V,N);\n' +
     'vec3 him=mix(vec3(.14,.08,.17),vec3(.5,.36,.78),N.y*.5+.5)+vec3(.75,.33,.2)*max(dot(N,normalize(vec3(uSol.x,.12,uSol.z))),0.);\n' +
-    'float ny=max(dot(N,uNyckel),0.);vec3 lj=him+vec3(1.25,1.12,1.25)*ny;\n' +
+    'float ny=max(dot(N,uNyckel),0.);vec3 lj=him+vec3(1.25,1.12,1.25)*ny*(1.-.68*uSpel.x);\n' +
     'vec3 c=farg*lj*(1.-metall*.45);c+=farg*miljo(R,.55)*metall*1.25;c+=miljo(R,skrov)*F*glans*(skrov>.5?.5:1.15);\n' +
+    // Himlen speglas i lacken: molnstråk, och skogsranden som drar förbi när bilen rör sig
+    'if(uSpel.x>0.&&id<6&&id!=2&&id!=4&&skrov<.5){float az=atan(R.z,R.x),rand=.1+.2*brus(vec2(az*5.+uSpel.y*.1,3.))+.08*brus(vec2(az*17.+uSpel.y*.1,9.)),moln=brus(vec2(R.x*2.+uSpel.y*.03,R.y*9.));vec3 hi=mix(vec3(1.5,.62,.38),vec3(.5,.3,.85),smoothstep(.1,.55,R.y))*(.55+.9*smoothstep(.45,.75,moln));hi=mix(vec3(.05,.025,.08),hi,smoothstep(rand-.03,rand+.03,R.y));c+=hi*glans*(id==1?.03:.05)+hi*glans*.42*pow(1.-nv,3.);}\n' +
     // Marken skuggar underredet
     'float mork=id==9||id==4?1.:mix(.35,1.,smoothstep(.05,.62,abs(vP.y)));c=c*mork+glod;\n' +
     'if(uSpegel<0.)c*=mix(1.,.35,smoothstep(0.,1.6,abs(vP.y)));ut=vec4(ton(c),1);}';
@@ -761,19 +775,23 @@
     // Landsvägen har två filer, smalnar av till påfartens enda och går ihop med motorvägen. pz är dess högra fil, ph och pv kanterna.
     ' float pz=3.5+6.*(1.-smoothstep('+glsl(BANA.ramp)+','+glsl(BANA.ihop)+',px)),sm=smoothstep('+glsl(BANA.smal)+','+glsl(BANA.smal+80)+',px),ph=mix(mix(12.,pz+1.95,sm),2.3,smoothstep('+glsl(BANA.slut-70)+','+glsl(BANA.slut)+',px)),pv=mix(4.,pz-1.95,sm),ihop=step('+glsl(BANA.ramp)+',px)*smoothstep(2.9,2.4,pv),pa=uPa.w*step(px,'+glsl(BANA.slut)+')*aa(p.y-ph,fz)*aa(pv-p.y,fz);vag=max(vag,pa);\n' +
     // Asfalten: korn, hjulspår och kvällssolens strimma
-    ' float fb=clamp((uFart-1.2)*.5,0.,1.);float ko=mix(brus(vec2(gx,p.y)*24.),brus(vec2(gx*.45,p.y*30.)),fb)*exp(-t*.09)+brus(vec2(gx*.7,p.y*3.))*.6;vec3 as=vec3(.05,.042,.078)*(.72+.42*ko);float yy=mix(y,p.y-pz,step(.5,pa));as*=1.-.2*(exp(-pow((abs(yy)-.78)/.24,2.))+exp(-pow((abs(yy+3.5)-.78)/.24,2.)));\n' +
+    ' float fb=clamp((uFart-1.2)*.5,0.,1.);float ko=mix(brus(vec2(gx,p.y)*24.),brus(vec2(gx*.45,p.y*30.)),fb)*exp(-t*.09)+brus(vec2(gx*.7,p.y*3.))*.6;vec3 as=vec3(.05,.042,.078)*(.72+.42*ko);float glatt=0.;if(uPa.w>.5&&uPa.y<.5){\n' +
+    // (uPa.y är 1 på en långsam maskin, då hoppas det dyra över) Lagningar, sprickor, våta stråk och reflexknoppar
+    '  float ce=floor(gx/13.),h1=tal(vec2(ce,3.)),h2=tal(vec2(ce,7.)),pk=min(3.+2.5*h2-abs(fract(gx/13.)*13.-6.5),.55+.75*h1-abs(p.y-pz+3.5*step(.5,h2)+.5*(h1-.5))),la=step(.5,h1)*aa(-pk,fz+fx*.3),sm2=step(.5,h1)*aa(abs(pk)-.035,fz+fx*.3);as=mix(as,vec3(.03,.026,.05)*(.8+.5*ko),la*.8);as*=1.-.55*sm2;\n' +
+    '  float sp1=abs(brus(vec2(gx*.9,p.y*1.5))-.5)+.02*brus(vec2(gx*9.,p.y*9.));as*=1.-.6*aa(sp1-.014,.006+fz*.05)*smoothstep(.45,.7,brus(vec2(gx*.07,p.y*.3+4.)))*exp(-t*.05)*(1.-fb*.5);glatt=smoothstep(.56,.8,brus(vec2(gx*.045,p.y*.42+9.)))*(1.-la*.7);}\n' +
+    'float yy=mix(y,p.y-pz,step(.5,pa));as*=1.-.2*(exp(-pow((abs(yy)-.78)/.24,2.))+exp(-pow((abs(yy+3.5)-.78)/.24,2.)));\n' +
     // Gummispåren efter burnouten
     ' float gs=(aa(abs(abs(p.y-9.5*uPa.w)-uSpar.z)-.115,fz+.012)*(.72+.28*brus(vec2(gx*1.6,p.y*46.))))*smoothstep(uSpar.x-.25,uSpar.x+.15,p.x)*smoothstep(uSpar.y+.15,uSpar.y-.1,p.x)*uSpar.w;as*=1.-.86*gs;\n' +
-    ' vec3 r=vec3(d.x,-d.y,d.z);float sp=max(dot(normalize(r+vec3(0,.02,0)),uSol),0.);float fr=pow(1.-abs(d.y),6.);as+=himmel(normalize(vec3(d.x,max(.02,-d.y),d.z)),0.)*(.01+.065*fr)*(.6+.4*ko)+vec3(1.8,.6,.2)*pow(sp,70.)*.6*(.6+.4*ko);\n' +
+    ' vec3 r=vec3(d.x,-d.y,d.z);float sp=max(dot(normalize(r+vec3(0,.02,0)),uSol),0.);float fr=pow(1.-abs(d.y),6.);as+=himmel(normalize(vec3(d.x,max(.02,-d.y),d.z)),0.)*(.01+.065*fr)*(.6+.4*ko)+vec3(1.8,.6,.2)*pow(sp,70.)*.6*(.6+.4*ko);if(uPa.w>.5&&uPa.y<.5){as=mix(as,as*.55+himmel(normalize(vec3(d.x,max(.02,-d.y),d.z)),0.)*(.05+.2*fr),glatt*.8);as+=vec3(1.9,.8,.32)*pow(sp,11.)*(.05+.28*smoothstep(.85,1.25,ko)+.3*glatt);}\n' +
     ' float oppen=uPa.w*ihop*step(px,'+glsl(BANA.slut-25)+');float li=mw*(aa(abs(y-2.15)-.065,fz)*(1.-oppen*step(.4,fract(gx/5.)))+aa(abs(y+5.15)-.065,fz))+uPa.w*step(px,'+glsl(BANA.slut-8)+')*(aa(abs(p.y-ph+.35)-.065,fz)+aa(abs(p.y-pv-.35)-.065,fz)*(1.-ihop));float dm=abs(mod(gx,9.)-1.7)-1.7;li+=(mw*aa(abs(y+1.75)-.07,fz)+uPa.w*step(px,'+glsl(BANA.smal)+')*aa(abs(p.y-7.75)-.07,fz))*aa(dm,fx+fb*1.1);as=mix(as,vec3(.86,.74,.66),min(li,1.)*(.85-.5*gs));\n' +
     // Marken bredvid
-    ' float gn=brus(vec2(gx,p.y)*2.6)*.6+brus(vec2(gx,p.y)*13.)*.4*exp(-t*.05);vec3 gr=mix(vec3(.03,.024,.075),vec3(.11,.05,.13),gn);gr+=dis*.02;\n' +
+    ' float gn=brus(vec2(gx,p.y)*2.6)*.6+brus(vec2(gx,p.y)*13.)*.4*exp(-t*.05);vec3 gr=mix(vec3(.03,.024,.075),vec3(.11,.05,.13),gn);gr+=dis*.02;if(uPa.w>.5&&uPa.y<.5){float ga=brus(vec2(gx*.16,p.y*.22)),st2=brus(vec2(gx*7.,p.y*1.4))*exp(-t*.045);gr=mix(vec3(.035,.045,.05),vec3(.15,.085,.06),ga)*(.55+.55*gn+.9*st2*st2);gr+=vec3(.75,.27,.12)*pow(max(dot(normalize(vec3(d.x,0.,d.z)),normalize(vec3(uSol.x,0.,uSol.z))),0.),12.)*(.05+.16*st2);gr=mix(gr,vec3(.12,.1,.13)*(.6+.7*gn),aa(min(abs(p.y-ph-.35)*uPa.w*step(px,'+glsl(BANA.slut)+'),mw>.5?min(abs(y-2.95),abs(y+5.95)):9.)-.4,fz+.1));}\n' +
     // Havet med solgatan
     ' float vg=brus(vec2(p.x*.55+uTid*.5,p.y*2.2-uTid*.3))+.5*brus(vec2(p.x*1.6-uTid*.7,p.y*6.));vec3 sj=mix(vec3(.26,.07,.36),dis*.6,pow(1.-abs(d.y),16.)*.95)*(.72+.3*vg);\n' +
     ' float az=atan(d.x,-d.z),as2=atan(uSol.x,-uSol.z);float sg=exp(-pow((az-as2)/(.035+abs(d.y)*.75),2.));sj+=vec3(3.2,1.75,.75)*sg*smoothstep(.72,1.12,vg)*1.1+vec3(1.,.42,.2)*sg*.35;\n' +
     // Stadens ljus i vattnet
     ' az-=uVand;float sc=floor(az*124.);sj+=vec3(1.7,.8,.3)*step(.45,tal(vec2(sc,4.)))*smoothstep(.5,.1,abs(fract(az*124.)-.5))*smoothstep(-1.5,-1.12,az)*smoothstep(-.62,-.8,az)*exp(-abs(d.y)*26.)*smoothstep(.55,1.05,vg)*.9;\n' +
-    ' float strand=uPa.w<.5?-11.:px<500.?mix(-1.5,-400.,smoothstep('+glsl(BANA.skog)+','+glsl(BANA.skog+120)+',px)):mix(mix(-400.,-11.,smoothstep('+glsl(BANA.ihop-20)+','+glsl(BANA.ihop+180)+',px)),-400.,smoothstep('+glsl(BANA.skog2)+','+glsl(BANA.skog2+140)+',px));float hav=aa(p.y-strand,fz*2.);vec3 mk=mix(gr,sj,hav);c=mix(mk,as,vag);al=mix(1.,mix(.86,.62,fr),vag*smoothstep(14.,8.,t));\n' +
+    ' float strand=uPa.w<.5?-11.:px<500.?mix(-1.5,-400.,smoothstep('+glsl(BANA.skog)+','+glsl(BANA.skog+120)+',px)):mix(mix(-400.,-11.,smoothstep('+glsl(BANA.ihop-20)+','+glsl(BANA.ihop+180)+',px)),-400.,smoothstep('+glsl(BANA.skog2)+','+glsl(BANA.skog2+140)+',px));float hav=aa(p.y-strand,fz*2.);vec3 mk=mix(gr,sj,hav);c=mix(mk,as,vag);al=mix(1.,mix(.86,.62,fr)-.22*glatt,vag*smoothstep(mix(14.,40.,glatt),8.,t));\n' +
     // Bilarnas skuggor och strålkastarnas ljus på vägen
     ' float sk=1.;for(int i=0;i<4;i++){vec4 b=uSkugga[i];vec2 a=abs(p-b.xy)-b.zw+.32;float q=length(max(a,0.))+min(max(a.x,a.y),0.);sk*=mix(.12,1.,smoothstep(-.12,.75,q));}c*=sk;al=mix(1.,al,smoothstep(0.,.5,sk+.35));\n' +
     ' vec2 h=p-uSkugga[0].xy-vec2(uSkugga[0].z,0.);float st=smoothstep(.0,1.3,h.x)*exp(-h.x*.16)*(exp(-pow((h.y-.55)/(.28+h.x*.2),2.))+exp(-pow((h.y+.55)/(.28+h.x*.2),2.)));c+=vec3(1.,.66,.36)*st*.17*uLjus*step(0.,h.x);\n' +
@@ -792,13 +810,210 @@
     'c=ton(c);c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.14);c=clamp(mix(c,c*c*(3.-2.*c),.32),0.,1.);c*=1.-.16*dot(vU*vec2(.75,.8),vU*vec2(.75,.8));ut=vec4(c*al,al);}';
 
   var ROK_VS = '#version 300 es\nlayout(location=0) in vec4 aP;layout(location=1) in vec4 aQ;uniform mat4 uVP;uniform float uHojd;out vec4 vQ;void main(){vQ=aQ;gl_Position=uVP*vec4(aP.xyz,1);gl_PointSize=min(480.,aP.w*uHojd/gl_Position.w);if(vQ.y<1.5){vQ.x*=smoothstep(1.2,4.5,gl_Position.w);vec4 b=gl_Position;b.w+=smoothstep(.02,.3,vQ.w)*1.8;b.z+=(b.w-gl_Position.w)*1.0015;gl_Position.z=b.z/b.w*gl_Position.w;}}';
-  // vQ: styrka, typ (under 1 rök, 2 gnista, 3 strålkastare, 4 bakljus, 5 glöd), frö och ålder.
+  // vQ: styrka, typ (under 1 rök, 2 gnista, 3 strålkastare, 4 bakljus, 5 glöd, 6 glas, 7 blå gnista, 8 glitter, 9 stänk), frö och ålder.
   var ROK_FS = '#version 300 es\nprecision highp float;in vec4 vQ;out vec4 ut;uniform sampler2D uBrus;uniform vec2 uLj;void main(){vec2 p=gl_PointCoord*2.-1.;p.y=-p.y;float r=length(p);if(r>1.)discard;\n' +
-    'if(vQ.y>1.5){float s=(1.-r)*(1.-r);vec3 c=vQ.y<2.5?vec3(1.,.72,.35)*smoothstep(1.,.3,r):vQ.y<3.5?vec3(1.,.9,.78)*(s*s*1.1+exp(-abs(p.y)*46.)*(1.-abs(p.x))*.55*(1.-r)):vQ.y<4.5?vec3(1.,.1,.12)*s:vec3(1.,.42,.14)*s;ut=vec4(c*vQ.x,0.);return;}\n' +
+    'if(vQ.y>1.5){float s=(1.-r)*(1.-r);vec3 c=vQ.y<2.5?vec3(1.,.72,.35)*smoothstep(1.,.3,r):vQ.y<3.5?vec3(1.,.9,.78)*(s*s*1.1+exp(-abs(p.y)*46.)*(1.-abs(p.x))*.55*(1.-r)):vQ.y<4.5?vec3(1.,.1,.12)*(s+.2*exp(-r*9.)):vQ.y<5.5?vec3(1.,.42,.14)*s:vQ.y<6.5?vec3(.75,.95,1.)*step(abs(p.x)+abs(p.y)*(.6+vQ.z),.8):vQ.y<7.5?vec3(.35,.65,1.)*smoothstep(1.,.2,r):vQ.y<8.5?vec3(.35,1.,.65)*max(smoothstep(.16,0.,abs(p.x*p.y)*6.),0.)*(1.-r):vec3(0);if(vQ.y>8.5){float a=smoothstep(1.,.5,r)*vQ.x;ut=vec4(mix(vec3(.1,.04,.16),vec3(.8,.45,.75),smoothstep(.1,.9,-p.x+p.y))*a,a);return;}ut=vec4(c*vQ.x,0.);return;}\n' +
     // Molnigheten äter av kanten, och solen lyser på ena sidan
     'float v=vQ.z*6.2832+vQ.w*(vQ.z-.5)*3.;vec2 q=mat2(cos(v),sin(v),-sin(v),cos(v))*p;float f=texture(uBrus,q*.2+vQ.z*vec2(3.7,1.9)).r*.6+texture(uBrus,q*.52+vQ.z*5.1).r*.4;\n' +
     'float a=smoothstep(.95,.1,r+(f-.5)*1.25)*smoothstep(1.,.78,r)*vQ.x;float l=clamp(.46+.42*dot(p,uLj)+(f-.5)*1.15,0.,1.);\n' +
     'vec3 c=mix(vec3(.34,.23,.52),vec3(1.12,.9,.8),smoothstep(.12,.82,l));c=mix(c,vec3(.93,.87,.95),vQ.y*.3);c+=vec3(1.,.36,.14)*smoothstep(.3,0.,vQ.w)*.4*(1.-f);ut=vec4(min(c,vec3(1.))*a,a);}';
+
+  // ── Skadorna ──────────────────────────────────────────────────────────────
+  // Plåten bucklas i en egen kopia per bil. Karossens egna hörn rörs aldrig, för de delas med korten och resten av sidan.
+  // En buckla är sju tal per hörn: normalen, förskjutningen och hur skrapad lacken är (0-1).
+  var SKROT = 7;
+  function nyBuckla(v, nv, b) {
+    for (var i = 0; i < nv; i++) { b[i * 7] = v[i * 10 + 3]; b[i * 7 + 1] = v[i * 10 + 4]; b[i * 7 + 2] = v[i * 10 + 5]; b[i * 7 + 3] = b[i * 7 + 4] = b[i * 7 + 5] = b[i * 7 + 6] = 0; }
+    return b;
+  }
+  /** Trycker in plåten runt h (x, y, z) i riktningen dx, dz. r är bucklans radie och tryck drar ihop hela änden som ett dragspel. */
+  function buckla(v, nv, b, h) {
+    for (var i = 0; i < nv; i++) {
+      var x = v[i * 10], y = v[i * 10 + 1], z = v[i * 10 + 2], k = i * 7, ax = (x - h.x) / h.r, ay = (y - h.y) / (h.r * .85), az = (z - h.z) / h.r, q = ax * ax + ay * ay + az * az;
+      if (q < 1) {
+        var w = (1 - q) * (1 - q), d = h.djup * w, n = .5 * Math.sin(x * 9 + y * 13 + z * 7) + .35 * Math.sin(y * 21 - z * 17 + x * 5);
+        b[k + 3] += h.dx * d * (1 + .6 * n); b[k + 4] += d * (.3 * n - .12); b[k + 5] += h.dz * d * (1 + .6 * n); b[k + 6] = Math.min(1, b[k + 6] + w * 1.3 * Math.min(1, h.djup * 3));
+      }
+      var s = h.tryck ? Math.max(0, Math.min(1.6, h.dx > 0 ? -.7 - x : x - .9)) : 0;
+      if (s > 0) { b[k + 3] += h.dx * s * h.tryck * (.24 + .05 * Math.sin(y * 9 + z * 5)); b[k + 4] += s * h.tryck * .045 * Math.sin(x * 15 + z * 2); b[k + 5] += z * s * h.tryck * .035 * Math.sin(x * 15); b[k + 6] = Math.max(b[k + 6], .3 * s * h.tryck); }
+      var l = Math.hypot(b[k + 3], b[k + 4], b[k + 5]); if (l > .62) { l = .62 / l; b[k + 3] *= l; b[k + 4] *= l; b[k + 5] *= l; }
+    }
+    return b;
+  }
+  var summa = null;
+  /** Räknar om normalerna där plåten har flyttats, så att ljuset bryts i vecken. */
+  function bucklaNormaler(v, index, nv, b) {
+    if (!summa || summa.length < nv * 3) summa = new Float32Array(nv * 3); else summa.fill(0, 0, nv * 3);
+    for (var t = 0; t < index.length; t += 3) {
+      var a = index[t], c = index[t + 1], d = index[t + 2], ka = a * 7 + 3, kc = c * 7 + 3, kd = d * 7 + 3;
+      if (!b[ka + 3] && !b[kc + 3] && !b[kd + 3]) continue;
+      var x0 = v[a * 10] + b[ka], y0 = v[a * 10 + 1] + b[ka + 1], z0 = v[a * 10 + 2] + b[ka + 2];
+      var ux = v[c * 10] + b[kc] - x0, uy = v[c * 10 + 1] + b[kc + 1] - y0, uz = v[c * 10 + 2] + b[kc + 2] - z0, wx = v[d * 10] + b[kd] - x0, wy = v[d * 10 + 1] + b[kd + 1] - y0, wz = v[d * 10 + 2] + b[kd + 2] - z0;
+      var nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+      for (var j = 0; j < 3; j++) { var o = index[t + j]; if (nx * v[o * 10 + 3] + ny * v[o * 10 + 4] + nz * v[o * 10 + 5] < 0) { summa[o * 3] -= nx; summa[o * 3 + 1] -= ny; summa[o * 3 + 2] -= nz; } else { summa[o * 3] += nx; summa[o * 3 + 1] += ny; summa[o * 3 + 2] += nz; } }
+    }
+    for (var i = 0; i < nv; i++) { var l = Math.hypot(summa[i * 3], summa[i * 3 + 1], summa[i * 3 + 2]); if (l > 1e-9) for (j = 0; j < 3; j++) b[i * 7 + j] = summa[i * 3 + j] / l; }
+  }
+  /** Hel (0), repad, stötfångaren hänger, ånga ur huven och till sist en rullande rishög (4). */
+  function skadeniva(s) { return s < 8 ? 0 : s < 30 ? 1 : s < 55 ? 2 : s < 80 ? 3 : 4; }
+
+  // Lösa delar och last: [studs, halva höjden i vila, rullar]
+  var DELAR = { stot: [.3, .09], kaps: [.45, .05], spegel: [.4, .08], vaska: [.35, .12], anka: [.6, .22], boll: [.78, .3, 1], kartong: [.25, .24], ost: [.4, .2, 1], lucka: [.25, .06] };
+  /** Delarna i luften och på vägen. x räknas från den egna bilen, vx är farten över marken. */
+  function delSteg(delar, g, dt, halvL) {
+    for (var i = 0; i < delar.length; i++) {
+      var d = delar[i], D; if (!d.typ) continue;
+      D = DELAR[d.typ]; d.tid += dt; d.vy -= 9.8 * dt; d.x += (d.vx - g.v) * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.gir += d.vg * dt; d.nig += d.vn * dt; d.rull += d.vr * dt;
+      var vila = D[1] * d.s;
+      if (d.y < vila) {
+        d.y = vila; var ute = Math.abs(d.vy) < 1.1;
+        d.vy = ute ? 0 : -d.vy * D[0]; d.vx *= D[2] ? .97 : .72; d.vz *= .8; d.vg *= .7;
+        if (D[2]) { d.vn = -d.vx / vila; d.vr *= .5; } else if (ute) { var br = Math.exp(-dt * 12); d.vn = d.vr = 0; d.nig += (Math.round(d.nig / Math.PI) * Math.PI - d.nig) * (1 - br); d.rull += (Math.round(d.rull / Math.PI) * Math.PI - d.rull) * (1 - br); d.vg *= br; d.vx *= br; }
+      }
+      // Saker som träffar den egna bilen studsar upp över den
+      if (Math.abs(d.x) < halvL + .15 && Math.abs(d.z - g.z) < .95 && d.y < 1.1 && d.vx < g.v && !d.slog) { d.slog = true; d.vy = 3.2 + Math.random() * 2; d.vx = g.v + 1 + Math.random() * 3; d.vz += (d.z > g.z ? 1 : -1) * (1.5 + Math.random() * 2.5); d.vn = 6; d.y = Math.max(d.y, .7); d.x = halvL + .2; }
+      if (d.x < -16 || d.tid > 14) d.typ = null;
+    }
+  }
+  /** Lägger en del i poolen. Är den full får den äldsta ge plats. */
+  function nyDel(delar, typ, x, y, z, vx, vy, vz, c, s) {
+    var d = delar[0]; for (var i = 0; i < delar.length; i++) { if (!delar[i].typ) { d = delar[i]; break; } if (delar[i].tid > d.tid) d = delar[i]; }
+    d.typ = typ; d.x = x; d.y = y; d.z = z; d.vx = vx; d.vy = vy; d.vz = vz; d.c = c || VITT; d.s = s || 1; d.tid = 0; d.slog = false;
+    d.gir = slump(-3, 3); d.nig = slump(-1, 1); d.rull = slump(-1, 1); d.vg = slump(-5, 5); d.vn = slump(-8, 8); d.vr = slump(-7, 7); return d;
+  }
+  var VITT = [.8, .8, .84];
+
+  // ── Naturen längs vägen ───────────────────────────────────────────────────
+  // Skog, stenar, gräs, stugor och skyltar som riktiga former. De läggs ut en gång, sorterade längs banan, och varje sort ritas i
+  // ett enda anrop med bara den del av raden som syns. Inget räknas om medan man kör.
+  function slumpkalla(a) { return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  /** Ojämn klump: lövkrona, buske eller sten. */
+  Nat.prototype.klump = function (x, y, z, rx, ry, rz, e, nu, nv, ojamn, fro) {
+    return this.yta(nu, nv, function (u, v) {
+      var a = u * Math.PI, b = (v % 1) * Math.PI * 2, r = 1 + ojamn * Math.sin(a) * (Math.sin(b * 3 + fro + a * 2) * .6 + Math.sin(b * 5 - fro * 2 + a * 5) * .4);
+      return [x + rx * r * Math.sin(a) * Math.cos(b), y - ry * r * Math.cos(a), z + rz * r * Math.sin(a) * Math.sin(b)];
+    }, function () { return e; }, true);
+  };
+  var VAXT = {
+    gran: function (n) {
+      n.svarv([[.16, 0], [.1, 1.4]], 6, [9, .1, .05, .06]);
+      for (var i = 0; i < 6; i++) { var t = i / 6, y = .7 + t * 5, r = 1.75 * (1 - t * .86), h = 1.75 - t * .6;
+        n.yta(2, 18, function (u, v) { var a = (v % 1) * Math.PI * 2 + i, tagg = Math.round(v * 18) % 2 ? .72 : 1, rr = u < .1 ? .02 : u < .6 ? r * .5 : r * tagg; return [rr * Math.cos(a), y + h * (1 - u) - (u > .9 ? (tagg === 1 ? .16 : -.06) : 0), rr * Math.sin(a)]; },
+          function (u) { return [11, .02 + .035 * u, .05 + .05 * u, .065 + .03 * u]; }, false); }
+    },
+    tall: function (n) {
+      n.svarv([[.2, 0], [.15, 3], [.1, 6.3]], 7, [9, .34, .13, .08]);
+      [[0, 6.5, 0, 1.5, .75], [.9, 5.6, .3, 1, .5], [-.8, 5.2, -.4, .95, .45], [.1, 7.2, -.2, .9, .6]].forEach(function (k, i) { n.klump(k[0], k[1], k[2], k[3], k[4], k[3], [11, .035, .085, .075], 6, 9, .3, i * 2); });
+    },
+    bjork: function (n) {
+      n.svarv([[.13, 0], [.1, 2], [.05, 4.4]], 6, function (i) { return i % 2 ? [9, .3, .26, .3] : [9, .62, .58, .6]; });
+      [[0, 4.5, 0, 1.35, 1.5], [.7, 3.5, .4, .95, .95], [-.7, 3.7, -.3, .95, 1]].forEach(function (k, i) { n.klump(k[0], k[1], k[2], k[3], k[4], k[3], [11, .2, .13, .05], 7, 10, .24, i * 3 + 1); });
+    },
+    buske: function (n) { [[0, .45, 0, .8, .6], [.7, .32, .3, .55, .42], [-.6, .34, -.2, .6, .45]].forEach(function (k, i) { n.klump(k[0], k[1], k[2], k[3], k[4], k[3], [11, .05, .09, .06], 5, 8, .28, i * 2); }); },
+    sten: function (n) { n.klump(0, .3, 0, .95, .55, .75, [9, .2, .16, .24], 5, 7, .22, 1); n.klump(.9, .12, .5, .4, .28, .35, [9, .17, .14, .21], 4, 6, .2, 4); },
+    gras: function (n) {
+      for (var i = 0; i < 11; i++) { var a = i * 2.4, r = .1 + .04 * i, h = .34 + .3 * ((i * 7 % 5) / 5), x = r * Math.cos(a), z = r * Math.sin(a), ut = .22 * Math.cos(a), dz = .22 * Math.sin(a);
+        [[-.035, 0], [.035, 0], [0, 1]].forEach(function (k) { n.v.push(x + k[1] * ut, k[1] * h, z + k[0] + k[1] * dz, -.5, .8, .3, 11, k[1] ? .42 : .04, k[1] ? .24 : .05, k[1] ? .12 : .06); }); n.i.push(i * 3, i * 3 + 1, i * 3 + 2); }
+    },
+    hus: function (n) {
+      var V = [9, .7, .66, .68], F = [12, 0, 0, 0], L = [8, 1.5, .85, .32];
+      n.lada(-2.6, 2.6, 0, .25, -3.6, 3.6, [9, .15, .13, .17]); n.lada(-2.5, 2.5, .25, 2.7, -3.5, 3.5, F);
+      // Gavlarna och taket: två lutande ytor med utsprång, och skorsten
+      [-1, 1].forEach(function (s) { var b = n.v.length / 10; [[-2.5, 2.7], [2.5, 2.7], [0, 4.5]].forEach(function (k) { n.v.push(k[0], k[1], s * 3.5, 0, 0, s, 12, 0, 0, 0); }); n.i.push(b, b + 1, b + 2);
+        n.yta(1, 1, function (u, v) { return [s * (2.95 - 2.95 * u), 2.45 + 2.2 * u, (v - .5) * 7.9]; }, function () { return [9, .09, .05, .08]; }, s < 0);
+        n.yta(1, 1, function (u, v) { return [s * (2.97 - 2.97 * u), 2.37 + 2.2 * u + .1 * v, 3.97 * -1]; }, function () { return V; }, s > 0);
+        [-1, 1].forEach(function (t) { n.lada(s * 2.5 - .09, s * 2.5 + .09, .25, 2.7, t * 3.5 - .09, t * 3.5 + .09, V); }); });
+      n.lada(-.3, .3, 3.6, 5, 1, 1.6, [9, .22, .09, .1]);
+      [-1.3, 1.3].forEach(function (x) { n.lada(x - .55, x + .55, 1.05, 2.15, -3.56, -3.5, V); n.lada(x - .44, x + .44, 1.15, 2.05, -3.58, -3.56, L); n.lada(x - .03, x + .03, 1.15, 2.05, -3.6, -3.58, V); });
+      [-2, 0, 2].forEach(function (z) { n.lada(-2.56, -2.5, 1.05, 2.15, z - .55, z + .55, V); n.lada(-2.58, -2.56, 1.15, 2.05, z - .44, z + .44, L); n.lada(-2.6, -2.58, 1.15, 2.05, z - .03, z + .03, V); });
+    },
+    staket: function (n) { var T = [9, .26, .17, .2]; n.lada(-1.5, 1.5, .38, .48, -.03, .03, T); n.lada(-1.5, 1.5, .76, .86, -.03, .03, T); [-1.5, 0].forEach(function (x) { n.lada(x - .05, x + .05, 0, 1.05, -.05, .05, T); }); },
+    bal: function (n) { n.svarv([[.0001, -.6], [.62, -.6], [.68, -.5], [.68, .5], [.62, .6], [.0001, .6]], 12, [9, .62, .5, .58], true); for (var i = 1; i < n.v.length; i += 10) n.v[i] += .66; },
+    lykta: function (n) { n.lada(-.07, .07, 0, 7.6, -.07, .07, [9, .13, .11, .17]); n.lada(-.06, .06, 7.5, 7.62, -2.3, 0, [9, .13, .11, .17]); n.lada(-.14, .14, 7.42, 7.52, -2.7, -1.9, [8, 2.6, 1.6, .8]); },
+    fart: function (n) {
+      n.lada(-.04, .04, 0, 2.2, -.04, .04, [9, .2, .2, .25]);
+      [[.46, .0, [9, .62, .03, .04]], [.36, -.02, [9, .85, .6, .04]]].forEach(function (k) { n.yta(1, 16, function (u, v) { var a = v * Math.PI * 2; return [-.06 + k[1], 2.5 + u * k[0] * Math.sin(a), u * k[0] * Math.cos(a)]; }, function () { return k[2]; }, true); });
+      // 80
+      [['111', '101', '111', '101', '111'], ['111', '101', '101', '101', '111']].forEach(function (t, j) { t.forEach(function (rad, i) { for (var k = 0; k < 3; k++) if (rad[k] === '1') n.lada(-.1, -.09, 2.6 - i * .065, 2.665 - i * .065, -.23 + j * .26 + k * .066, -.164 + j * .26 + k * .066, [9, .02, .02, .03]); }); });
+    },
+    kurva: function (n) { n.lada(-.04, .04, 0, 1.3, -.5, -.44, [9, .2, .2, .25]); n.lada(-.04, .04, 0, 1.3, .44, .5, [9, .2, .2, .25]); n.lada(-.1, -.05, .8, 1.5, -.8, .8, [9, .02, .07, .36]); [-.5, 0, .5].forEach(function (z) { for (var i = 0; i < 5; i++) { var q = Math.abs(i - 2) * .1; n.lada(-.12, -.1, .9 + i * .1, 1 + i * .1, z + q - .06, z + q + .1, [9, .85, .8, .5]); } }); },
+    brygga: function (n) { n.lada(-.55, .55, .28, .36, -5, 1, [9, .3, .2, .22]); [-4.5, -2, .4].forEach(function (z) { n.lada(-.6, -.45, -.3, .7, z - .07, z + .07, [9, .2, .13, .16]); n.lada(.45, .6, -.3, .7, z - .07, z + .07, [9, .2, .13, .16]); }); }
+  };
+  /** Körbanans högra kant på banan, som i vägens shader. */
+  function vagkant(x) { var sm = mjuk(BANA.smal, BANA.smal + 80, x), k = 12 + (filZ(2, Math.max(x, BANA.smal)) + 1.95 - 12) * sm; return k + (2.3 - k) * mjuk(BANA.slut - 70, BANA.slut, x); }
+  /** Var allt står: {sort: [x, z, skala, vrid, ton, höjd, ...]}, sorterat i x. Samma varje gång. */
+  function utplacering() {
+    var r = slumpkalla(20270101), ut = {}, slutet = 3300;
+    function stall(sort, x, z, s, v, ton, h) { (ut[sort] = ut[sort] || []).push([x, z, s, v === undefined ? r() * 6.283 : v, ton === undefined ? r() : ton, h || 1]); }
+    function skog(fran, till, kant, sida, tat) {
+      for (var x = fran; x < till; x += 1.1 / tat) { var d = 1.6 + Math.pow(r(), 1.5) * 13, k = r(), z = kant(x) + sida * (d + 1), s = .75 + r() * .75;
+        if (d < 3.4) { k < .4 ? stall('buske', x, z, .6 + r() * .7) : k < .6 ? stall('sten', x, z, .5 + r() * .9) : stall('gran', x, z, .22 + r() * .25); }
+        else stall(k < .62 ? 'gran' : k < .8 ? 'tall' : k < .93 ? 'bjork' : 'sten', x, z, k > .93 ? .8 + r() : s, undefined, undefined, .9 + r() * .35); }
+    }
+    function gras(fran, till, kant, sida, tat, bredd) { for (var x = fran; x < till; x += .8 / tat) stall('gras', x, kant(x) + sida * (.75 + Math.pow(r(), 1.8) * bredd), .7 + r() * .9); }
+    function hoger(x) { return vagkant(x) + .4; } 
+    // Bakom vägräcket börjar växterna så långt ut att de inte täcker det
+    function lv(x) { return x < BANA.skog ? 1.5 : 3.4; } function mv() { return -8; }
+    function gard(x, z, ton, vrid) { stall('hus', x, z, 1, vrid, ton); stall('bjork', x + 6, z + 3, 1.15); stall('bjork', x - 7, z + 2, .9); stall('buske', x - 3.6, z - 3.4, .8); stall('buske', x + 3.8, z - 3.8, .7); for (var i = -4; i < 5; i++) stall('staket', x + i * 3, z - 6.6, 1, 0); }
+    // Kusten: öppna gärden med stugor till höger, klippor och bryggor mot vattnet
+    gras(-20, BANA.skog, hoger, 1, 2.1, 7); gras(-20, BANA.skog, lv, -1, 1, 2);
+    gard(44, 24.5, .05, .25); gard(112, 26, .8, -.2); gard(172, 24, .3, .15);
+    [66, 71, 78, 140, 146].forEach(function (x, i) { stall('bal', x, 19 + i % 3 * 2.6, 1, i); });
+    for (var x = -10; x < BANA.skog; x += 7) { stall('sten', x + r() * 5, -.1 - r() * 1.6, .5 + r() * .9); if (r() < .6) stall(r() < .5 ? 'buske' : 'sten', x + r() * 6, 14.4 + r() * 9, .6 + r() * .6); if (r() < .28) stall(r() < .5 ? 'bjork' : 'tall', x, 18 + r() * 9, .8 + r() * .4); }
+    stall('brygga', 60, -3.4, 1, 0); stall('brygga', 128, -3.4, 1, .1); stall('fart', 24, 13.4, 1.1, 0, .5);
+    // Skogen
+    skog(BANA.skog - 14, BANA.ihop + 30, hoger, 1, 1); skog(BANA.skog + 4, BANA.smal + 20, lv, -1, .85);
+    gras(BANA.skog, BANA.ihop + 30, hoger, 1, 1.7, 3); gras(BANA.skog, BANA.smal + 15, lv, -1, 1.3, 2.4);
+    stall('fart', BANA.skog + 150, 13.4, 1.1, 0, .5); [0, 1, 2].forEach(function (i) { stall('kurva', BANA.ramp + 8 + i * 24, vagkant(BANA.ramp + 8 + i * 24) + 2.1, 1.1, 0, .5); });
+    // Motorvägen vid vattnet: gatlyktor, gles skog, gårdar en bit bort och klippor mot havet
+    gras(BANA.ihop + 30, BANA.skog2, hoger, 1, 1.9, 6); gras(BANA.ihop + 30, BANA.skog2, mv, -1, .9, 3);
+    for (x = BANA.ihop + 50; x < BANA.skog2 - 10; x += 42) stall('lykta', x, hoger(x) + 1.5, 1, 0, .5);
+    for (x = BANA.ihop + 30; x < BANA.skog2; x += 5) { stall('sten', x + r() * 4, -9.1 - r() * 1.8, .5 + r() * .9); if (r() < .75) { var k = r(); stall(k < .35 ? 'gran' : k < .55 ? 'bjork' : k < .8 ? 'buske' : 'sten', x + r() * 4, hoger(x) + 3.4 + r() * 11, .65 + r() * .6); } }
+    [1130, 1215, 1330, 1450].forEach(function (x, i) { gard(x, hoger(x) + 15 + i % 2 * 2, [.1, .85, .4, .0][i], i % 2 ? .3 : -.2); [14, 19, 25].forEach(function (d, j) { stall('bal', x + d, hoger(x) + 9 + j * 1.7, 1, j); }); });
+    // Motorvägen genom skogen
+    skog(BANA.skog2 - 10, slutet, hoger, 1, .95); skog(BANA.skog2 + 10, slutet, mv, -1, .75); gras(BANA.skog2, slutet, hoger, 1, 1.5, 3); gras(BANA.skog2, slutet, mv, -1, 1, 2);
+    for (x = BANA.skog2 + 200; x < slutet; x += 330) stall('fart', x, hoger(x) + 1.5, 1.3, 0, .5);
+    Object.keys(ut).forEach(function (s) { ut[s].sort(function (a, b) { return a[0] - b[0]; }); });
+    return ut;
+  }
+  // Hur långt fram varje sort ritas, i meter
+  var SIKT = { gras: 62, sten: 95, buske: 105, staket: 130, hus: 190, lykta: 190 }, natur = null;
+  function byggNatur() {
+    var ut = utplacering(); natur = [];
+    Object.keys(ut).forEach(function (sort) {
+      var n = new Nat(), rad = ut[sort], data = new Float32Array(rad.length * 6); VAXT[sort](n); rad.forEach(function (p, i) { data.set(p, i * 6); });
+      var m = ladda(n), buf = gl.createBuffer(); m.v = m.index = null; gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      natur.push({ m: m, buf: buf, x: rad.map(function (p) { return p[0]; }), sikt: SIKT[sort] || 145 });
+    });
+  }
+  /** Första platsen i raden med x minst v. */
+  function forsta(x, v) { var a = 0, b = x.length; while (a < b) { var c = a + b >> 1; if (x[c] < v) a = c + 1; else b = c; } return a; }
+  function ritaNatur(kam, stracka, tid) {
+    var p = P.natur; if (!p || !p.u) return;
+    if (!natur) byggNatur();
+    gl.useProgram(p); gl.uniformMatrix4fv(p.u.uVP, false, kam.vp); gl.uniform3fv(p.u.uKam, kam.pos); gl.uniform3fv(p.u.uSol, SOL); gl.uniform1f(p.u.uBort, stracka); gl.uniform1f(p.u.uTid, stilla() ? 0 : tid % 1000);
+    var nara = kam.pos[0] - 8, tat = svag() ? .45 : 1;
+    for (var i = 0; i < natur.length; i++) {
+      var s = natur[i], sikt = s.sikt * tat, a = forsta(s.x, stracka + nara), b = forsta(s.x, stracka + sikt); if (b <= a) continue;
+      gl.bindVertexArray(s.m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, s.buf);
+      gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 24, a * 24); gl.vertexAttribDivisor(4, 1);
+      gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 2, gl.FLOAT, false, 24, a * 24 + 16); gl.vertexAttribDivisor(5, 1);
+      gl.uniform1f(p.u.uSikt, sikt); gl.drawElementsInstanced(gl.TRIANGLES, s.m.antal, gl.UNSIGNED_SHORT, 0, b - a);
+    }
+    gl.bindVertexArray(null);
+  }
+  var NATUR_VS = '#version 300 es\nprecision highp float;layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aE;layout(location=4) in vec4 aI;layout(location=5) in vec2 aT;uniform mat4 uVP;uniform float uBort,uTid,uSikt;out vec3 vP,vN;out vec4 vE;out vec2 vT;\n' +
+    'void main(){float x=aI.x-uBort,c=cos(aI.w),s=sin(aI.w),sk=aI.z*(1.-smoothstep(uSikt*.82,uSikt,x));vec3 p=aP*sk;p.y*=aT.y;if(aE.x>10.5&&aE.x<11.5)p.x+=.018*p.y*sin(uTid*1.7+aI.x+p.y*.7);\n' +
+    'mat2 R=mat2(c,s,-s,c);p.xz=R*p.xz;vec3 n=aN;n.xz=R*n.xz;vP=p+vec3(x,0.,aI.y);vN=n;vE=aE;vT=vec2(aT.x,aP.y);gl_Position=uVP*vec4(vP,1);}';
+  var NATUR_FS = GEMENSAMT + 'in vec3 vP,vN;in vec4 vE;in vec2 vT;out vec4 ut;\n' +
+    'void main(){vec3 d=vP-uKam;float t=length(d);d/=t;vec3 N=normalize(vN);if(dot(N,d)>0.)N=-N;vec3 f=vE.yzw,g=vec3(0);\n' +
+    // Solen står framför bilen: kanterna mot den glöder och sidan mot kameran ligger i kvällsljus
+    'float mot=pow(max(dot(d,uSol),0.),5.),kant=pow(1.-max(dot(N,-d),0.),2.5);\n' +
+    'if(vE.x>11.5){f=mix(vec3(.42,.035,.03),vT.x>.6?vec3(.62,.45,.2):vec3(.3,.03,.035),step(.2,vT.x));f*=.86+.14*step(.14,fract((vP.x+vP.z)*3.4));}\n' +
+    'else if(vE.x>10.5)f*=.7+.75*vT.x;else if(vE.x<8.5)g=f;\n' +
+    'vec3 lj=mix(vec3(.2,.11,.26),vec3(.52,.4,.74),N.y*.5+.5)+vec3(2.1,.85,.34)*pow(max(dot(N,normalize(uSol+vec3(-.1,.3,0.))),0.),2.);\n' +
+    'vec3 c=f*lj*1.15+vec3(1.5,.5,.2)*kant*(.035+.55*mot)*.32+g;if(vE.x>10.5&&vE.x<11.5)c*=mix(.5,1.,smoothstep(0.,1.6,vT.y));\n' +
+    'c=mix(c,mix(vec3(.3,.1,.27),vec3(.85,.3,.26),mot),(1.-exp(-t*.0075))*.8);c=ton(c);c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.14);ut=vec4(c,1);}';
 
   // ── Ritaren ───────────────────────────────────────────────────────────────
   var duk = document.createElement('canvas'), gl = null, P = {}, natet = {}, dod = false;
@@ -850,11 +1065,11 @@
   }
   function ladda(n) {
     var vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(n.v), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(n.i), gl.STATIC_DRAW);
+    var v = new Float32Array(n.v), index = new Uint16Array(n.i), vb = gl.createBuffer(), ib = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
     [[3, 0], [3, 12], [4, 24]].forEach(function (a, i) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, a[0], gl.FLOAT, false, 40, a[1]); });
     gl.bindVertexArray(null);
-    return { vao: vao, antal: n.i.length };
+    return { vao: vao, antal: n.i.length, vb: vb, ib: ib, v: v, index: index, nv: v.length / 10 };   // hörnen sparas till bucklorna i spelet
   }
   function hamta(namn) {
     if (!natet[namn]) natet[namn] = ladda(namn === 'hjul' ? byggHjul() : namn === 'podie' ? byggPodie() : namn === 'hus' ? byggHus() :
@@ -885,13 +1100,13 @@
     if (klar) p.vantar.push(klar);
     return null;
   }
-  var senast = null;
+  var senast = null, spelljus = [0, 0], INGET = [0, 0, 0, 0];
   function anvandBil(kam, pod, ton, p) {
     if (!p) { p = P.bil; senast = [kam, pod, ton]; }
     var u = p.u; gl.useProgram(p);
     gl.uniformMatrix4fv(u.uVP, false, kam.vp); gl.uniform3fv(u.uKam, kam.pos); gl.uniform3fv(u.uSol, SOL); gl.uniform3fv(u.uNyckel, kam.nyckel);
     gl.uniform1f(u.uPod, pod || 0); gl.uniform3fv(u.uTon, ton || [1, 1, 1]); gl.uniform1f(u.uGlod, 1); gl.uniform1f(u.uSpegel, 1);
-    gl.uniform4f(u.uNav, 0, 0, 0, 0); gl.uniform4f(u.uPlats, 0, 0, 0, 0); gl.uniform1f(u.uSnurr, 0); gl.uniform1f(u.uGir, 0); gl.uniform1f(u.uKross, 0);
+    gl.uniform4f(u.uNav, 0, 0, 0, 0); gl.uniform4f(u.uPlats, 0, 0, 0, 0); gl.uniform1f(u.uSnurr, 0); gl.uniform1f(u.uGir, 0); gl.uniform2f(u.uRull, 0, 0); gl.uniform4fv(u.uSkada, INGET); gl.uniform2fv(u.uSpel, spelljus);
     return u;
   }
   /** En bil. lage: x, z, y (fjädring), nig (radianer), snurr och bak (hjulens vinklar), fart och broms. */
@@ -904,31 +1119,31 @@
     gl.uniform4f(u.uHjul, h[0], h[1], h[2], 0); gl.uniform4f(u.uMatt, m.L / 2, m.B, m.bas, m.suv || m.plast ? 2 : m.el ? 1 : 0); gl.uniform4fv(u.uRuta, m.ruta || [0, 0, 0, 0]); gl.uniform4fv(u.uStil, m.stil || [m.el ? 2 : 0, m.el ? 0 : 1, 2, 0]);
     gl.uniform4f(u.uDorr, m.dorr[0], m.dorr[1], m.dorr[2], kurva(m.topp, .97) - .1);
     gl.uniform1f(u.uFart, l.fart || 0); gl.uniform1f(u.uBroms, l.broms || 0); gl.uniform1f(u.uGir, l.gir || 0);
-    gl.uniform4f(u.uNav, 0, 0, 0, 0); gl.uniform4f(u.uPlats, l.x || 0, l.y || 0, l.z || 0, l.nig || 0);
-    gl.uniform1f(u.uKross, l.kross || 0); rita(hamta(kat)); gl.uniform1f(u.uKross, 0);
-    gl.uniform4f(u.uPlats, l.x || 0, 0, l.z || 0, 0);
+    gl.uniform4f(u.uNav, 0, 0, 0, 0); var lyft = l.lyft || 0; gl.uniform4f(u.uPlats, l.x || 0, (l.y || 0) + lyft, l.z || 0, l.nig || 0); gl.uniform2f(u.uRull, l.rull || 0, l.axel || 0);
+    if (l.plats) { gl.uniform4fv(u.uSkada, l.skada); gl.bindVertexArray(l.plats.vao); gl.drawElements(gl.TRIANGLES, l.plats.n.antal, gl.UNSIGNED_SHORT, 0); gl.uniform4fv(u.uSkada, INGET); } else rita(hamta(kat));
+    gl.uniform4f(u.uPlats, l.x || 0, lyft, l.z || 0, 0);
     var hj = hamta('hjul');
     for (var i = 0; i < 4; i++) {
       if (l.hjul && i === l.hjul.nr) {   // hjulet som lossnat rullar vidare för sig självt
-        gl.uniform1f(u.uGir, 0); gl.uniform1f(u.uSnurr, -l.hjul.snurr); gl.uniform4f(u.uNav, l.hjul.x - (l.x || 0), h[2] + l.hjul.y, (l.hjul.s || 1) * .001 + l.hjul.z - (l.z || 0), h[2]); rita(hj); gl.uniform1f(u.uGir, l.gir || 0);
+        gl.uniform1f(u.uGir, 0); gl.uniform2f(u.uRull, 0, 0); gl.uniform1f(u.uSnurr, -l.hjul.snurr); gl.uniform4f(u.uNav, l.hjul.x - (l.x || 0), h[2] + l.hjul.y - lyft, (l.hjul.s || 1) * .001 + l.hjul.z - (l.z || 0), h[2]); rita(hj); gl.uniform1f(u.uGir, l.gir || 0); gl.uniform2f(u.uRull, l.rull || 0, l.axel || 0);
         continue;
       }
       gl.uniform1f(u.uSnurr, -((i < 2 ? l.bak : l.snurr) || 0) + (i % 2 ? 1 : 0));
       gl.uniform4f(u.uNav, h[i < 2 ? 0 : 1], h[2], (i % 2 ? -1 : 1) * (m.B - h[2] * .4), h[2]);
       rita(hj);
     }
-    gl.uniform4f(u.uNav, 0, 0, 0, 0); gl.uniform1f(u.uTona, 0);
+    gl.uniform4f(u.uNav, 0, 0, 0, 0); gl.uniform1f(u.uTona, 0); gl.uniform2f(u.uRull, 0, 0);
     if (eget) gl.useProgram(P.bil);
   }
 
   function ritaTung(u, kat, l, spegel) {
     var m = TUNGA[kat];
     gl.uniform1f(u.uSpegel, spegel ? -1 : 1); gl.uniform1f(u.uFart, l.fart || 0); gl.uniform1f(u.uBroms, 0); gl.uniform1f(u.uGir, l.gir || 0); gl.uniform1f(u.uGlod, 1); gl.uniform1f(u.uTona, l.tona || 0);
-    gl.uniform4f(u.uNav, 0, 0, 0, 0); gl.uniform4f(u.uPlats, l.x, 0, l.z || 0, 0);
-    rita(hamta(kat));
+    gl.uniform4f(u.uNav, 0, 0, 0, 0); gl.uniform4f(u.uPlats, l.x, l.lyft || 0, l.z || 0, 0); gl.uniform2f(u.uRull, l.rull || 0, 0);
+    if (l.plats) { gl.uniform4f(u.uMatt, m.L / 2, m.B, .4, 0); gl.uniform4fv(u.uSkada, l.skada); gl.bindVertexArray(l.plats.vao); gl.drawElements(gl.TRIANGLES, l.plats.n.antal, gl.UNSIGNED_SHORT, 0); gl.uniform4fv(u.uSkada, INGET); } else rita(hamta(kat));
     var hj = hamta('hjul'); gl.uniform1f(u.uSnurr, -(l.snurr || 0));
     m.axlar.forEach(function (x) { [-1, 1].forEach(function (s) { gl.uniform4f(u.uNav, x, m.r, s * (m.B - m.r * .3), m.r); rita(hj); }); });
-    gl.uniform4f(u.uNav, 0, 0, 0, 0); gl.uniform1f(u.uTona, 0); gl.uniform1f(u.uGir, 0);
+    gl.uniform4f(u.uNav, 0, 0, 0, 0); gl.uniform1f(u.uTona, 0); gl.uniform1f(u.uGir, 0); gl.uniform2f(u.uRull, 0, 0);
   }
 
   /** Moln i 128 x 128 punkter som går att lägga kant i kant. Röken läser dem i stället för att räkna brus per punkt. */
@@ -958,7 +1173,7 @@
       [-1, 1].forEach(function (s) {
         var z = s * m.B * .72, xb = -m.L / 2 - .06;
         if (fram > .05) ut.push({ x: (l.x || 0) + m.L / 2 + .02, y: y, z: (l.z || 0) + z, r: 1.15, a: fram * .4, typ: 3 });
-        if (bak > .05) ut.push({ x: (l.x || 0) + xb, y: kurva(m.topp, -.97) - .17, z: (l.z || 0) + z + gir * (xb - 1.4), r: .62 + .5 * (l.broms || 0), a: bak * (.2 + .4 * (l.broms || 0)), typ: 4 });
+        if (bak > .05 && l.lyktaAv !== s) ut.push({ x: (l.x || 0) + xb, y: kurva(m.topp, -.97) - .17, z: (l.z || 0) + z + gir * (xb - 1.4), r: .62 + .5 * (l.broms || 0), a: bak * (.2 + .4 * (l.broms || 0)), typ: 4 });
       });
     });
     return ut;
@@ -977,7 +1192,7 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     }
     var n = Math.min(420, puffar.length);
-    for (var i = 0; i < n; i++) { var p = puffar[i], k = p.liv / p.max; rokData.set([p.x, p.y, p.z, p.r, p.typ > 2 ? p.a : p.typ > 1 ? 1 - k : Math.min(1, k * 9) * Math.pow(1 - k, 1.3) * .62, p.typ, p.fro || 0, p.typ > 2 ? 0 : k], i * 8); }
+    for (var i = 0; i < n; i++) { var p = puffar[i], k = p.liv / p.max; var o = i * 8; rokData[o] = p.x; rokData[o + 1] = p.y; rokData[o + 2] = p.z; rokData[o + 3] = p.r; rokData[o + 4] = p.a !== undefined ? p.a : p.typ > 1 ? 1 - k : Math.min(1, k * 9) * Math.pow(1 - k, 1.3) * (p.s || .62); rokData[o + 5] = p.typ; rokData[o + 6] = p.fro || 0; rokData[o + 7] = p.typ > 2 ? 0 : k; }
     gl.useProgram(P.rok); gl.uniformMatrix4fv(P.rok.u.uVP, false, kam.vp); gl.uniform1f(P.rok.u.uHojd, h / kam.tan[1]);
     var sx = prick(SOL, kam.r), sy = .45, sl = Math.hypot(sx, sy); gl.uniform2f(P.rok.u.uLj, sx / sl, sy / sl); gl.bindTexture(gl.TEXTURE_2D, brusTex);
     gl.bindVertexArray(rokVao); gl.bindBuffer(gl.ARRAY_BUFFER, rokBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, rokData, 0, n * 8);
@@ -985,13 +1200,13 @@
     gl.drawArrays(gl.POINTS, 0, n); gl.depthMask(true); gl.disable(gl.BLEND);
   }
 
-  /** Kustvägen med bilar. bilar är [{kat, ...läge}], den första är huvudbilen. */
-  function ritaVag(kam, b, h, bilar, gatt, tid, puffar, vand) {
+  /** Kustvägen med bilar. bilar är [{kat, ...läge}], den första är huvudbilen. spel finns bara under körningen. */
+  function ritaVag(kam, b, h, bilar, gatt, tid, puffar, vand, spel) {
     borja(b, h);
     gl.clearColor(.17, .1, .24, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
     var u = anvandBil(kam);
     // Först spegelbilden, sedan vägen halvt genomskinlig ovanpå, sedan bilarna. Det ger en blank asfalt utan extra ytor.
-    bilar.forEach(function (l) { if ((l.x || 0) < 45) ritaBil(u, l.kat, l, true); });
+    bilar.forEach(function (l) { if ((l.x || 0) < (spel && svag() ? 14 : 45)) ritaBil(u, l.kat, l, true); });
     var v = P.vag.u; gl.useProgram(P.vag);
     gl.uniform3fv(v.uKam, kam.pos); gl.uniform3fv(v.uSol, SOL); gl.uniform3fv(v.uHoger, kam.r); gl.uniform3fv(v.uUpp, kam.u); gl.uniform3fv(v.uFram, kam.f);
     gl.uniform2fv(v.uTan, kam.tan); gl.uniform1f(v.uGatt, gatt % 6270); gl.uniform1f(v.uTid, tid % 1000); gl.uniform1f(v.uLjus, 1); gl.uniform1f(v.uFart, bilar[0].vag || 1); gl.uniform1f(v.uVand, vand || 0); gl.uniform1f(v.uSkog, bilar[0].skog || 0); gl.uniform4fv(v.uSpar, bilar[0].spar || [0, 0, 0, 0]); gl.uniform4fv(v.uPa, bilar[0].pafart || [0, 0, 0, 0]);
@@ -1000,9 +1215,12 @@
     gl.uniform4fv(v.uSkugga, sk);
     gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND);
+    if (spel) ritaMarken(kam);
     gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
+    if (spel) ritaNatur(kam, spel.g.stracka, tid);
     u = anvandBil(kam);
     bilar.forEach(function (l) { ritaBil(u, l.kat, l, false); });
+    if (spel) ritaSaker(kam, spel, spel.g, bilar, tid);
     ritaRok(kam, lampor(kam, bilar).concat(puffar || []), h);
   }
 
@@ -1053,16 +1271,144 @@
   }
 
   function slump(a, b) { return a + Math.random() * (b - a); }
+  // ── Lösa delar, märken på vägen och glöd ──────────────────────────────────
+  var SAK = {
+    stot: function (n) { n.yta(18, 8, function (u, v) { var z = (u - .5) * 2, a = v * Math.PI * 2; return [.17 * Math.pow(Math.abs(z), 4) + .06 * potens(Math.cos(a), .6), .13 * potens(Math.sin(a), .6), z * .86]; }, function (u, v) { return Math.sin(v * 6.283) < -.3 ? [9, .03, .03, .04] : [5, 0, 0, 0]; }, true); n.lada(-.075, -.06, -.06, .05, -.25, .25, [9, .7, .7, .7]); },
+    kaps: function (n) { n.svarv([[.0001, .05], [.1, .05], [.12, .03], [.2, .035], [.22, .0], [.0001, -.01]], 14, function (i) { return i === 2 || i === 4 ? [9, .06, .06, .08] : [9, .6, .6, .68]; }, true); },
+    spegel: function (n) { n.klot(0, 0, 0, .1, .085, .14, [5, 0, 0, 0]); n.lada(-.11, -.07, -.05, .05, -.1, .1, [9, .5, .6, .8]); },
+    lucka: function (n) { n.lada(-.03, .03, -.5, 0, -.6, .6, [5, 0, 0, 0]); n.lada(-.045, -.03, -.4, -.29, -.26, .26, [9, .75, .75, .75]); n.lada(.03, .04, -.46, -.05, -.54, .54, [9, .05, .045, .07]); },
+    vaska: function (n) { n.lada(-.13, .13, -.3, .3, -.22, .22, [5, 0, 0, 0]); n.lada(-.135, .135, -.02, .02, -.225, .225, [9, .05, .04, .07]); n.lada(-.03, .03, .3, .36, -.1, .1, [9, .05, .04, .07]); n.lada(-.14, .14, .1, .2, .1, .19, [9, .8, .7, .3]); [-1, 1].forEach(function (s) { n.lada(-.1, .1, -.35, -.29, s * .15 - .03, s * .15 + .03, [9, .03, .03, .03]); }); },
+    anka: function (n) { var G = [9, .95, .58, .02]; n.klot(0, 0, 0, .33, .22, .25, G); n.klot(.2, .27, 0, .17, .17, .16, G); n.klot(-.29, .1, 0, .12, .1, .1, G); n.klot(.39, .24, 0, .1, .035, .08, [9, .95, .22, .02]); [-1, 1].forEach(function (s) { n.klot(.3, .32, s * .1, .035, .04, .035, [9, .01, .01, .02]); }); },
+    boll: function (n) { var F = [[.9, .9, .92], [.9, .08, .1], [.95, .7, .05], [.04, .35, .8]]; for (var k = 0; k < 8; k++) n.yta(8, 3, function (u, v) { var a = u * Math.PI, b = (k + v) * Math.PI / 4; return [.3 * Math.sin(a) * Math.cos(b), .3 * Math.sin(a) * Math.sin(b), .3 * Math.cos(a)]; }, function () { return [9].concat(F[k % 2 ? 0 : 1 + (k / 2) % 3]); }, true); },
+    kartong: function (n) { n.lada(-.3, .3, -.24, .24, -.26, .26, [9, .5, .29, .13]); n.lada(-.305, .305, -.245, .245, -.04, .04, [9, .72, .55, .3]); n.lada(-.31, -.3, -.05, .1, .08, .2, [9, .8, .1, .1]); },
+    ost: function (n) { n.svarv([[.0001, -.13], [.2, -.13], [.21, .0], [.2, .13], [.0001, .13]], 18, function (i) { return i > 0 && i < 4 ? [9, .75, .07, .04] : [9, .95, .6, .1]; }, true); [[.08, .05], [-.07, .1], [-.02, -.1]].forEach(function (p) { n.klot(p[0], p[1], .125, .03, .03, .015, [9, .6, .32, .03]); }); },
+    platta: function (n) { n.lada(-.5, .5, 0, 1, 0, 1, [5, 0, 0, 0]); },
+    flagga: function (n) { n.lada(-.02, .02, 0, 1.25, -.02, .02, [9, .4, .3, .2]); n.yta(10, 1, function (u, v) { return [-u * .8, 1.22 - .52 * v + .05 * Math.sin(u * 7), .07 * Math.sin(u * 8 + .5) * u]; }, function () { return [9, .9, .9, .95]; }, true); },
+    nyckel: function (n) { var M = [8, .12, 1.15, .62], a; n.lada(-.07, .07, -.55, .3, -.11, .11, M); for (a = 0; a < 9; a++) { var v = (a / 8 * 260 - 40) * Math.PI / 180, z = .25 * Math.cos(v + .0), y = .5 - .25 * Math.sin(v); n.lada(-.08, .08, y - .09, y + .09, z - .09, z + .09, M); } n.klot(0, -.55, 0, .08, .17, .17, M); n.klot(0, -.55, 0, .09, .07, .07, [9, .02, .06, .05]); },
+    plaster: function (n) { [[.085, .3], [.3, .085]].forEach(function (k, i) { n.lada(-.012 - i * .004, .01, -k[0], k[0], -k[1], k[1], [9, .85, .55, .38]); }); n.lada(-.022, 0, -.08, .08, -.08, .08, [9, .9, .82, .76]); }
+  }, sakNat = null;
+  var SAK_VS = '#version 300 es\nprecision highp float;layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aE;uniform mat4 uVP;uniform mat3 uM;uniform vec3 uP,uS;out vec3 vP,vN;out vec4 vE;void main(){vP=uM*(aP*uS)+uP;vN=uM*(aN/uS);vE=aE;gl_Position=uVP*vec4(vP,1);}';
+  var SAK_FS = GEMENSAMT + 'in vec3 vP,vN;in vec4 vE;out vec4 ut;uniform vec3 uC;void main(){vec3 V=normalize(uKam-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;vec3 f=vE.x<5.5?uC:vE.yzw;if(vE.x>7.5&&vE.x<8.5){ut=vec4(ton(f*(1.05+.6*pow(1.-dot(N,V),2.))),1);return;}\n' +
+    'float F=pow(1.-max(dot(N,V),0.),4.);vec3 c=f*(mix(vec3(.24,.14,.3),vec3(.62,.46,.9),N.y*.5+.5)+vec3(1.,.9,1.)*max(dot(N,uNyckel),0.)+vec3(2.2,.95,.45)*max(dot(N,uSol),0.))+vec3(1.3,.55,.35)*F*.35;ut=vec4(ton(c),1);}';
+  var MARK_VS = '#version 300 es\nlayout(location=0) in vec4 aP;layout(location=1) in vec4 aQ;uniform mat4 uVP;out vec2 vU;out vec4 vQ;void main(){vU=aP.zw;vQ=aQ;gl_Position=uVP*vec4(aP.x,0.,aP.y,1);}';
+  // vQ: sort (0 skugga, 1 däckspår, 2 fläck, 3 sken, 4 solens långa skugga), styrka, frö och avstånd
+  var MARK_FS = GEMENSAMT + 'in vec2 vU;in vec4 vQ;out vec4 ut;void main(){vec2 u=vU;float a=vQ.y*exp(-max(vQ.w,0.)*.012);int s=int(vQ.x+.5);\n' +
+    'if(s==0){vec2 q=u*u;q*=q;a*=1.-smoothstep(.25,1.,sqrt(q.x+q.y));ut=vec4(0,0,0,a);}\n' +
+    'else if(s==1){a*=1.-smoothstep(.45,1.,abs(u.y));ut=vec4(vec3(.02,.012,.03)*a,a);}\n' +
+    'else if(s==2){float d=length(u)+.34*(brus(u*2.6+vQ.z*9.)-.5);a*=1.-smoothstep(.82,.9,d);vec3 r=.5+.5*cos(6.283*(d*1.7+brus(u*3.)*.8+vec3(0.,.33,.67)));vec3 c=mix(vec3(.05,.025,.1),r*vec3(.75,.5,.8),.28+.3*smoothstep(.4,.8,d))+vec3(.9,.45,.25)*smoothstep(.62,.7,brus(u*vec2(1.2,4.)+3.))*.35;ut=vec4(c*a,a);}\n' +
+    'else if(s==3){float d=length(u);a*=pow(max(0.,1.-d),2.);ut=vec4((vQ.z<.5?vec3(1.,.07,.08):vec3(.25,1.,.62))*a,0.);}\n' +
+    'else{float t=(1.-u.x)*.5;a*=(1.-t)*(1.-t)*(1.-smoothstep(.55+.1*t,1.,abs(u.y)));ut=vec4(vec3(.02,.005,.04)*a,a);}}';
+
+  /** Långsam maskin: klockan har redan fått sänka upplösningen eller takten. Då ritas färre delar, mindre rök och ingen glöd. */
+  function svag() { return skarpa < 1 || halv; }
+  function spelProgram() {
+    if (P.sak) return;
+    program('sak', SAK_VS, SAK_FS); program('mark', MARK_VS, MARK_FS); program('natur', NATUR_VS, NATUR_FS);
+    ['sak', 'mark', 'natur'].forEach(function (n) { nerKlar([n], vack); });
+  }
+  var M_BIL = new Float32Array(9), M_DEL = new Float32Array(9), M_UT = new Float32Array(9), PKT = [0, 0, 0];
+  /** Vridningen i samma ordning som bilens shader: rull runt x, nigning runt z och gir runt y. Kolumnvis. */
+  function vridning(ut, gir, nig, rull) {
+    var cg = Math.cos(gir), sg = Math.sin(gir), cn = Math.cos(nig), sn = Math.sin(nig), cr = Math.cos(rull), sr = Math.sin(rull);
+    ut[0] = cg * cn; ut[1] = sn; ut[2] = sg * cn;
+    ut[3] = -cg * sn * cr - sg * sr; ut[4] = cn * cr; ut[5] = -sg * sn * cr + cg * sr;
+    ut[6] = cg * sn * sr - sg * cr; ut[7] = -cn * sr; ut[8] = sg * sn * sr + cg * cr;
+  }
+  /** Punkten (x, y, z) på bilen l i världen, räknad som i BIL_VS. M_BIL ska vara bilens vridning. */
+  function lagePa(ut, l, x, y, z) {
+    var c = Math.cos(l.rull || 0), s = Math.sin(l.rull || 0), h = l.axel || 0, y1 = c * (y - h) - s * z + h, z1 = s * (y - h) + c * z, cn = Math.cos(l.nig || 0), sn = Math.sin(l.nig || 0), x2 = cn * x - sn * (y1 - .4), y2 = sn * x + cn * (y1 - .4) + .4, cg = Math.cos(l.gir || 0), sg = Math.sin(l.gir || 0);
+    ut[0] = (l.x || 0) + 1.4 + cg * (x2 - 1.4) - sg * z1; ut[1] = y2 + (l.y || 0) + (l.lyft || 0); ut[2] = (l.z || 0) + sg * (x2 - 1.4) + cg * z1; return ut;
+  }
+  function gangra(ut, a, b) { for (var k = 0; k < 3; k++) for (var r = 0; r < 3; r++) ut[k * 3 + r] = a[r] * b[k * 3] + a[3 + r] * b[k * 3 + 1] + a[6 + r] * b[k * 3 + 2]; }
+  function ritaDel(namn, m, x, y, z, sx, sy, sz, c) {
+    var u = P.sak.u, n = sakNat[namn]; if (!n) { n = new Nat(); SAK[namn](n); n = sakNat[namn] = ladda(n); n.v = n.index = null; }
+    gl.uniformMatrix3fv(u.uM, false, m); gl.uniform3f(u.uP, x, y, z); gl.uniform3f(u.uS, sx, sy, sz); gl.uniform3fv(u.uC, c || VITT); rita(n);
+  }
+  /** En del som sitter på bilen l, med egen vridning runt sitt fäste. */
+  function ritaPa(namn, l, x, y, z, gir, nig, rull, sx, sy, sz, c) { vridning(M_BIL, l.gir || 0, l.nig || 0, l.rull || 0); vridning(M_DEL, gir, nig, rull); gangra(M_UT, M_BIL, M_DEL); lagePa(PKT, l, x, y, z); ritaDel(namn, M_UT, PKT[0], PKT[1], PKT[2], sx, sy, sz, c); }
+
+  // Märkena på vägen: en enda buffert som fylls om varje bild, högst 150 rutor
+  var markData = new Float32Array(150 * 48), markAntal = 0, markBuf = null, markVao = null, HORN = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
+  function marke(x, z, hx, hz, vrid, sort, a, fro) {
+    if (markAntal >= 150 || a < .01) return;
+    var c = Math.cos(vrid), s = Math.sin(vrid), k = markAntal++ * 48;
+    for (var i = 0; i < 12; i += 2, k += 8) { var u = HORN[i], v = HORN[i + 1]; markData[k] = x + c * u * hx - s * v * hz; markData[k + 1] = z + s * u * hx + c * v * hz; markData[k + 2] = u; markData[k + 3] = v; markData[k + 4] = sort; markData[k + 5] = a; markData[k + 6] = fro || 0; markData[k + 7] = x; }
+  }
+  function ritaMarken(kam) {
+    var p = P.mark; if (!p || !p.u || !markAntal) return;
+    if (!markVao) { markVao = gl.createVertexArray(); markBuf = gl.createBuffer(); gl.bindVertexArray(markVao); gl.bindBuffer(gl.ARRAY_BUFFER, markBuf); gl.bufferData(gl.ARRAY_BUFFER, markData.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); }
+    gl.useProgram(p); gl.uniformMatrix4fv(p.u.uVP, false, kam.vp); gl.bindVertexArray(markVao); gl.bindBuffer(gl.ARRAY_BUFFER, markBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, markData, 0, markAntal * 48);
+    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, markAntal * 6); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+  }
+
+  // Bucklorna på grafikkortet: en plats per vrak och en till den egna bilen. Är alla upptagna tas den som ligger längst bak.
+  var platser = [];
+  function nyPlats(agare, kat) {
+    var n = hamta(kat), tak = svag() ? 4 : 6, p = null;
+    platser.forEach(function (q) { if (!q.agare) p = p || q; });
+    if (!p && platser.length < tak) { p = { b: null, buf: gl.createBuffer(), vao: gl.createVertexArray() }; platser.push(p); }
+    if (!p) { platser.forEach(function (q) { if (!q.egen && (!p || q.agare.x < p.agare.x)) p = q; }); p.agare.plats = null; }
+    if (!p.b || p.b.length < n.nv * SKROT) { p.b = new Float32Array(Math.max(6400, n.nv) * SKROT); gl.bindBuffer(gl.ARRAY_BUFFER, p.buf); gl.bufferData(gl.ARRAY_BUFFER, p.b.byteLength, gl.DYNAMIC_DRAW); }
+    p.agare = agare; p.n = n; p.egen = false; p.tryck = 0; nyBuckla(n.v, n.nv, p.b);
+    gl.bindVertexArray(p.vao); gl.bindBuffer(gl.ARRAY_BUFFER, n.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24);
+    gl.bindBuffer(gl.ARRAY_BUFFER, p.buf); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 28, 12); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, n.ib); gl.bindVertexArray(null);
+    return p;
+  }
+  function slaIn(p, h) { buckla(p.n.v, p.n.nv, p.b, h); if (h.tryck && h.dx > 0) p.tryck += h.tryck; p.smuts = true; }
+  /** Flera bucklor i samma smäll ger bara en omräkning, sist i steget. */
+  function laddaPlats(p) { p.smuts = false; bucklaNormaler(p.n.v, p.n.index, p.n.nv, p.b); gl.bindBuffer(gl.ARRAY_BUFFER, p.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, p.b, 0, p.n.nv * SKROT); }
+  /** Verkstaden: bucklorna krymper till andelen kvar av sitt djup. */
+  function lagaPlats(p, kvar) { var b = p.b; for (var i = 0; i < p.n.nv * SKROT; i += SKROT) { b[i] = p.n.v[i / 7 * 10 + 3]; b[i + 1] = p.n.v[i / 7 * 10 + 4]; b[i + 2] = p.n.v[i / 7 * 10 + 5]; for (var k = 3; k < 7; k++) b[i + k] *= kvar; } p.tryck *= kvar; laddaPlats(p); }
+  /** Spelet är slut: allt det skapade på grafikkortet släpps. Programmen ligger kvar till nästa gång. */
+  function stadaSpel() {
+    platser.forEach(function (p) { if (p.agare) p.agare.plats = null; gl.deleteBuffer(p.buf); gl.deleteVertexArray(p.vao); }); platser = []; summa = null;
+    function slapp(n) { gl.deleteBuffer(n.vb); gl.deleteBuffer(n.ib); gl.deleteVertexArray(n.vao); }
+    if (sakNat) Object.keys(sakNat).forEach(function (k) { slapp(sakNat[k]); }); sakNat = null;
+    if (natur) natur.forEach(function (s) { slapp(s.m); gl.deleteBuffer(s.buf); }); natur = null;
+    if (markVao) { gl.deleteBuffer(markBuf); gl.deleteVertexArray(markVao); markVao = markBuf = null; } markAntal = 0;
+    lagda.length = 0; suddig = glod = null;
+  }
+
+  // ── Rökens pool ───────────────────────────────────────────────────────────
+  var lagda = [];
+  /** En puff eller gnista ur poolen. typ under 1 är rök, 2 gnista, 6 glas och 7 blå gnista. s är rökens täthet. */
+  function puff(lista, x, y, z, vx, vy, vz, r, v, max, typ, s) {
+    if (lista.length >= (svag() ? 170 : 350)) return;
+    var p = lagda.pop() || {}; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.r = r; p.v = v; p.liv = 0; p.max = max; p.typ = typ; p.fro = Math.random(); p.s = s || 0; lista.push(p);
+  }
+  /** En skur gnistor (2), glassplitter (6) eller blixtar (7) från en punkt. */
+  function skur(lista, n, x, y, z, vx, typ, kraft) { if (svag()) n = n >> 1; while (n-- > 0) puff(lista, x + slump(-.15, .15), y + slump(-.15, .2), z + slump(-.3, .3), vx + slump(-6, 4) * kraft, slump(.8, 5) * kraft, slump(-4, 4) * kraft, typ > 5.5 && typ < 6.5 ? slump(.03, .06) : slump(.02, .045), 0, slump(.35, .95), typ); }
+
+  // Glöden och fartoskärpan läggs på i den lilla bilden i sidan, i en åttondel av storleken, så att de nästan inte kostar något
+  var suddig = null, glod = null;
+  function liten(c, b, h) { c = c || document.createElement('canvas').getContext('2d'); if (c.canvas.width !== b || c.canvas.height !== h) { c.canvas.width = b; c.canvas.height = h; c.mask = null; } return c; }
+  function linsen(c, fart) {
+    if (svag()) return;
+    var x = c.x2d, b = c.width, h = c.height, lb = b >> 3, lh = h >> 3;
+    // Bilden gånger sig själv lämnar bara det ljusa: solen, bromsljusen och fönstren
+    glod = liten(glod, lb, lh); glod.globalCompositeOperation = 'copy'; glod.drawImage(c, 0, 0, lb, lh); glod.globalCompositeOperation = 'multiply'; glod.drawImage(glod.canvas, 0, 0); glod.drawImage(glod.canvas, 0, 0);
+    x.globalCompositeOperation = 'lighter'; x.globalAlpha = .15; x.imageSmoothingQuality = 'medium'; x.drawImage(glod.canvas, 0, 0, b, h); x.globalAlpha = .09; x.drawImage(glod.canvas, -b * .03, -h * .05, b * 1.06, h * 1.1);
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    if (stilla() || fart < .06) return;
+    // Kanterna dras utåt från punkten dit vägen försvinner
+    lb = b >> 2; lh = h >> 2; suddig = liten(suddig, lb, lh); var s = suddig, mx = lb * .5, my = lh * .22;
+    s.globalCompositeOperation = 'copy'; s.globalAlpha = 1; s.drawImage(c, 0, 0, lb, lh); s.globalCompositeOperation = 'source-over';
+    for (var i = 1; i < 4; i++) { var k = 1 + i * .035 * (.4 + fart); s.globalAlpha = 1 / (i + 1); s.drawImage(c, mx - mx * k, my - my * k, lb * k, lh * k); }
+    if (!s.mask) { var m = s.createRadialGradient(0, 0, .5, 0, 0, 1); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(.5, 'rgba(0,0,0,0)'); m.addColorStop(.75, 'rgba(0,0,0,.6)'); m.addColorStop(1, '#000'); s.mask = m; }
+    s.globalAlpha = 1; s.globalCompositeOperation = 'destination-in'; s.save(); s.translate(lb * .5, lh * .55); s.scale(lb * .62, lh * .8); s.fillStyle = s.mask; s.fillRect(-2, -2, 4, 4); s.restore();
+    x.globalAlpha = Math.min(1, fart); x.drawImage(s.canvas, 0, 0, b, h); x.globalAlpha = 1;
+  }
+
   /** Rök och gnistor från hjulen. l: spinn (0-1) och bromsar. dx är hur långt vägen rullade. */
   function rokSteg(puffar, m0, l, bilZ, dx, dt) {
     var i, p;
     for (i = 0; i < 2; i++) {
       var sz = bilZ + (i ? -1 : 1) * m0.B * .84, antal = l.spinn * (l.tunn ? 26 : 58) * dt, n = Math.floor(antal) + (Math.random() < antal % 1 ? 1 : 0);
-      if (l.bromsar && puffar.length < 380 && Math.random() < dt * 26) puffar.push({ x: m0.hjul[1] - .1, y: .06, z: sz, vx: slump(-1, 1), vy: slump(.1, .5), vz: slump(-.3, .3), r: .16, v: slump(.5, .9), liv: 0, max: slump(.6, 1.1), typ: Math.random(), fro: Math.random() });
-      while (n-- > 0 && puffar.length < 400) puffar.push({ x: m0.hjul[0] - .1 + slump(-.15, .1), y: slump(.04, .2), z: sz + slump(-.12, .12), vx: slump(-3.4, -.4), vy: slump(.1, .95), vz: slump(-.9, .35), r: slump(.2, .38), v: slump(.75, 1.6) * (l.tunn ? .7 : 1), liv: 0, max: slump(1.4, 3.1) * (l.tunn ? .5 : 1), typ: Math.random(), fro: Math.random() });
-      if (l.spinn > .5 && Math.random() < dt * 30) puffar.push({ x: m0.hjul[0] - .15, y: .04, z: sz, vx: slump(-7, -3), vy: slump(.6, 2.4), vz: slump(-.6, .8), r: slump(.016, .036), v: 0, liv: 0, max: slump(.2, .5), typ: 2 });
+      if (l.bromsar && Math.random() < dt * 26) puff(puffar, m0.hjul[1] - .1, .06, sz, slump(-1, 1), slump(.1, .5), slump(-.3, .3), .16, slump(.5, .9), slump(.6, 1.1), Math.random());
+      while (n-- > 0) puff(puffar, m0.hjul[0] - .1 + slump(-.15, .1), slump(.04, .2), sz + slump(-.12, .12), slump(-3.4, -.4), slump(.1, .95), slump(-.9, .35), slump(.2, .38), slump(.75, 1.6) * (l.tunn ? .7 : 1), slump(1.4, 3.1) * (l.tunn ? .5 : 1), Math.random());
+      if (l.spinn > .5 && Math.random() < dt * 30) puff(puffar, m0.hjul[0] - .15, .04, sz, slump(-7, -3), slump(.6, 2.4), slump(-.6, .8), slump(.016, .036), 0, slump(.2, .5), 2);
     }
-    for (i = puffar.length - 1; i >= 0; i--) { p = puffar[i]; p.liv += dt; if (p.liv > p.max) { puffar.splice(i, 1); continue; } p.vx *= 1 - .9 * dt; if (p.typ > 1) p.vy -= 7 * dt; p.x += p.vx * dt - dx; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.v * dt; }
+    for (i = puffar.length - 1; i >= 0; i--) { p = puffar[i]; p.liv += dt; if (p.liv > p.max || p.y < -.3) { lagda.push(p); puffar[i] = puffar[puffar.length - 1]; puffar.pop(); continue; } p.vx *= 1 - .9 * dt; if (p.typ > 1) { p.vy -= 7 * dt; if (p.y < .05 && p.vy < 0) { p.vy *= -.4; p.vx *= .6; } } p.x += p.vx * dt - dx; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.v * dt; }
   }
   /** Glöden under däcken lyser upp röken nerifrån. */
   function dackglod(m0, spinn, z) {
@@ -1086,7 +1432,7 @@
 
   /** kg och el är frivilliga: utan dem körs en medeltung bil med förbränningsmotor. */
   function korStart(hk, kg, el) {
-    var g = { kg: kg || 1750, el: !!el, hk: Math.max(60, Math.min(1000, hk || 150)), v: 0, z: filZ(2, 0), fil: 2, fran: 2, forra: 2, vz: 0, stracka: 0, omkorda: 0, krockar: 0, krossade: 0, kvar: KORTID, start: 3, spinn: 0, skak: 0, slut: false, trafik: [] };
+    var g = { kg: kg || 1750, el: !!el, hk: Math.max(60, Math.min(1000, hk || 150)), v: 0, z: filZ(2, 0), fil: 2, fran: 2, forra: 2, vz: 0, stracka: 0, omkorda: 0, krockar: 0, krossade: 0, kvar: KORTID, start: 3, spinn: 0, skak: 0, slut: false, trafik: [], skada: 0, handelser: [], flackar: [], hal: 0, paket: null, paketOm: 5, plaster: false };
     while (g.trafik.filter(function (t) { return t.fil < 2; }).length < 7) g.trafik.push(nyTrafik(g, g.trafik.length));
     return g;
   }
@@ -1108,12 +1454,24 @@
   }
   /** Filerna som blir en: landsvägens två före smal, och accelerationsfältet med högerfilen. Där lämnar alla lucka för varandra. */
   function vavs(a, b, plats) { return a === b || (a > 1 && b > 1 && plats > BANA.smal - 140) || (a + b === 2 && a !== b && plats > BANA.ihop - 30 && plats < BANA.slut + 20); }
+  /** Var och hur hårt det tog: träffpunkten på båda bilarna, sidan och kraften 0-1. Påkörd bakifrån, i sidan eller i fronten ger olika skador. */
+  function smallen(g, t, langd, typ) {
+    var L = (langd || 4.6) / 2, H = t.l / 2, mitt = (Math.max(-L, t.x - H) + Math.min(L, t.x + H)) / 2, B = t.l > 5 ? 1.25 : .92, dz = t.z - g.z, zm = (Math.max(g.z - .92, t.z - B) + Math.min(g.z + .92, t.z + B)) / 2;
+    var djup = Math.min(L, t.x + H) - Math.max(-L, t.x - H), plats = t.x > 0 && (djup < 1.5 || Math.abs(dz) < .9) ? 'bak' : t.x - mitt < -H * .55 ? 'front' : 'sida', dv = Math.abs(g.v - (t.v === undefined ? g.v : t.v));
+    return { typ: typ, t: t, plats: plats, sida: dz > 0 ? -1 : 1, lx: Math.max(-H, Math.min(H, mitt - t.x)), lz: Math.max(-B, Math.min(B, zm - t.z)), px: Math.max(-L, Math.min(L, mitt)), pz: Math.max(-.92, Math.min(.92, zm - g.z)),
+      kraft: Math.max(.15, Math.min(1, plats === 'bak' ? .22 + dv / 17 : .2 + Math.abs(g.vz) / 9 + dv / 26)) };
+  }
+  /** Den egna bilen tar också stryk, men aldrig så att körningen tar slut. */
+  function taStryk(g, h) { g.skada = Math.min(100, g.skada + 5 + 17 * h.kraft * (h.t && h.t.l > 5 ? 1.3 : 1)); if (g.handelser.length < 12) g.handelser.push(h); }
   /** Bilen man rammar går sönder: den får en knuff framåt, snurrar ut på vägrenen och stannar där. Filen blir fri att köra om i. */
-  function krossa(g, t) {
-    var tung = t.l > 5, dz = t.z - g.z, ut = Math.abs(dz) > .8 ? (dz > 0 ? 1 : -1) : t.fil === 0 || t.fil === 2 ? 1 : -1, mitt = filZ(t.fil, g.stracka + t.x);
+  function krossa(g, t, h) {
+    var tung = t.l > 5, dz = t.z - g.z, ut = Math.abs(dz) > .8 ? (dz > 0 ? 1 : -1) : t.fil === 0 || t.fil === 2 ? 1 : -1, mitt = filZ(t.fil, g.stracka + t.x), kr = h.kraft, slag = Math.random();
     // Från accelerationsfältet knuffas den förbi båda filerna, annars bara ut åt sitt eget håll
-    t.trasig = { tid: 0, ut: ut, av: t.z - mitt, mal: ut * (t.fil === 0 && ut < 0 ? 7 : tung ? 3.4 : 2.9), gir0: t.gir || 0, gir: tung ? -ut * .1 : -ut * slump(1.1, 2.2), tung: tung };
-    if (!tung) t.trasig.hjul = { nr: ut > 0 ? 0 : 1, s: ut, x: t.x - 1.3, y: 0, z: t.z + ut * .8, vx: g.v + 3, vy: 3.6, vz: ut * 2.6, snurr: 0 };
+    t.trasig = { tid: 0, ut: ut, av: t.z - mitt, mal: ut * (t.fil === 0 && ut < 0 ? 7 : tung ? 3.4 : 2.9), gir0: t.gir || 0, gir: tung ? -ut * .1 : -ut * (.5 + 1.3 * kr) * slump(.8, 1.25), tung: tung, buss: t.kat === 'buss', tank: t.kat === 'tankbil' };
+    // Ibland en volt som landar på hjulen, ibland en piruett
+    if (!tung && kr > .5 && (h.plats === 'sida' ? slag < .5 : slag < .22)) t.trasig.volt = ut;
+    else if (!tung && kr > .5 && slag > .68) { t.trasig.piruett = true; t.trasig.gir -= ut * Math.PI * 2; }
+    if (!tung && (kr > .45 || h.plats === 'sida')) t.trasig.hjul = { nr: ut > 0 ? 0 : 1, s: ut, x: t.x - 1.3, y: 0, z: t.z + ut * .8, vx: g.v + 3, vy: 3.6, vz: ut * 2.6, snurr: 0 };
     var fore = g.v; g.krossade++;
     g.v = tung ? Math.min(g.v, t.v * .8) : Math.max(Math.min(g.v, t.v * .85), g.v * .8);
     t.v = tung ? t.v + 1 : Math.max(t.v, fore) + 2;
@@ -1123,7 +1481,24 @@
     t.v = Math.max(0, t.v - (k.tung ? 5 : 8) * dt); t.x += (t.v - g.v) * dt;
     k.av += (k.mal - k.av) * (1 - Math.exp(-dt * (k.tung ? 2.4 : 3.4)));
     t.z = filZ(t.fil, g.stracka + t.x) + k.av; t.gir = k.gir0 + (k.gir - k.gir0) * (1 - Math.exp(-k.tid * 2.2));
+    if (k.volt) { var p = Math.min(1, k.tid / 1.05); t.rull = k.volt * 2 * Math.PI * mjuk(0, 1, p); t.lyft = p < 1 ? 1.35 * Math.sin(Math.PI * p) : .22 * Math.abs(Math.sin((k.tid - 1.05) * 7)) * Math.exp(-(k.tid - 1.05) * 3); }
+    else { t.rull = k.ut * (k.buss ? .2 : k.tung ? .07 : .06) * Math.sin(k.tid * (k.buss ? 4.2 : 7)) * Math.exp(-k.tid * (k.buss ? .55 : 1.6)); t.lyft = k.tung ? 0 : .42 * Math.max(0, Math.sin(Math.min(1, k.tid * 2.4) * Math.PI)); }
+    // Tankbilen lämnar hala fläckar efter sig
+    if (k.tank && t.v > 1 && k.tid > (k.flack || .15) && g.flackar.length < 8) { k.flack = k.tid + .3; g.flackar.push({ x: t.x - t.l / 2 - 1, z: t.z - k.ut * slump(0, 1.6), r: slump(1.1, 1.7), fro: Math.random() }); }
     if (h) { h.vx = Math.max(0, h.vx - 2.5 * dt); h.vy -= 9.8 * dt; h.y += h.vy * dt; if (h.y < 0) { h.y = 0; h.vy = Math.abs(h.vy) > 1 ? -h.vy * .45 : 0; } h.x += (h.vx - g.v) * dt; h.z += h.vz * dt; h.vz *= 1 - .8 * dt; h.snurr += h.vx / .33 * dt; }
+  }
+  /** Skiftnyckeln som ligger på vägen när bilen är skadad: kör igenom den och en del av skadan är lagad. */
+  function verkstad(g, dt) {
+    var p = g.paket, i;
+    for (i = g.flackar.length - 1; i >= 0; i--) { var f = g.flackar[i]; f.x -= g.v * dt; if (f.x < -14) g.flackar.splice(i, 1); else if (Math.abs(f.x) < f.r + 1.6 && Math.abs(f.z - g.z) < f.r + .5 && g.v > 5) { if (g.hal <= 0) g.handelser.push({ typ: 'halka' }); g.hal = .9; } }
+    g.hal = Math.max(0, g.hal - dt);
+    if (p) {
+      p.x -= g.v * dt; p.z = filZ(p.fil, g.stracka + p.x);
+      if (Math.abs(p.x) < 3 && Math.abs(p.z - g.z) < 1.7) { g.paket = null; g.paketOm = 8; g.skada = g.skada < 50 ? 0 : g.skada - 45; g.plaster = g.skada > 0; if (g.handelser.length < 12) g.handelser.push({ typ: 'lagad' }); }
+      else if (p.x < -8) { g.paket = null; g.paketOm = 4; }
+    } else if (g.skada >= 18 && !g.slut && (g.paketOm -= dt) <= 0) {
+      var vid = g.stracka + 115; if (vid < BANA.smal - 70 || vid > BANA.slut + 20) { var fil = (vid < BANA.smal ? 2 : 0) + (Math.random() < .5 ? 0 : 1); g.paket = { x: 115, fil: fil, z: filZ(fil, vid) }; }
+    }
   }
   /** Trafikens fart, avstånd och filer. Alla håller avstånd till den framför, även till den egna bilen. */
   function trafikSteg(g, dt) {
@@ -1160,7 +1535,7 @@
       // Motorns effekt genom massan. Taket från stillastående följer hästkrafter per ton: starka bilar har bredare däck och oftast
       // fyrhjulsdrift. En elmotor har fullt vrid direkt och slipper växla.
       var tak = Math.min(g.el ? 9.5 : 8.5, (g.el ? 3.2 : 2.8) + .0155 * g.hk / g.kg * 1000);
-      var gas = styr.gas && !g.slut, kraft = gas ? Math.min(tak, g.hk * 735 * (g.el ? .76 : .69) / g.kg / Math.max(g.v, 4)) : 0;
+      var gas = styr.gas && !g.slut, kraft = gas ? (1 - .0012 * g.skada) * Math.min(tak, g.hk * 735 * (g.el ? .76 : .69) / g.kg / Math.max(g.v, 4)) : 0;
       var vill = gas && g.v < 11 ? Math.min(1, g.hk / 170) * (1 - mjuk(5, 11, g.v)) : 0;
       g.spinn += (vill - g.spinn) * Math.min(1, dt * 6);
       g.v += (kraft - .00026 * g.v * g.v - (gas ? 0 : g.v > .1 ? .7 : 0) - (styr.broms || g.slut ? 8.5 : 0)) * dt;
@@ -1174,18 +1549,18 @@
       if (g.trafik.every(function (t) { return t.trasig || t.fil !== 0 || t.x > t.l / 2 + 5 || t.x < -t.l / 2 - 3.2; })) g.fil = 0;
       else g.v = Math.min(g.v, Math.sqrt(14 * Math.max(0, BANA.slut - 14 - g.stracka)));
     }
-    var fz = filZ(g.fil, g.stracka), z0 = g.z; g.z += (fz - g.z) * (1 - Math.exp(-dt * Math.min(6.5, 1 + g.v * .5))); g.vz = (g.z - z0) / dt;
+    var fz = filZ(g.fil, g.stracka), z0 = g.z; g.z += (fz - g.z) * (1 - Math.exp(-dt * Math.min(6.5, 1 + g.v * .5) * (g.hal > 0 ? .5 : 1 - .0015 * g.skada))); g.vz = (g.z - z0) / dt;
     g.stracka += g.v * dt;
-    trafikSteg(g, dt);
+    trafikSteg(g, dt); verkstad(g, dt);
     g.trafik.forEach(function (t, i) {
       var lang = ((langd || 4.6) + t.l) / 2;
       if (!g.slut && !t.trasig && Math.abs(t.x) < lang && Math.abs(t.z - g.z) < 1.75) {
-        small = true; g.krockar++; g.skak = 1;
+        small = true; g.krockar++; g.skak = 1; var h = smallen(g, t, langd, 'krasch');
         var ifil = Math.abs(filZ(g.fil, g.stracka) - g.z) < 1.2; g.kross = false;
         // Sidan av en lastbil eller buss: tillbaka till sin fil. Blir man själv påkörd bakifrån håller båda. Annars går den man rammar sönder.
-        if (t.l > 5 && g.fil === t.fil && Math.abs(filZ(g.fil, g.stracka) - g.z) > 1.2 && Math.abs(t.x) < lang - .8 && (g.fran < 2 || g.stracka < (g.fran === 3 ? BANA.smal : BANA.slut - 80))) { g.fil = g.fran; g.z += (filZ(g.fil, g.stracka) - g.z) * .35; g.v *= .82; }
-        else if (t.x < 0 && (ifil || t.l > 5)) t.x = -lang - .8;
-        else { g.kross = true; if (t.x > lang - 1) t.x = lang + .3; krossa(g, t); }
+        if (t.l > 5 && g.fil === t.fil && Math.abs(filZ(g.fil, g.stracka) - g.z) > 1.2 && Math.abs(t.x) < lang - .8 && (g.fran < 2 || g.stracka < (g.fran === 3 ? BANA.smal : BANA.slut - 80))) { h.typ = 'studs'; taStryk(g, h); g.fil = g.fran; g.z += (filZ(g.fil, g.stracka) - g.z) * .35; g.v *= .82; }
+        else if (t.x < 0 && (ifil || t.l > 5)) { h.typ = 'bakifran'; h.px = -(langd || 4.6) / 2; h.kraft *= .6; taStryk(g, h); t.x = -lang - .8; }
+        else { g.kross = true; if (t.x > lang - 1) t.x = lang + .3; krossa(g, t, h); taStryk(g, h); }
       }
       if (t.raknad && t.x > lang) t.raknad = false;   // den som kört om en går att köra om igen
       if (!t.raknad && t.x < -lang) { t.raknad = true; if (!g.slut && !t.trasig) g.omkorda++; }
@@ -1201,7 +1576,7 @@
     function knapp(klass, text, inne) { return '<button type="button" class="ca-kor-k ' + klass + '" aria-label="' + text + '">' + inne + '</button>'; }
     var pil = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
     hud.className = 'ca-kor-hud';
-    hud.innerHTML = '<div class="ca-kor-topp"><b class="ca-kor-namn"></b><span><i class="ca-kor-om">0</i> omkörda</span><span><i class="ca-kor-tid">60</i> s</span></div>' +
+    hud.innerHTML = '<div class="ca-kor-topp"><b class="ca-kor-namn"></b><span><i class="ca-kor-om">0</i> omkörda</span><span><i class="ca-kor-tid">60</i> s</span><span class="ca-kor-skick" role="img" aria-label="Bilens skick 100 procent"><svg viewBox="0 0 34 18" aria-hidden="true"><path d="M2 12.500V9.500q0-1.500 2-2l4-1 4-4q1-1 2.500-1h7q1.500 0 2.500 1l3.500 4 3 .8q1.500.5 1.500 2v3.200z"/><circle cx="9" cy="13" r="3.300"/><circle cx="25" cy="13" r="3.300"/></svg><em><u></u></em></span></div>' +
       (window.caVarvraknare ? window.caVarvraknare() : '') + '<div class="ca-kor-ord" aria-live="polite"></div>' +
       '<div class="ca-kor-ratt">' + knapp('ca-kor-v', 'Byt fil till vänster', pil) + knapp('ca-kor-h', 'Byt fil till höger', pil) + '</div>' +
       '<div class="ca-kor-pedal">' + knapp('ca-kor-b', 'Bromsa', 'Broms') + knapp('ca-kor-g', 'Gasa', 'Gas') + '</div>' +
@@ -1209,8 +1584,8 @@
     ram.appendChild(hud);
     function q(k) { return hud.querySelector(k); }
     q('.ca-kor-namn').textContent = namn;
-    var ord = q('.ca-kor-ord'), sagt = null, visare = q('.ca-varv-visare'), tal = q('.ca-varv-tal'), om = q('.ca-kor-om'), tidf = q('.ca-kor-tid');
-    function sag(t) { if (t !== sagt) { sagt = t; ord.textContent = t; ord.classList.remove('ca-kor-pop'); void ord.offsetWidth; ord.classList.add('ca-kor-pop'); } }
+    var ord = q('.ca-kor-ord'), sagt = null, visare = q('.ca-varv-visare'), tal = q('.ca-varv-tal'), om = q('.ca-kor-om'), tidf = q('.ca-kor-tid'), skick = q('.ca-kor-skick'), skickTal = 100;
+    function sag(t) { if (t !== sagt) { sagt = t; ord.textContent = t; ord.classList.toggle('ca-kor-lang', t.length > 9); ord.classList.remove('ca-kor-pop'); void ord.offsetWidth; ord.classList.add('ca-kor-pop'); } }
     function pa(mal, typ, f, val2) { mal.addEventListener(typ, f, val2); nodslapp.push(function () { mal.removeEventListener(typ, f, val2); }); }
     function hall(k, vad) {
       var e = q(k);
@@ -1259,15 +1634,15 @@
       var ruta = document.createElement('div'); ruta.className = 'ca-kor-mal'; ruta.setAttribute('role', 'status');
       ruta.innerHTML = '<strong></strong><p></p><div><button type="button" class="ca-kor-igen">Kör igen</button><button type="button" class="ca-kor-klar">Klar</button></div>';
       ruta.querySelector('strong').textContent = g.omkorda + (g.omkorda === 1 ? ' omkörd bil' : ' omkörda bilar');
-      ruta.querySelector('p').textContent = (g.stracka / 1000).toFixed(1).replace('.', ',') + ' km på en minut. ' + (nytt ? 'Nytt rekord!' : 'Ditt rekord är ' + rekord + '.') + (g.krossade ? ' Du krossade ' + g.krossade + (g.krossade === 1 ? ' bil.' : ' bilar.') : g.krockar ? '' : ' Inte en enda smäll.');
-      ruta.querySelector('.ca-kor-igen').addEventListener('click', function () { ruta.remove(); hud.classList.remove('ca-kor-over'); g = korStart(val.hk, val.kg, val.el); spel.g = g; klar = false; s.puffar = []; s.spar = null; sagt = null; vack(); });
+      ruta.querySelector('p').textContent = (g.stracka / 1000).toFixed(1).replace('.', ',') + ' km på en minut. ' + (nytt ? 'Nytt rekord!' : 'Ditt rekord är ' + rekord + '.') + (g.krossade ? ' Du krossade ' + g.krossade + (g.krossade === 1 ? ' bil.' : ' bilar.') : g.krockar ? '' : ' Inte en enda smäll.') + ['', ' Din bil fick några repor.', ' Din bil är rejält tilltufsad.', ' Din bil ryker betänkligt.', ' Din bil är en rullande rishög.'][skadeniva(g.skada)];
+      ruta.querySelector('.ca-kor-igen').addEventListener('click', function () { ruta.remove(); hud.classList.remove('ca-kor-over'); g = korStart(val.hk, val.kg, val.el); spel.g = g; nolla(spel); klar = false; s.puffar = []; s.spar = null; sagt = null; vack(); });
       ruta.querySelector('.ca-kor-klar').addEventListener('click', sluta);
       hud.classList.add('ca-kor-over'); hud.appendChild(ruta); ord.textContent = '';
     }
     function sluta() {
       if (sluten) return; sluten = true; sparaRekord();
       nodslapp.forEach(function (f) { f(); }); hud.remove(); ram.parentNode.classList.remove('ca-korlage');
-      s.kor = null; s.puffar = []; s.spar = null; vack();
+      s.kor = null; s.puffar = []; s.spar = null; stadaSpel(); vack();
     }
     var spel = { g: g, styr: styr, sluta: sluta, val: val, bak: 0, fram: 0,
       visa: function () {
@@ -1276,45 +1651,178 @@
         if (tal && tal.textContent !== String(kmh)) tal.textContent = kmh;
         if (om.textContent !== String(g.omkorda)) om.textContent = g.omkorda;
         var sek = String(Math.ceil(g.kvar)); if (tidf.textContent !== sek) tidf.textContent = sek;
-        if (g.start > 0) sag(String(Math.ceil(g.start))); else if (g.kvar > KORTID - 1.2) sag('Kör!'); else if (g.skak > .55) sag(g.kross ? 'Krasch!' : 'Oj!'); else if (g.stracka > BANA.ramp - 60 && g.stracka < BANA.ramp + 30) sag('Påfart!'); else if (g.fil === 2 && (g.stracka > BANA.slut - 190 || g.stracka > BANA.ihop - 10 && g.stracka < BANA.ihop + 60)) sag('Byt fil!'); else if (sagt && g.skak < .1) sag('');
+        if (g.start > 0) sag(String(Math.ceil(g.start))); else if (g.kvar > KORTID - 1.2) sag('Kör!'); else if (spel.ropTid > 0) sag(spel.rop); else if (g.stracka > BANA.ramp - 60 && g.stracka < BANA.ramp + 30) sag('Påfart!'); else if (g.fil === 2 && (g.stracka > BANA.slut - 190 || g.stracka > BANA.ihop - 10 && g.stracka < BANA.ihop + 60)) sag('Byt fil!'); else if (sagt) sag('');
+        var kvar = Math.round(100 - g.skada); if (kvar !== skickTal) { skickTal = kvar; var fa = kvar > 70 ? '#7dffc6' : kvar > 45 ? '#ffd04e' : kvar > 20 ? '#ff9a4d' : '#ff6376'; skick.style.setProperty('--skick', kvar / 100); skick.style.setProperty('--fa', fa); skick.setAttribute('aria-label', 'Bilens skick ' + kvar + ' procent'); }
         if (g.slut && !klar) mal();
       } };
-    ram.parentNode.classList.add('ca-korlage');
+    ram.parentNode.classList.add('ca-korlage'); nolla(spel); spelProgram();
     return spel;
   }
 
+  var GODS = { lastbil: ['anka', 'kartong', 'ost'], lastbil2: ['anka', 'boll', 'kartong'], skapbil: ['kartong', 'boll'] };
+  var ROP = { anka: 'Ankor på rymmen!', boll: 'Badbollar!', kartong: 'Paketregn!', ost: 'Ostlass!' }, RESGODS = [[.75, .1, .12], [.06, .4, .6], [.9, .5, .05], [.35, .12, .5], [.1, .5, .25]];
+  function valj(l) { return l[Math.floor(Math.random() * l.length)]; }
+  function ropa(k, text) { k.rop = text; k.ropTid = 1.1; }
+  /** En smäll ur reglerna blir bucklor, delar, splitter och ord. */
+  function skadeEffekt(s, k, g, h, m0) {
+    var t = h.t, m = t && kropp(t.kat), P0 = s.puffar, z = g.z + h.pz;
+    if (h.typ === 'lagad') {
+      if (k.plats) { if (g.skada < 1) { k.plats.agare = null; k.plats = null; } else lagaPlats(k.plats, .35); }
+      for (var i = 0; i < 14; i++) puff(P0, slump(-2, 2), slump(.3, 1.6), g.z + slump(-1, 1), g.v + slump(-1, 1), slump(1, 3), slump(-1, 1), slump(.05, .1), 0, slump(.4, .9), 8);
+      k.niva = skadeniva(g.skada); ropa(k, g.skada < 1 ? 'Som ny!' : 'Lagad!'); return;
+    }
+    if (h.typ === 'halka') { ropa(k, 'Halt!'); return; }
+    // Den egna bilen
+    if (!k.plats) { k.plats = nyPlats(k, k.val.kat); k.plats.egen = true; }
+    var hogt = m0.tak * .44, sid = h.pz > 0 ? 1 : -1, djup = .07 + .2 * h.kraft;
+    if (h.plats === 'sida' || h.typ === 'studs') slaIn(k.plats, { x: h.px, y: hogt + .05, z: sid * m0.B, dx: 0, dz: -sid, r: .6 + .5 * h.kraft, djup: djup * 1.1, tryck: 0 });
+    else { var fram = h.typ !== 'bakifran'; slaIn(k.plats, { x: (fram ? 1 : -1) * m0.L / 2, y: hogt, z: h.pz, dx: fram ? -1 : 1, dz: 0, r: .6 + .5 * h.kraft, djup: djup, tryck: .12 * h.kraft }); }
+    var niva = skadeniva(g.skada);
+    if (niva > k.niva) {
+      // Varje nytt steg syns bakifrån, för det är så man ser sin bil
+      if (niva > 1 && !k.trasigLykta) k.trasigLykta = sid;
+      slaIn(k.plats, { x: -m0.L / 2, y: hogt + .12, z: (k.trasigLykta || sid) * m0.B * .8, dx: 1, dz: 0, r: .5 + .1 * niva, djup: .1 + .04 * niva, tryck: 0 });
+      if (niva === 2) skur(P0, 10, -m0.L / 2, .8, g.z + k.trasigLykta * .7, g.v, 6, .5);
+      if (niva > 3) nyDel(k.delar, 'stot', -m0.L / 2 - .2, .5, g.z, g.v - 2, 2.4, slump(-2, 2), k.val.rgb);
+      if (niva > 2) nyDel(k.delar, 'kaps', -1.3, .4, g.z + sid, g.v - 1, 2.5, sid * 2.5);
+    }
+    k.niva = niva; k.kast = Math.min(1, .35 + h.kraft); k.sidan = t ? (t.z > g.z ? 1 : -1) : 1;
+    if (h.kraft > .6 && !stilla() && k.lugn <= 0) { k.trog = .34; k.lugn = 5; }
+    skur(P0, 8 + Math.round(18 * h.kraft), h.px, .55, z, g.v, 2, .6 + .6 * h.kraft); skur(P0, 4 + Math.round(12 * h.kraft), h.px, 1, z, g.v, 6, .7);
+    if (h.typ === 'studs') { ropa(k, 'Oj!'); return; }
+    if (h.typ === 'bakifran') { ropa(k, 'Hallå där!'); return; }
+    // Den andra bilen
+    var v = t.trasig, bak = h.plats === 'bak', B = m.B, tung = v.tung, fx = t.x + h.lx, hast = t.v; v.lack = tung ? null : (m.rgb || (m.rgb = lin(m.lack))); v.niva = h.kraft;
+    t.plats = nyPlats(t, t.kat);
+    var hy = tung ? .95 : m.tak * .45, r = (tung ? 1.3 : .75) + .55 * h.kraft, dj = (.13 + .36 * h.kraft) * (tung ? 1.25 : 1);
+    slaIn(t.plats, bak ? { x: -t.l / 2, y: hy, z: h.lz, dx: 1, dz: 0, r: r, djup: dj, tryck: tung ? 0 : h.kraft } : h.plats === 'front' ? { x: m.L / 2, y: hy, z: h.lz, dx: -1, dz: 0, r: r, djup: dj, tryck: tung ? 0 : h.kraft * .8 } : { x: h.lx, y: hy + .05, z: h.sida * B, dx: 0, dz: -h.sida, r: r * 1.15, djup: dj, tryck: 0 });
+    if (m.el) skur(P0, 12, fx, .8, t.z, t.v, 7, .7);
+    if (!tung) {
+      if (bak) { v.oppen = 1; for (i = 0; i < (svag() ? 3 : 4 + Math.round(3 * h.kraft)); i++) { var q = i === 2 ? 'boll' : i === 4 ? 'anka' : 'vaska'; nyDel(k.delar, q, t.x - m.L / 2, 1, t.z + slump(-.4, .4), hast + slump(-5, 1), slump(3.5, 7), slump(-3.4, 3.4), valj(RESGODS), q === 'boll' ? 1 : 1.1); } }
+      if (h.kraft > .4 && h.plats !== 'sida') { v.stot = bak ? 1 : 2; nyDel(k.delar, 'stot', t.x + (bak ? -1 : 1) * m.L / 2, .6, t.z, hast + (bak ? -3 : 5), 3, slump(-2, 2), v.lack); }
+      if (h.plats === 'sida') nyDel(k.delar, 'spegel', t.x + .6, 1, t.z + h.sida * B, hast - 2, 3.4, h.sida * 3, v.lack);
+      nyDel(k.delar, 'kaps', t.x - 1.3, .4, t.z + h.sida * B, hast - 3, 3, h.sida * 2.6);
+      ropa(k, v.volt ? 'Volt!' : v.piruett ? 'Piruett!' : bak ? valj(['Krasch!', 'Bagaget flyger!', 'Pang på!']) : valj(['Skrap!', 'Plåt mot plåt!', 'Krasch!']));
+      return;
+    }
+    nyDel(k.delar, 'kaps', t.x, .5, t.z + h.sida * B, hast - 2, 3, h.sida * 3, null, 1.5); nyDel(k.delar, 'kaps', t.x - t.l * .3, .5, t.z + h.sida * B, hast - 4, 4, h.sida * 2, null, 1.5);
+    if (GODS[t.kat]) { v.gods = valj(GODS[t.kat]); v.kvar = svag() ? 6 : 13; v.nasta = 0; v.oppen = 1; ropa(k, ROP[v.gods]); }
+    else if (t.kat === 'tankbil') { v.lacka = 3.2; ropa(k, 'Den läcker!'); }
+    else { for (i = 0; i < 5; i++) nyDel(k.delar, i === 2 ? 'boll' : 'vaska', t.x - t.l / 2 + i * .5, 1.3, t.z + h.sida * B, hast + slump(-4, 0), slump(2, 5), h.sida * slump(1, 4), RESGODS[i], 1.1); ropa(k, 'Gungigt värre!'); }
+  }
+  /** Däckspår: den senaste punkten binds ihop med den nya. Äldsta spåret skrivs över. */
+  function spara(k, o, x, z, a) {
+    if (o.sx !== undefined && x - o.sx < .5 && x >= o.sx) return;
+    if (o.sx !== undefined && x - o.sx < 4 && x > o.sx) { var d = k.spar[k.sparNr++ % k.spar.length]; d.x = o.sx; d.z = o.sz; d.x1 = x; d.z1 = z; d.a = a; }
+    o.sx = x; o.sz = z;
+  }
+  /** Allt som rör sig efter en smäll: last som ramlar ut, läckor, rök, ånga, gnistor och däckspår. */
+  function skadeSteg(s, k, g, m0, dt) {
+    var P0 = s.puffar, h, i;
+    while ((h = g.handelser.shift())) skadeEffekt(s, k, g, h, m0);
+    for (i = 0; i < platser.length; i++) if (platser[i].smuts) laddaPlats(platser[i]);
+    k.kast = Math.max(0, k.kast - dt * 1.3); k.ropTid -= dt; k.lugn -= dt;
+    for (i = 0; i < g.trafik.length; i++) {
+      var t = g.trafik[i], v = t.trasig; if (!v || t.x > 90 || t.x < -16) continue;
+      if (v.kvar > 0 && (v.nasta -= dt) < 0) { v.kvar--; v.nasta = slump(.05, .16); nyDel(k.delar, v.gods, t.x - t.l / 2 - .3, slump(1.5, 2.9) * (t.l < 8 ? .7 : 1), t.z + slump(-.8, .8), t.v + slump(-7, 0), slump(1, 5), slump(-3.4, 3.4), null, slump(.9, 1.35)); }
+      if (v.lacka > 0) { v.lacka -= dt; for (var n = svag() ? 1 : 3; n--;) puff(P0, t.x - t.l / 2, 2.3, t.z + slump(-.2, .2), t.v - slump(2, 7), slump(0, 2.4), slump(-1, 1), slump(.07, .13), .1, slump(.5, .9), 9); }
+      if (Math.random() < dt * (v.tid < 1.2 ? 30 : 10)) puff(P0, t.x + (v.tung ? t.l / 2 - 1 : slump(.4, 1.7)), slump(.7, 1.1), t.z + slump(-.5, .5), t.v, slump(.9, 1.9), slump(-.3, .3), slump(.22, .42), slump(.6, 1.1), slump(.9, 1.9), v.niva > .6 ? 0 : slump(.5, 1));
+      if (t.v > 3 && !(t.lyft > .05)) { var sg = Math.sin(t.gir || 0); v.s0 = v.s0 || {}; v.s1 = v.s1 || {}; spara(k, v.s0, g.stracka + t.x - 1, t.z - 2.4 * sg - .75, .5); spara(k, v.s1, g.stracka + t.x - 1, t.z - 2.4 * sg + .75, .5); if (v.stot === 1 && Math.random() < dt * 30) skur(P0, 2, t.x - t.l / 2, .1, t.z, t.v, 2, .4); }
+    }
+    if (k.styr.broms && g.v > 9) { spara(k, k.s0, g.stracka - 1.3, g.z - m0.B * .84, .42); spara(k, k.s1, g.stracka - 1.3, g.z + m0.B * .84, .42); } else k.s0.sx = k.s1.sx = undefined;
+    if (k.niva > 2 && Math.random() < dt * (k.niva > 3 ? 20 : 11)) puff(P0, m0.L * .36, m0.topp[3] ? m0.topp[3][1] : .9, g.z + slump(-.4, .4), g.v * .72, slump(1.2, 2.2), slump(-.3, .3), slump(.12, .22), slump(.5, .9), slump(.5, .9), k.niva > 3 ? .2 : .9, .34);
+    if (k.niva === 2 || k.niva === 3) if (g.v > 4 && Math.random() < dt * 26) skur(P0, 2, -m0.L / 2 - .1, .05, g.z - (k.trasigLykta || 1) * .7, g.v * .6, 2, .35);
+    delSteg(k.delar, g, dt, m0.L / 2);
+  }
+  /** Skuggor, däckspår, fläckar och bromsljusets sken på vägen. */
+  function laggMarken(k, g, bilar) {
+    markAntal = 0; var lag = svag(), i, d;
+    for (i = 0; i < k.spar.length; i++) { d = k.spar[i]; if (!d.a) continue; var x0 = d.x - g.stracka, x1 = d.x1 - g.stracka; if (x1 < -12 || x0 > 70) continue; marke((x0 + x1) / 2, (d.z + d.z1) / 2, Math.hypot(x1 - x0, d.z1 - d.z) / 2 + .03, .12, Math.atan2(d.z1 - d.z, x1 - x0), 1, d.a); }
+    for (i = 0; i < g.flackar.length; i++) { d = g.flackar[i]; marke(d.x, d.z, d.r * 1.25, d.r, 0, 2, .9, d.fro); }
+    bilar.forEach(function (l, i) {
+      var m = kropp(l.kat); if (m.skylt || l.x > 110 || l.tona > .6) return;
+      var gir = l.gir || 0, cx = l.x + 1.4 - 1.4 * Math.cos(gir), cz = l.z - 1.4 * Math.sin(gir), hog = Math.min(1, (l.lyft || 0) * .6), a = (1 - hog * .7) * (1 - (l.tona || 0));
+      if (!lag) marke(cx - m.L / 2 - (TUNGA[l.kat] ? 6.5 : 3.1), cz + .2, TUNGA[l.kat] ? 7 : 3.6, m.B * 1.02, .06, 4, .6 * a);
+      marke(cx, cz, m.L / 2 + .42, m.B + .32, gir, 0, .78 * a); marke(cx, cz, m.L / 2 + .02, m.B - .02, gir, 0, .9 * a);
+      if (!l.slackt && l.x < 60) marke(l.x - m.L / 2 - 1.2, cz, 1.9, m.B * 1.3, gir, 3, (l.broms ? .55 : .17) * a, 0);
+    });
+    for (i = 0; i < k.delar.length; i++) { d = k.delar[i]; if (d.typ && d.x < 60) marke(d.x, d.z, .32 * d.s, .32 * d.s, 0, 0, .6 * Math.max(0, 1 - d.y * .5)); }
+    if (g.paket) marke(g.paket.x, g.paket.z, 1.6, 1.4, 0, 3, .75, 1);
+  }
+  /** Delar som sitter kvar på bilarna, och de lösa. */
+  function ritaSaker(kam, k, g, bilar, tid) {
+    var p = P.sak; if (!p || !p.u) return; if (!sakNat) sakNat = {};
+    gl.useProgram(p); gl.uniformMatrix4fv(p.u.uVP, false, kam.vp); gl.uniform3fv(p.u.uKam, kam.pos); gl.uniform3fv(p.u.uNyckel, kam.nyckel); gl.uniform3fv(p.u.uSol, SOL);
+    for (var i = 0; i < k.delar.length; i++) { var d = k.delar[i]; if (d.typ && d.x < 90) { vridning(M_DEL, d.gir, d.nig, d.rull); ritaDel(d.typ, M_DEL, d.x, d.y, d.z, d.s, d.s, d.s, d.c); } }
+    bilar.forEach(function (l, nr) {
+      var m = kropp(l.kat), v = l.v, H = m.L / 2; if (l.tona > .45 || m.skylt || (!v && nr)) return;
+      var tryck = l.plats ? Math.min(.55, l.plats.tryck * 1.6 * .24) : 0;
+      if (!nr) {
+        var n = k.niva, sid = k.trasigLykta || 1, skvall = stilla() ? 0 : Math.min(1, g.v / 20);
+        if (n === 2 || n === 3) { var rv = (.2 + .035 * skvall * Math.sin(tid * 31)) * sid, half = m.B * .9; ritaPa('stot', l, -H + tryck - .05 - .05 * Math.cos(rv), m.bas + .3 - Math.abs(Math.sin(rv)) * half, sid * half - sid * Math.cos(rv) * half, .07 * sid, 0, rv, 1, .9, m.B / .93, l.rgb); }
+        if (n > 3) ritaPa('lucka', l, -H + .1 + tryck, kurva(m.topp, -.97) - .03, 0, 0, -1.25 - .5 * skvall * Math.sin(tid * 13), .05 * Math.sin(tid * 9) * skvall, 1, 1, m.B / .9, l.rgb);
+        else if (g.plaster) ritaPa('plaster', l, -H + tryck - .1, kurva(m.topp, -.97) - .33, -sid * m.B * .42, 0, 0, .5, 1, .55, .55);
+        return;
+      }
+      var fladd = Math.exp(-v.tid * .9) * Math.sin(v.tid * 12) + (t_fart(l) * .14) * Math.sin(tid * 15);
+      if (!v.tung) { if (v.oppen) ritaPa('lucka', l, -H + .1 + tryck, kurva(m.topp, -.97) - .03, 0, 0, -1.55 * Math.min(1, v.tid * 7) - .5 * fladd, 0, 1, 1, m.B / .9, v.lack); }
+      else if (v.oppen) {
+        var van = l.kat === 'skapbil', y0 = van ? .66 : 1.2, hh = van ? 1.66 : 2.66, b = van ? .9 : 1.2, x = -H - (van ? .05 : .0), c = f3(van ? m.van : m.skap, .8), v0 = Math.min(1, v.tid * 5);
+        ritaPa('platta', l, x - .01, y0, -b, 0, 0, 0, .04, hh, b * 2, MORKT); for (i = 0; i < Math.min(4, v.kvar); i++) ritaPa(v.gods, l, x - .1, y0 + .3 + (i >> 1) * .5, (i % 2 ? .4 : -.4), i, 0, 0, 1.1, 1.1, 1.1);
+        [-1, 1].forEach(function (q) { ritaPa('platta', l, x - .05, y0, q * b, -q * v0 * (1.9 + .5 * fladd), 0, 0, .05, hh, -q * b, c); });
+      }
+      // Vit flagga: här gav någon upp, oskadd
+      if (v.tid > .7 && l.x < 60) ritaPa('flagga', l, v.tung ? H - 1.4 : .1, m.tak - .1, 0, 0, 0, stilla() ? .2 : .55 * Math.sin(tid * 7), 1.25, 1.25 * Math.min(1, (v.tid - .7) * 4), 1.25);
+    });
+    if (g.paket) { vridning(M_DEL, stilla() ? .8 : tid * 2.4, .25, 0); ritaDel('nyckel', M_DEL, g.paket.x, 1.15 + (stilla() ? 0 : .12 * Math.sin(tid * 4)), g.paket.z, 1.25, 1.25, 1.25); }
+  }
+  var MORKT = [.012, .008, .02];
+  function f3(c, k) { return [c[0] * k, c[1] * k, c[2] * k]; }
+  function t_fart(l) { return Math.min(1, (l.fartNu || 0) / 15); }
+
+  /** Ny körning: hel bil, tom väg. Delarna och däckspåren skapas här och återanvänds sedan. */
+  function nolla(k) {
+    platser.forEach(function (p) { if (p.agare) p.agare.plats = null; p.agare = null; });
+    k.plats = null; k.niva = 0; k.kast = 0; k.trog = 0; k.lugn = 0; k.sidan = 1; k.trasigLykta = 0; k.rop = ''; k.ropTid = 0; k.slutTid = 0; k.sparNr = 0; k.s0 = {}; k.s1 = {}; k.kz = k.acc = k.sida = undefined; k.vidd = 0;
+    k.delar = []; for (var i = 0; i < (svag() ? 12 : 26); i++) k.delar.push({ typ: null, tid: 0 });
+    k.spar = []; for (i = 0; i < (svag() ? 24 : 60); i++) k.spar.push({ x: 0, z: 0, x1: 0, z1: 0, a: 0 });
+  }
   function ritaKor(s, m, dt, tid) {
-    var k = s.kor, g = k.g, m0 = BILAR[k.val.kat], bh = m[0] / m[1], fore = g.v;
-    var small = korSteg(g, k.styr, dt, m0.L), dx = g.v * dt;
+    var k = s.kor, g = k.g, m0 = BILAR[k.val.kat], bh = m[0] / m[1], fore = g.v, lugnt = stilla();
+    // Ett kort ögonblick i ultrarapid vid de hårdaste smällarna
+    if (k.trog > 0) { k.trog -= dt; dt *= .3; }
+    korSteg(g, k.styr, dt, m0.L); var dx = g.v * dt;
     s.gatt += dx; k.fram += dx / m0.hjul[2]; k.bak += dx / m0.hjul[2] + g.spinn * 34 * dt;
     if (g.spinn > .2 && g.stracka < 60 && g.fil === 2) { if (!s.spar || s.spar.klar) s.spar = { fran: s.gatt + m0.hjul[0] - .7, till: 0, klar: false }; s.spar.till = s.gatt + m0.hjul[0] + .05; } else if (s.spar) s.spar.klar = true;
     rokSteg(s.puffar, m0, { spinn: g.spinn, tunn: true, bromsar: k.styr.broms && g.v > 6 }, g.z, dx, dt);
-    if (small) for (var i = 0; i < 26; i++) s.puffar.push({ x: m0.L / 2, y: slump(.3, .7), z: g.z + slump(-.8, .8), vx: slump(-6, 5), vy: slump(1, 4), vz: slump(-3, 3), r: slump(.02, .05), v: 0, liv: 0, max: slump(.3, .8), typ: 2 });
-    // Vraken ryker, mest i början
-    g.trafik.forEach(function (t) {
-      if (!t.trasig || t.x > 60 || t.x < -14 || s.puffar.length > 330 || Math.random() > dt * (t.trasig.tid < 1.2 ? 34 : 13)) return;
-      s.puffar.push({ x: t.x + (t.trasig.tung ? t.l / 2 - 1 : slump(0, 1.6)), y: slump(.7, 1.1), z: t.z + slump(-.5, .5), vx: t.v, vy: slump(.9, 1.9), vz: slump(-.3, .3), r: slump(.25, .45), v: slump(.6, 1.1), liv: 0, max: slump(1, 2), typ: Math.random(), fro: Math.random() });
-    });
+    skadeSteg(s, k, g, m0, dt);
     k.acc = (k.acc || 0) + (((g.v - fore) / dt) - (k.acc || 0)) * Math.min(1, dt * 8);
-    var skak = stilla() ? 0 : g.spinn * .012 + g.skak * .07 + Math.max(0, g.v - 25) * .0006, smal = bh < 1.5;
+    var skak = lugnt ? 0 : g.spinn * .012 + g.skak * .07 + Math.max(0, g.v - 25) * .0006, smal = bh < 1.5;
     // Rakt bakom bilen, i den egna filen, så att lastbilarna bredvid aldrig hamnar mellan kameran och bilen. Den följer mjukt i sidled.
     if (k.kz === undefined || dt > .3) k.kz = g.z;
     k.kz += (g.z - k.kz) * (1 - Math.exp(-dt * 7));
     var sida = g.fil === 1 || g.fil === 3 ? -1 : 1; k.sida = k.sida === undefined ? sida : k.sida + (sida - k.sida) * (1 - Math.exp(-dt * 2));
-    var kam = kamera(-1.5708 + k.sida * .055, .215, smal ? 9.6 : 9.8, [2.4 - Math.max(-1, Math.min(1, k.acc * .16)) + slump(-skak, skak), 1.05 + slump(-skak, skak), k.kz - k.sida * .25], (smal ? .4 : .315) + Math.min(.09, g.v * .0019), bh);
-    var gir = Math.max(-.16, Math.min(.16, g.vz / Math.max(14, g.v) * .7)) + g.spinn * .05 * Math.sin(tid * 7);
-    var bilar = [{ kat: k.val.kat, rgb: k.val.rgb, x: 0, z: g.z, y: g.skak * slump(0, .05), nig: Math.max(-.03, Math.min(.03, k.acc * .005)), gir: gir, snurr: k.fram, bak: k.bak, fart: g.v, vag: Math.max(1, g.v / 13), broms: k.styr.broms || g.slut ? 1 : 0,
-      spar: s.spar ? [s.spar.fran - s.gatt, s.spar.till - s.gatt, m0.B * .84, 1] : null, pafart: [g.stracka, 0, 0, 1], skog: Math.max(mjuk(BANA.skog - 60, BANA.skog + 90, g.stracka) * (1 - mjuk(BANA.ihop - 20, BANA.ihop + 150, g.stracka)), mjuk(BANA.skog2 - 60, BANA.skog2 + 90, g.stracka)) }];
+    // Nedräkningen börjar framför bilen och sveper bakom den. Efter mål går kameran runt och visar hur den ser ut. En smäll ger ett kast åt sidan.
+    if (g.slut) k.slutTid += dt; k.vidd += ((lugnt ? .03 : Math.min(.1, g.v * .0021) + Math.max(-.02, Math.min(.05, k.acc * .009))) - k.vidd) * (1 - Math.exp(-dt * 3));
+    var runt = lugnt ? 0 : g.start > 0 ? 2.5 * (1 - mjuk(.15, 2.3, 3 - g.start)) : k.slutTid ? 2.35 * mjuk(.3, 3.2, k.slutTid) : 0, kast = lugnt ? 0 : k.kast * k.kast * (smal ? .5 : 1), mitten = Math.min(1, runt), vid = lugnt ? 0 : mjuk(.3, 2.5, k.slutTid);   // vid målet flyttas bilen undan för resultatet
+    var kam = kamera(-1.5708 + k.sida * .055 * (1 - mitten) + k.sidan * kast * .13 - runt, .215 - .09 * mitten, (smal ? 9.6 : 9.8) - .6 * kast - 1.4 * mitten, [(2.4 - Math.max(-1, Math.min(1, k.acc * .16))) * (1 - mitten) - (smal ? 0 : 1.9 * vid) + slump(-skak, skak), 1.05 - (.15 + (smal ? 1 : 0) * vid) * mitten + slump(-skak, skak), k.kz - k.sida * .25 * (1 - mitten) + k.sidan * kast * .22], (smal ? .4 : .315) + k.vidd, bh);
+    var vingel = lugnt ? 0 : (k.niva > 3 ? .009 * Math.sin(k.fram) * Math.min(1, g.v / 12) : 0) + (g.hal > 0 ? .13 * Math.sin(g.hal * 11) * g.hal : 0);
+    var gir = Math.max(-.16, Math.min(.16, g.vz / Math.max(14, g.v) * .7)) + g.spinn * .05 * Math.sin(tid * 7) + vingel;
+    var bilar = [{ kat: k.val.kat, rgb: k.val.rgb, x: 0, z: g.z, y: lugnt ? 0 : g.skak * slump(0, .05) + (k.niva > 3 ? .012 * Math.abs(Math.sin(k.fram)) : 0), nig: Math.max(-.03, Math.min(.03, k.acc * .005)), rull: lugnt ? 0 : Math.max(-.035, Math.min(.035, -g.vz * .006)), axel: .3, gir: gir, snurr: k.fram, bak: k.bak, fart: g.v, vag: Math.max(1, g.v / 13), broms: k.styr.broms || g.slut ? 1 : 0, plats: k.plats, lyktaAv: k.trasigLykta && k.niva > 1 ? k.trasigLykta : 0, skada: k.skada0 || (k.skada0 = [0, 0, 0, 1]),
+      spar: s.spar ? [s.spar.fran - s.gatt, s.spar.till - s.gatt, m0.B * .84, 1] : null, pafart: [g.stracka, svag() ? 1 : 0, 0, 1], skog: Math.max(mjuk(BANA.skog - 60, BANA.skog + 90, g.stracka) * (1 - mjuk(BANA.ihop - 20, BANA.ihop + 150, g.stracka)), mjuk(BANA.skog2 - 60, BANA.skog2 + 90, g.stracka)) }];
+    k.skada0[0] = k.niva > 3 ? 1 : 0; k.skada0[1] = k.niva > 1 ? 1 : 0;
     g.trafik.filter(function (t) { return t.x > -24 && t.x < 190; }).sort(function (a, b) { return Math.abs(a.x) - Math.abs(b.x); }).slice(0, 9).forEach(function (t) {
       // Hur mycket fordonet skymmer: det ska nå in mellan kameran och bilens bakkant, och ligga nära kamerans linje
       var B = kropp(t.kat).B, nara = 1 - (Math.abs(t.z - kam.pos[2]) - B - .1) / .9, mellan = Math.min(t.x + t.l / 2 - kam.pos[0] + 1.5, -m0.L / 2 + 1 - (t.x - t.l / 2)) / 2, tona = Math.max(0, Math.min(1, nara, mellan));
-      var v = t.trasig, rull = v ? 0 : tid * 60;
+      var v = t.trasig, rull = v ? 0 : tid * 60; if (v && !v.skada) v.skada = [0, 0, 0, 1]; if (v) { v.skada[0] = v.oppen && !v.tung ? 1 : 0; v.skada[1] = v.stot === 1 ? 1 : 0; v.skada[2] = v.stot === 2 ? 1 : 0; }
       // Vraket lutar mot hörnet där hjulet lossnade och varningsblinkar
-      if (tona < 1) bilar.push({ kat: t.kat, x: t.x, z: t.z, gir: t.gir, tona: tona, snurr: rull, bak: rull, fart: v ? 0 : 16, kross: v ? 1 : 0, nig: v ? .045 : 0, y: v ? Math.max(0, .5 * Math.sin(Math.min(1, v.tid * 2.4) * Math.PI)) - .05 : 0, hjul: v && v.hjul, slackt: v && v.tid % .8 > .4 });
+      if (tona < 1) bilar.push({ kat: t.kat, x: t.x, z: t.z, gir: t.gir, tona: tona, snurr: rull, bak: rull, fart: v ? 0 : 16, fartNu: t.v, v: v, plats: v && t.plats, skada: v && v.skada, nig: v && v.hjul ? .045 : 0, y: v && v.hjul ? -.05 : 0, rull: t.rull || 0, axel: v && v.volt ? .75 : 0, lyft: t.lyft || 0, hjul: v && v.hjul, slackt: v && !lugnt && v.tid % .8 > .4 });
     });
     [['algskylt', BANA.skog + 60, 13.6], ['vagvisare', BANA.smal - 45, 14.8], ['skylt', BANA.slut + 60, 0], ['skylt', BANA.slut + 960, 0]].forEach(function (x) { var fram = x[1] - g.stracka; if (fram > -9 && fram < 220) bilar.push({ kat: x[0], x: fram, z: x[2] }); });
-    SOL = MOTSOL; ritaVag(kam, m[0], m[1], bilar, s.gatt, tid, dackglod(m0, g.spinn, g.z).concat(s.puffar), 2.1); SOL = KVALL;
-    kopiera(s.c, m[0], m[1]); k.visa();
+    // Solen bländar: ett mjukt sken i punkten där den står, svagare bakom skogsranden
+    var ljus = dackglod(m0, g.spinn, g.z); ljus.push({ x: kam.pos[0] + 200, y: kam.pos[1] + 12.4, z: kam.pos[2] - 12, r: 74, a: .17 - .08 * bilar[0].skog, typ: 5, liv: 0, max: 1 });
+    laggMarken(k, g, bilar); SOL = MOTSOL; spelljus = [1, g.stracka % 1000]; ritaVag(kam, m[0], m[1], bilar, s.gatt, tid, ljus.concat(s.puffar), 2.1, k); SOL = KVALL; spelljus = [0, 0];
+    kopiera(s.c, m[0], m[1]); linsen(s.c, mjuk(16, 42, g.v)); k.visa();
   }
 
   /** Burnouten medan sökningen pågår. Förloppet kommer från caBurnLage, som även SVG-scenen läser. */
@@ -1331,7 +1839,7 @@
   /** En slumpad bil till spelet, aldrig samma två gånger i rad. Dess program byggs direkt, så att den är klar när man trycker. */
   function slumpbil() {
     var i = Math.floor(Math.random() * (SPELBILAR.length - 1)); if (forraBil >= 0 && i >= forraBil) i++;
-    forraBil = i;
+    forraBil = i; spelProgram();
     var b = SPELBILAR[i], k = modell(b[0]), m = BILAR[k]; tecknad(m);
     return { kat: k, namn: b[0], hk: b[1], el: b[2], kg: vikt(m, b[2]), rgb: lin(m.egenLack || b[3]) };
   }
@@ -1472,14 +1980,15 @@
       // Provkörningen
       '#ca-wrap .ca-kor-start{position:absolute;left:14px;bottom:14px;z-index:2;display:flex;align-items:center;gap:9px;min-height:46px;margin:0;padding:0 18px 0 13px;border:0;border-radius:14px;font-size:1rem;font-weight:800;line-height:1;font-family:inherit;color:#3b1a5a;background:linear-gradient(180deg,#fff,#ffd9b0);box-shadow:0 4px 0 #a8573f,0 12px 22px -8px rgba(10,4,30,.8);cursor:pointer;transition:transform .15s;}#ca-wrap .ca-kor-start:hover{transform:translateY(-2px);}#ca-wrap .ca-kor-start:active{transform:translateY(3px);}.ca-kor-start svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;}.ca-korlage .ca-kor-start{display:none!important;}',
       '.ca-3d.ca-korlage .ca-vag{height:410px;}.ca-korlage .ca-3d-scen{cursor:default;}.ca-kor-hud{position:absolute;inset:0;z-index:3;pointer-events:none;color:#fff;user-select:none;-webkit-user-select:none;}.ca-kor-hud button{pointer-events:auto;font-family:inherit;}',
-      '.ca-kor-topp{position:absolute;left:14px;top:12px;right:124px;display:flex;flex-wrap:wrap;gap:7px;}.ca-kor-topp>*{padding:7px 12px;border-radius:10px;font-size:.88rem;font-weight:700;line-height:1.2;background:rgba(18,11,42,.78);}.ca-kor-topp i{display:inline-block;min-width:1.1em;font-style:normal;font-weight:800;color:#ffd08a;font-variant-numeric:tabular-nums;text-align:right;}',
-      '.ca-kor-ord{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:4rem;font-weight:900;line-height:1;letter-spacing:-.03em;text-shadow:0 4px 0 rgba(60,20,90,.8),0 10px 30px rgba(10,4,30,.6);}.ca-kor-pop{animation:ca-kor-pop .45s cubic-bezier(.2,1.5,.4,1);}@keyframes ca-kor-pop{from{transform:scale(1.7);opacity:0}}',
+      '.ca-kor-topp{position:absolute;left:14px;top:12px;right:124px;display:flex;flex-wrap:wrap;gap:7px;}.ca-kor-topp>*{padding:7px 12px;border-radius:10px;font-size:.88rem;font-weight:700;line-height:1.2;background:rgba(18,11,42,.78);}.ca-kor-topp i{display:inline-block;min-width:1.1em;font-style:normal;font-weight:800;color:#ffd08a;font-variant-numeric:tabular-nums;text-align:right;}.ca-kor-skick{display:flex;align-items:center;gap:7px;}.ca-kor-skick svg{width:25px;height:14px;fill:var(--fa,#7dffc6);transition:fill .3s;}.ca-kor-skick circle{stroke:#120b2a;stroke-width:1.6;}.ca-kor-skick em{display:block;width:44px;height:7px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.2);}.ca-kor-skick u{display:block;height:100%;border-radius:4px;background:var(--fa,#7dffc6);transform:scaleX(var(--skick,1));transform-origin:0 50%;transition:transform .3s,background .3s;}',
+      '.ca-kor-ord{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:4rem;font-weight:900;line-height:1;letter-spacing:-.03em;text-shadow:0 4px 0 rgba(60,20,90,.8),0 10px 30px rgba(10,4,30,.6);}.ca-kor-lang{font-size:2.7rem;}.ca-kor-pop{animation:ca-kor-pop .45s cubic-bezier(.2,1.5,.4,1);}@keyframes ca-kor-pop{from{transform:scale(1.7);opacity:0}}',
       '.ca-kor-ratt,.ca-kor-pedal{position:absolute;bottom:16px;display:flex;align-items:flex-end;gap:10px;}.ca-kor-ratt{left:14px;}.ca-kor-pedal{right:14px;}#ca-wrap .ca-kor-k{display:grid;place-items:center;width:62px;height:62px;margin:0;padding:0;border:0;border-radius:16px;font-size:.92rem;font-weight:800;color:#fff;touch-action:none;cursor:pointer;background:linear-gradient(180deg,#5a4596,#2c1f63);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 0 #130b33,0 16px 22px -8px rgba(0,0,0,.6);transition:transform .08s,box-shadow .08s;}',
       '#ca-wrap .ca-kor-g{width:84px;height:88px;font-size:1.15rem;color:#06281d;background:linear-gradient(180deg,#7dffc6,#1fb985);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 7px 0 #0b5a40,0 18px 24px -8px rgba(0,0,0,.6);}#ca-wrap .ca-kor-b{width:72px;height:68px;background:linear-gradient(180deg,#ff7d8d,#c92f4d);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 6px 0 #6b1230,0 16px 22px -8px rgba(0,0,0,.6);}#ca-wrap .ca-kor-k:active,#ca-wrap .ca-kor-ned{transform:translateY(5px);box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 1px 0 #130b33;}',
       '.ca-kor-k svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}.ca-kor-h svg{transform:scaleX(-1);}#ca-wrap .ca-kor-x{position:absolute;right:14px;top:114px;width:96px;min-height:34px;margin:0;padding:0;border:0;border-radius:10px;font-size:.82rem;font-weight:700;color:#fff;background:rgba(18,11,42,.78);cursor:pointer;}#ca-wrap .ca-kor-hud button:focus-visible,#ca-wrap .ca-kor-start:focus-visible{outline:3px solid #fff;outline-offset:3px;}',
       '.ca-kor-over .ca-kor-ratt,.ca-kor-over .ca-kor-pedal,.ca-kor-over .ca-kor-x{display:none;}.ca-kor-mal{position:absolute;left:50%;top:50%;width:min(88%,380px);box-sizing:border-box;padding:20px 22px 24px;border-radius:20px;text-align:center;transform:translate(-50%,-46%);background:linear-gradient(165deg,#3a2c78,#1b1342 75%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 9px 0 #0b0722,0 30px 50px -10px rgba(0,0,0,.8);pointer-events:auto;animation:ca-kor-pop .45s cubic-bezier(.2,1.3,.4,1);animation-name:ca-kor-ruta;}@keyframes ca-kor-ruta{from{opacity:0;transform:translate(-50%,-30%) scale(.9)}}',
       '.ca-kor-mal strong{display:block;font-size:1.6rem;font-weight:900;letter-spacing:-.02em;line-height:1.15;}#ca-wrap .ca-kor-mal p{margin:7px 0 17px;font-size:.98rem;line-height:1.5;color:#ddd6fe;}.ca-kor-mal>div{display:flex;flex-wrap:wrap;gap:12px;}#ca-wrap .ca-kor-mal button{flex:1 1 130px;min-height:50px;margin:0;padding:0 14px;border:0;border-radius:13px;font-size:.98rem;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#5a4596,#33256f);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 0 #130b33;}#ca-wrap .ca-kor-mal .ca-kor-igen{color:#06281d;background:linear-gradient(180deg,#7dffc6,#1fb985);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 5px 0 #0b5a40;}',
-      '@media(max-width:640px){.ca-3d.ca-korlage .ca-vag{height:min(400px,82vh);}.ca-kor-topp{left:9px;top:9px;right:86px;gap:5px;}.ca-kor-topp>*{padding:6px 9px;font-size:.8rem;}#ca-wrap .ca-kor-x{right:9px;top:84px;width:70px;}.ca-kor-ratt{left:9px;gap:8px;bottom:13px;}.ca-kor-pedal{right:9px;gap:8px;bottom:13px;}#ca-wrap .ca-kor-k{width:54px;height:58px;}#ca-wrap .ca-kor-b{width:62px;}#ca-wrap .ca-kor-g{width:76px;height:80px;}#ca-wrap .ca-kor-start{left:9px;bottom:9px;min-height:44px;padding:0 14px 0 10px;font-size:.92rem;}.ca-kor-ord{font-size:3.2rem;}}',
+      '@media(max-width:640px){.ca-3d.ca-korlage .ca-vag{height:min(400px,82vh);}.ca-kor-topp{left:9px;top:9px;right:86px;gap:5px;}.ca-kor-topp>*{padding:6px 9px;font-size:.8rem;}#ca-wrap .ca-kor-x{right:9px;top:84px;width:70px;}.ca-kor-ratt{left:9px;gap:8px;bottom:13px;}.ca-kor-pedal{right:9px;gap:8px;bottom:13px;}#ca-wrap .ca-kor-k{width:54px;height:58px;}#ca-wrap .ca-kor-b{width:62px;}#ca-wrap .ca-kor-g{width:76px;height:80px;}#ca-wrap .ca-kor-start{left:9px;bottom:9px;min-height:44px;padding:0 14px 0 10px;font-size:.92rem;}.ca-kor-ord{font-size:3.2rem;}.ca-kor-lang{font-size:2.1rem;}.ca-kor-skick em{width:32px;}}',
+      '@media(min-width:641px){.ca-kor-mal{left:calc(100% - 206px);}}@media(max-width:640px){.ca-kor-mal{top:auto;bottom:0;padding:13px 16px 15px;transform:translate(-50%,-15px);}#ca-wrap .ca-kor-mal button{flex-basis:90px;}}',
       '@media(max-height:480px){.ca-3d.ca-korlage .ca-vag{height:calc(100vh - 24px);min-height:270px;}}',
       // Kategorikorten: bilen står på en podie som sticker upp ur kortet
       '#ca-wrap .ca-3d-pa .ca-kat-panel .ca-chips{gap:14px;padding-top:12px;}',
@@ -1507,7 +2016,7 @@
       // Knapparna under Fler val
       '#ca-hero.ca-3d-pa #ca-fler .ca-chip{border-radius:15px;background:linear-gradient(165deg,#3a2c78,#1b1342 75%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 6px 0 #0b0722;color:#e9e4ff;margin-bottom:4px;}#ca-hero.ca-3d-pa #ca-fler .ca-chip:active{transform:translateY(4px);}#ca-hero.ca-3d-pa #ca-fler .ca-chip-aktiv{animation:none;color:#fff;background:linear-gradient(165deg,#ff9b73,#b8458f 55%,#6d35c4);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 0 #4a1650;}#ca-hero.ca-3d-pa .ca-hopfall-btn,#ca-hero.ca-3d-pa #ca-fler-btn{min-height:60px;border-radius:18px;background:linear-gradient(168deg,rgba(92,70,176,.62),rgba(30,21,72,.9) 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 8px 0 #0d0828;margin-bottom:26px;}',
       '@media(max-width:640px){.ca-3d .ca-vag{height:186px;}.ca-3d .ca-varv{width:70px;height:70px;}#ca-wrap .ca-3d-pa .ca-kat-panel .ca-chips{gap:16px 10px;}#ca-wrap .ca-3d-pa .ca-kat-panel .ca-chip .ca-chip-ikon{height:72px;}#ca-wrap .ca-3d-pa .ca-kat-panel .ca-chip:nth-child(n+4) .ca-chip-ikon{height:90px;}.ca-3d-kort{height:102px;top:-20px;}#ca-hero.ca-3d-pa .ca-hoger .ca-chip:has(.ca-3d-sak){min-height:70px;padding:2px 10px 2px 2px;}.ca-3d-sak{width:80px;height:60px;}#ca-hero.ca-3d-pa #ca-btn{padding-left:104px;font-size:1.12rem;}#ca-hero.ca-3d-pa #ca-btn::before{width:92px;height:38px;margin-top:-20px;left:10px;}}',
-      '@media(prefers-reduced-motion:reduce){.ca-3d-scen,.ca-3d-kort,.ca-3d-sak,#ca-hero.ca-3d-pa #ca-btn::before{animation:none!important;transition:none!important;}}'
+      '@media(prefers-reduced-motion:reduce){.ca-3d-scen,.ca-3d-kort,.ca-3d-sak,.ca-kor-pop,#ca-hero.ca-3d-pa #ca-btn::before{animation:none!important;transition:none!important;}}'
     ].join('');
     (document.body || document.documentElement).appendChild(s);
   }
@@ -1538,7 +2047,7 @@
 
   window.caDrom3d = {
     klar: false, BILAR: BILAR, byggBil: byggBil, kamera: kamera, korStart: korStart, TUNGA: TUNGA, byggTung: byggTung, BANA: BANA, filZ: filZ, vikt: vikt, korSteg: korSteg,
-    modell: modell, MODELLER: MODELLER, SPELBILAR: SPELBILAR,
+    modell: modell, MODELLER: MODELLER, SPELBILAR: SPELBILAR, skador: { nyBuckla: nyBuckla, buckla: buckla, bucklaNormaler: bucklaNormaler, skadeniva: skadeniva, delSteg: delSteg, nyDel: nyDel, DELAR: DELAR, SAK: SAK, VAXT: VAXT, utplacering: utplacering, vagkant: vagkant, Nat: Nat, puff: puff, verkstad: verkstad },
     /** Kör klar() när bilens egna program är byggt, eller direkt när den inte har något. */
     forbered: function (namn, klar) { var k = this.klar && modell(namn); if (k) tecknad(BILAR[k], klar); else klar(); },
     /** Bilen som bild, snett framifrån. Till banderollen för Elbilsladdning. */
@@ -1559,7 +2068,7 @@
     gl = duk.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true });
     if (!gl) return;
     duk.addEventListener('webglcontextlost', ge_upp);
-    program('bil', BIL_VS, bilFs(0)); program('vag', VAG_VS, VAG_FS); program('rok', ROK_VS, ROK_FS);
+    program('bil', BIL_VS, bilFs(0)); program('vag', VAG_VS, VAG_FS); program('rok', ROK_VS, ROK_FS); gl.vertexAttrib4f(3, 0, 0, 0, 0);
     nerKlar(Object.keys(P), start);
   }
   function lucka() { setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(starta, { timeout: 1500 }); else starta(); }, 250); }
