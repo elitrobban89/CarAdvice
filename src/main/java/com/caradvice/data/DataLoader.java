@@ -1735,7 +1735,7 @@ public class DataLoader implements CommandLineRunner {
     /** Vad som är fel med raden, eller null. Parkers och Cararac förbjuder automatisk hämtning i sina villkor. */
     static String bagagefel(Bagagerad b) {
         if (b.namn().isBlank()) return "bil saknas";
-        if (b.liter() < 100 || b.liter() > 1200) return "liter utanför 100-1200";
+        if (b.liter() < 100 || b.liter() > 1500) return "liter utanför 100-1500";
         if (b.max() != 0 && (b.max() <= b.liter() || b.max() > 6000)) return "max orimligt";
         if (!b.kalla().startsWith("https://")) return "https-källa saknas";
         if (b.kalla().matches("https://([^/]+\\.)?(parkers\\.co\\.uk|cararac\\.com)(/.*)?")) return "källan förbjuder hämtning";
