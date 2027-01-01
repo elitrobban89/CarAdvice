@@ -1700,6 +1700,45 @@ public class DataLoader implements CommandLineRunner {
                 toSave.add(r);
             });
         }
+        // Nattrutinens rader fyller bara tomma namn som redan finns: ett felstavat namn ska inte bli en ny bil.
+        for (Bagagerad b : bagageUrFil()) {
+            rader.stream().filter(r -> b.namn().equals(r.getCarName()) && r.getCargoLiters() == null).forEach(r -> {
+                r.setCargoLiters(b.liter());
+                r.setCargoMaxLiters(b.max());
+                toSave.add(r);
+            });
+        }
         if (!toSave.isEmpty()) cargoRepo.saveAll(toSave);
+    }
+
+    static final String BAGAGE_RESURS = "morgonfix/bagage.json";
+
+    /** Raderna nattrutinen googlat fram (docs/nattrutin.md avsnitt 26). En ogiltig rad hoppas över, resten används. */
+    static List<Bagagerad> bagageUrFil() {
+        try (var in = DataLoader.class.getClassLoader().getResourceAsStream(BAGAGE_RESURS)) {
+            if (in == null) return List.of();
+            List<Bagagerad> ut = new java.util.ArrayList<>();
+            for (var r : new tools.jackson.databind.ObjectMapper().readTree(in).path("rader")) {
+                Bagagerad b = new Bagagerad(r.path("bil").asString(""), r.path("liter").asInt(0),
+                        r.path("max").asInt(0), r.path("kalla").asString(""));
+                String fel = bagagefel(b);
+                if (fel == null) ut.add(b);
+                else log.warn("{}: {} hoppas över: {}", BAGAGE_RESURS, b.namn(), fel);
+            }
+            return ut;
+        } catch (Exception e) {
+            log.warn("{} kunde inte läsas: {}", BAGAGE_RESURS, e.getMessage());
+            return List.of();
+        }
+    }
+
+    /** Vad som är fel med raden, eller null. Parkers och Cararac förbjuder automatisk hämtning i sina villkor. */
+    static String bagagefel(Bagagerad b) {
+        if (b.namn().isBlank()) return "bil saknas";
+        if (b.liter() < 100 || b.liter() > 1200) return "liter utanför 100-1200";
+        if (b.max() != 0 && (b.max() <= b.liter() || b.max() > 6000)) return "max orimligt";
+        if (!b.kalla().startsWith("https://")) return "https-källa saknas";
+        if (b.kalla().matches("https://([^/]+\\.)?(parkers\\.co\\.uk|cararac\\.com)(/.*)?")) return "källan förbjuder hämtning";
+        return null;
     }
 }

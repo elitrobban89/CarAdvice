@@ -179,4 +179,45 @@ class DataLoaderDedupeTest {
         assertThat(tom.getCargoLiters()).isEqualTo(487);
         assertThat(ifylld.getCargoLiters()).isEqualTo(305);
     }
+
+    @Test
+    void bagagefilenArGiltig() throws Exception {
+        try (var in = getClass().getClassLoader().getResourceAsStream(DataLoader.BAGAGE_RESURS)) {
+            var rot = new tools.jackson.databind.ObjectMapper().readTree(in);
+            assertThat(DataLoader.bagageUrFil()).hasSize(rot.path("rader").size()).isNotEmpty();
+            for (var r : rot.path("rader")) java.time.LocalDate.parse(r.path("kontrollerad").asString(""));
+            for (var r : rot.path("ejHittade")) {
+                assertThat(r.path("bil").asString("")).isNotBlank();
+                java.time.LocalDate.parse(r.path("datum").asString(""));
+            }
+        }
+        assertThat(DataLoader.bagageUrFil()).extracting(DataLoader.Bagagerad::namn).doesNotHaveDuplicates()
+                .doesNotContainAnyElementsOf(DataLoader.BAGAGE_MED_KALLA.stream().map(DataLoader.Bagagerad::namn).toList());
+    }
+
+    @Test
+    void orimligBagageradAvvisas() {
+        assertThat(DataLoader.bagagefel(new DataLoader.Bagagerad("Volvo 945", 992, 0, "https://x.se/a"))).isNull();
+        assertThat(DataLoader.bagagefel(new DataLoader.Bagagerad("Volvo 945", 9920, 0, "https://x.se/a"))).isNotNull();
+        assertThat(DataLoader.bagagefel(new DataLoader.Bagagerad("Volvo 945", 992, 500, "https://x.se/a"))).isNotNull();
+        assertThat(DataLoader.bagagefel(new DataLoader.Bagagerad("Volvo 945", 992, 0, ""))).isNotNull();
+        assertThat(DataLoader.bagagefel(new DataLoader.Bagagerad("Volvo 945", 992, 0, "https://www.parkers.co.uk/a"))).isNotNull();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void bagagefilenFyllerBaraTommaRaderOchSkaparInga() {
+        var tom = new com.caradvice.model.CargoSpec("Volvo 945", null, null);
+        var ifylld = new com.caradvice.model.CargoSpec("Volvo 944", 480, 0);
+        org.mockito.Mockito.when(cargoRepo.findAll()).thenReturn(java.util.List.of(tom, ifylld));
+
+        loader().seedCargoSpecs();
+
+        ArgumentCaptor<Iterable<com.caradvice.model.CargoSpec>> sparade = ArgumentCaptor.forClass(Iterable.class);
+        verify(cargoRepo).saveAll(sparade.capture());
+        assertThat(sparade.getValue()).contains(tom).doesNotContain(ifylld)
+                .noneMatch(c -> "Suzuki Kizashi".equals(c.getCarName()));
+        assertThat(tom.getCargoLiters()).isEqualTo(992);
+        assertThat(ifylld.getCargoLiters()).isEqualTo(480);
+    }
 }
