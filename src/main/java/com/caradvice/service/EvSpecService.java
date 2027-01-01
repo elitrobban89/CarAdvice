@@ -43,7 +43,16 @@ public class EvSpecService {
         return repo.findAllCarNames();
     }
 
+    /** Av utan Spring, så att enhetsproven alltid läser tabellen. */
+    @org.springframework.beans.factory.annotation.Value("${caradvice.titelminne:true}")
+    boolean minnsTitlar;
+    private final Titelminne<EvSpecDto> titelminne = new Titelminne<>();
+
     public EvSpecDto formatForTitle(String title, int kmPerYear) {
+        return minnsTitlar && title != null ? titelminne.hamta(title + "|" + kmPerYear, () -> slaUppTitel(title, kmPerYear)) : slaUppTitel(title, kmPerYear);
+    }
+
+    private EvSpecDto slaUppTitel(String title, int kmPerYear) {
         EvSpec match = matchByTitle(title);
         if (match == null) return null;
         String chemistry = null;

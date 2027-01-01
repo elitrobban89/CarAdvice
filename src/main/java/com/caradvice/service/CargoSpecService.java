@@ -836,7 +836,16 @@ public class CargoSpecService {
         return kombi ? null : utanKaross;   // en kombi utan egen rad får inte halvkombins tal
     }
 
+    /** Av utan Spring, så att enhetsproven alltid läser tabellen. */
+    @org.springframework.beans.factory.annotation.Value("${caradvice.titelminne:true}")
+    boolean minnsTitlar;
+    private final Titelminne<CargoSpecDto> titelminne = new Titelminne<>();
+
     public CargoSpecDto formatForTitle(String title) {
+        return minnsTitlar && title != null ? titelminne.hamta(title, () -> slaUppTitel(title)) : slaUppTitel(title);
+    }
+
+    private CargoSpecDto slaUppTitel(String title) {
         String namn = title == null ? "" : CarTitle.stripYear(title);
         Integer ar = CarTitle.year(title);
         for (Elbagage e : ELBAGAGE)
@@ -872,7 +881,7 @@ public class CargoSpecService {
         ut.put("liter", match == null ? null : match.getCargoLiters());
         ut.put("maxLiter", match == null ? null : match.getCargoMaxLiters());
         // Det kortet visar. "liter" ovan är bara tabellraden: motornamn som BMW 320d får sin volym i formatForTitle
-        CargoSpecDto kort = formatForTitle(title);
+        CargoSpecDto kort = slaUppTitel(title);
         ut.put("kortetsLiter", kort == null ? null : kort.cargoLiters());
         ut.put("kortetsMaxLiter", kort == null ? null : kort.cargoMaxLiters());
         ut.put("matchadArsmodell", match == null ? null : ar.get(normalize(match.getCarName())));
