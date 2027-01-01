@@ -308,10 +308,6 @@ var BC_CAR_DB = {
     "RX 350h 2.5 Hybrid 250 hk":0.78, "RX 450h+ PHEV 309 hk":0.50, "RX 500h 2.4 T Hybrid 371 hk":0.85,
     "LC 500 5.0 V8 477 hk":1.10, "LC 500h 3.5 Hybrid 359 hk":0.90
   },
-  "Lotus": {
-    "Emira 2.0 T AMG 360 hk":1.02, "Emira V6 3.5 400 hk":1.10,
-    "Eletre S (el)":2.15, "Eletre R (el)":2.30, "Emeya R (el)":2.20
-  },
   "Lucid": {
     "Air Pure RWD (el)":1.55, "Air Touring (el)":1.65, "Air Grand Touring (el)":1.75, "Air Sapphire (el)":2.10
   },
@@ -814,7 +810,7 @@ function bcApplyEvData(list) {
     'Dacia':'Dacia','DS':'DS','Fiat':'Fiat','Ford':'Ford',
     'Genesis':'Genesis','Honda':'Honda','Hyundai':'Hyundai',
     'Jaguar':'Jaguar','Jeep':'Jeep','Kia':'Kia',
-    'Lancia':'Lancia','Lexus':'Lexus','Lotus':'Lotus','Lucid':'Lucid',
+    'Lancia':'Lancia','Lexus':'Lexus','Lucid':'Lucid',
     'Maserati':'Maserati','Mazda':'Mazda',
     'Mercedes-Benz':'Mercedes-Benz','Mercedes':'Mercedes-Benz',
     'MG':'MG','MG4':'MG','MG5':'MG',
@@ -883,7 +879,7 @@ function bcApplyEvData(list) {
 // ── Ladda bensin/diesel/hybrid-förbrukning dynamiskt från CarAdvice ──
 // Servern (ice_consumption-tabellen) är källan framåt — den statiska BC_CAR_DB
 // är fallback när API:et inte svarar. Samma mönster som EV-laddningen ovan.
-var BC_ICE_CACHE_KEY = 'bc_ice_cache';
+var BC_ICE_CACHE_KEY = 'bc_ice_cache_v2'; // v2 2027-01-01: Lotus borttaget, gamla listor ska inte läsas
 var BC_ICE_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 timmar
 
 function bcLoadIceConsumption() {
@@ -941,8 +937,8 @@ function bcApplyIceData(list) {
 //
 // KARTAN ÄR KURERAD, inte härledd ur namnet: 'Mercedes-Benz' pekar på filen 'mercedes',
 // och ett namnbaserat uppslag missar den. Peugeot, Hyundai, Porsche med flera kom 2026-12-25 ur
-// Simple Icons (CC0). Fem av märkena i listan har monogram: Alfa Romeo, Jaguar och Land Rover togs
-// bort ur samlingen när tillståndet inte gick att bekräfta, och för Genesis och Lotus finns
+// Simple Icons (CC0). Fyra av märkena i listan har monogram: Alfa Romeo, Jaguar och Land Rover togs
+// bort ur samlingen när tillståndet inte gick att bekräfta, och för Genesis finns
 // inget fritt emblem. Abarth, Lancia, Xpeng och Zeekr är public domain på Wikimedia Commons,
 // alla utom Lancia beskurna till symbolen.
 var BC_MARKESEMBLEM = {
