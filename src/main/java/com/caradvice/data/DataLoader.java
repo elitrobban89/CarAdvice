@@ -1716,7 +1716,7 @@ public class DataLoader implements CommandLineRunner {
     }
 
     /** Bil → volymen som låg fel i drift. Den byts mot talet i filen; alla andra befintliga volymer lämnas. */
-    static final java.util.Map<String, Integer> RATTAD_BAGAGE = java.util.Map.of("Nissan Patrol", 308);
+    static final java.util.Map<String, Integer> RATTAD_BAGAGE = java.util.Map.of("Nissan Patrol", 308, "Toyota Auris", 926, "Nissan X-Trail", 177);
 
     static final String BAGAGE_RESURS = "morgonfix/bagage.json";
 

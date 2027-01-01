@@ -36,6 +36,7 @@ bin/
 *.csv
 # ...men seed-datat för ice_consumption MÅSTE med i bygget (läses från classpath vid boot)
 !src/main/resources/ice-consumption.csv
+!src/main/resources/bagage-generationer.csv
 
 ### Python ###
 __pycache__/

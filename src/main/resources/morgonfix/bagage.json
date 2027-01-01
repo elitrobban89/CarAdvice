@@ -23,6 +23,8 @@
     {"bil":"Abarth 124 Spider","liter":140,"max":0,"kalla":"https://www.autoexpress.co.uk/abarth/124","kontrollerad":"2027-01-01"},
     {"bil":"Opel Tigra","liter":215,"max":0,"kalla":"https://cars-data.com/en/opel/tigra/spec/boot-capacity","kontrollerad":"2027-01-01","not":"kupé 1995-1999; TwinTop 250"},
     {"bil":"Citroen C4 AirCross","liter":442,"max":0,"kalla":"https://www.automobiledimension.com/model/citroen/c4-aircross","kontrollerad":"2027-01-01"},
+    {"bil":"Toyota Auris","liter":360,"max":0,"kalla":"https://www.autosize.org/brand/toyota","kontrollerad":"2027-01-01","not":"halvkombi 2013-2018"},
+    {"bil":"Nissan X-Trail","liter":485,"max":1298,"kalla":"https://www.autosize.org/brand/nissan","kontrollerad":"2027-01-01","not":"2022-, sjusitsig; femsitsig 575"},
     {"bil":"Mercedes G-Klass","liter":454,"max":0,"kalla":"https://www.theaa.com/cars/reviews/mercedes/g-class","kontrollerad":"2027-01-01","not":"2018-"},
     {"bil":"Mercedes V-Klass","liter":610,"max":0,"kalla":"https://www.theaa.com/cars/reviews/mercedes/v-class","kontrollerad":"2027-01-01","not":"lägsta längden, alla säten uppe"},
     {"bil":"Chrysler 300C","liter":481,"max":0,"kalla":"https://www.autoexpress.co.uk/chrysler/300c/20580/2012-2015-saloon","kontrollerad":"2027-01-01","not":"2012-2015"},

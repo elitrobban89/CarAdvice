@@ -144,6 +144,50 @@ class CargoSpecServiceFillTest {
         assertThat(service.traffForTitle("BMW 118d (2015)")).containsEntry("liter", null).containsEntry("kortetsLiter", 360);
     }
 
+    private static CargoSpec spec(String namn, int liter, int max) {
+        return new CargoSpec(namn, liter, max);
+    }
+
+    @Test
+    void vanligaBilarFarVolymEfterGenerationOchKaross() {
+        when(repo.findAll()).thenReturn(List.of(spec("Nissan Qashqai", 504, 1585), spec("Volvo V60", 529, 1441), spec("Kia Ceed", 395, 1301),
+                spec("Toyota Auris", 926, 0), spec("Volkswagen Passat GTE", 586, 1769), spec("Mini Countryman", 450, 1390), spec("Peugeot 208", 311, 1106)));
+        java.util.Map.ofEntries(
+                java.util.Map.entry("Nissan Qashqai (2012)", 410), java.util.Map.entry("Nissan Qashqai 1.3 DIG-T (2019)", 430), java.util.Map.entry("Volvo V60 D4 (2014)", 430),
+                java.util.Map.entry("Volvo V60 (2021)", 529), java.util.Map.entry("Volvo V60 Cross Country (2016)", 430), java.util.Map.entry("Volkswagen Golf Variant (2016)", 605),
+                java.util.Map.entry("Volkswagen Golf TSI (2010)", 350), java.util.Map.entry("Škoda Octavia Combi (2017)", 610), java.util.Map.entry("Toyota Auris Hybrid (2015)", 360),
+                java.util.Map.entry("Toyota Auris Touring Sports Hybrid (2016)", 530), java.util.Map.entry("Mazda3 Sedan (2015)", 419), java.util.Map.entry("Kia Cee'd (2014)", 380),
+                java.util.Map.entry("Renault Mégane Grandtour (2012)", 524), java.util.Map.entry("Audi A3 Sportback (2016)", 380), java.util.Map.entry("Seat Leon ST (2016)", 587),
+                java.util.Map.entry("BMW 3-serie Touring (2008)", 450), java.util.Map.entry("Mercedes-Benz B 180 (2021)", 445), java.util.Map.entry("BMW X1 xDrive20d (2014)", 420),
+                java.util.Map.entry("Volkswagen Passat GTE (2012)", 586), java.util.Map.entry("Peugeot 208 (2021)", 311)
+        ).forEach((titel, liter) -> assertThat(service.formatForTitle(titel)).as(titel).isNotNull()
+                .extracting(com.caradvice.model.CargoSpecDto::cargoLiters).isEqualTo(liter));
+
+        assertThat(service.formatForTitle("Kia Ceed (2009)")).as("inget pålitligt tal, och inte den nya bilens").isNull();
+        for (String annan : List.of("Audi Q5 Sportback (2014)", "Toyota Yaris Cross (2022)", "Volkswagen Tiguan Allspace (2014)", "Peugeot e-208 (2018)",
+                "Renault Clio E-Tech (2018)", "Mini Cooper Countryman (2012)", "BMW X1 xDrive25e (2021)", "Seat Ibiza Kombi (2005)"))
+            assertThat(service.formatForTitle(annan)).as(annan).isNotIn(new com.caradvice.model.CargoSpecDto(540, 1560),
+                    new com.caradvice.model.CargoSpecDto(286, 947), new com.caradvice.model.CargoSpecDto(470, 1510), new com.caradvice.model.CargoSpecDto(285, 1076),
+                    new com.caradvice.model.CargoSpecDto(300, 1146), new com.caradvice.model.CargoSpecDto(160, 680), new com.caradvice.model.CargoSpecDto(505, 1550),
+                    new com.caradvice.model.CargoSpecDto(267, 960));
+    }
+
+    /** Varje tal har källa och rimligt värde, och två rader för samma bil och kaross överlappar inte i år. */
+    @Test
+    void generationsradernaHarKallaOchOverlapparInte() {
+        var rader = CargoSpecService.GENERATIONSRADER;
+        assertThat(rader).hasSizeGreaterThan(200);
+        for (var r : rader) {
+            assertThat(r.franAr()).as(r.toString()).isLessThanOrEqualTo(r.tillAr());
+            if (r.liter() <= 0) continue;
+            assertThat(r.kalla()).as(r.toString()).startsWith("https://").doesNotContain("parkers", "cararac");
+            assertThat(r.liter()).as(r.toString()).isBetween(130, 1000);
+            assertThat(r.max() == 0 || r.max() > r.liter()).as(r.toString()).isTrue();
+            assertThat(rader).as(r.toString()).noneMatch(a -> a != r && a.namn().pattern().equals(r.namn().pattern()) && a.kaross().equals(r.kaross())
+                    && a.franAr() <= r.tillAr() && r.franAr() <= a.tillAr());
+        }
+    }
+
     @Test
     void clkSlkGklassOch6serieFarVolymEfterGenerationOchKaross() {
         when(repo.findAll()).thenReturn(List.of());

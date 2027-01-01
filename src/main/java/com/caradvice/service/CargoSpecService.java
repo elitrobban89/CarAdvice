@@ -788,6 +788,54 @@ public class CargoSpecService {
         return null;
     }
 
+    /**
+     * Vanliga bilars volym per generation, ur {@code bagage-generationer.csv} med källa per rad. Tabellen har en rad
+     * per modell, så "Nissan Qashqai (2012)" fick 2021 års bil (504 liter i stället för 410). {@code liter} 0 = inget
+     * pålitligt tal, då visar kortet inget hellre än fel generation; -1 = raden lämnar över till tabellen.
+     */
+    record Generationsrad(java.util.regex.Pattern namn, String kaross, int franAr, int tillAr, int liter, int max, String kalla) {}
+    static final List<Generationsrad> GENERATIONSRADER = lasGenerationsrader();
+
+    private static List<Generationsrad> lasGenerationsrader() {
+        try (var in = CargoSpecService.class.getClassLoader().getResourceAsStream("bagage-generationer.csv")) {
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines()
+                    .filter(r -> !r.isBlank() && !r.startsWith("#")).map(r -> r.split(";", -1))
+                    .map(f -> new Generationsrad(
+                            java.util.regex.Pattern.compile("(?i)^" + f[0].replace(" ", "[ -]?") + "(?![\\p{L}\\d+])"), f[1],
+                            Integer.parseInt(f[2]), Integer.parseInt(f[3]), f[4].equals("-") ? -1 : Integer.parseInt(f[4]),
+                            f[5].isBlank() ? 0 : Integer.parseInt(f[5]), f[6])).toList();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /** Laddhybrider, elbilar, gasbilar och syskonmodeller har annat bagage än modellens vanliga bil. */
+    private static final java.util.regex.Pattern ANNAN_BIL = java.util.regex.Pattern.compile(
+            "(?i)plug|phev|laddhybrid|elektri|electric|recharge|twin engine|\\bEV\\b|\\be-?(hybrid|tech|tron|tense|power)|\\be:|4xe|\\bT8\\b"
+            + "|\\bGTE\\b|\\bTGI\\b|G-?TEC|\\bCNG\\b|\\d\\s?[dx]?e\\b|TFSI e\\b|coup|cab|convertible|cross(?! ?country)|verso|sportsvan"
+            + "|\\bplus\\b|\\+|picasso|cactus|tourer van|allspace|allroad|countryman|clubman|paceman|aceman|roadster|^ ?X\\b|type r\\b");
+    private static final java.util.regex.Pattern KOMBI = java.util.regex.Pattern.compile(
+            "(?i)kombi|combi|variant|avant|estate|wagon|touring sports|\\btourer|sports? ?tourer|grandtour|turnier|alltrack|\\b(sw|cw)\\b");
+    private static final java.util.regex.Pattern SEDAN = java.util.regex.Pattern.compile("(?i)sedan|saloon|limousine");
+
+    private static Generationsrad generationsrad(String namn, Integer ar) {
+        if (ar == null) return null;
+        String n = Normalizer.normalize(namn, Normalizer.Form.NFD).replaceAll("\\p{M}", "").trim();
+        boolean kombi = KOMBI.matcher(n).find() || n.matches("(?i)seat .*\\bST\\b.*");
+        String kaross = kombi ? "kombi" : SEDAN.matcher(n).find() ? "sedan" : "";
+        Generationsrad utanKaross = null;
+        for (Generationsrad g : GENERATIONSRADER) {
+            var m = g.namn().matcher(n);
+            if (ar < g.franAr() || ar > g.tillAr() || !m.find()) continue;
+            String rest = n.substring(m.end());
+            if (g.liter() < 0 || ANNAN_BIL.matcher(rest).find()
+                    || (rest.toLowerCase(Locale.ROOT).contains("hybrid") && !n.matches("(?i)(toyota|lexus|kia niro|suzuki).*"))) return null;
+            if (g.kaross().equals(kaross)) return g;
+            if (g.kaross().isEmpty() && utanKaross == null) utanKaross = g;
+        }
+        return kombi ? null : utanKaross;   // en kombi utan egen rad får inte halvkombins tal
+    }
+
     public CargoSpecDto formatForTitle(String title) {
         String namn = title == null ? "" : CarTitle.stripYear(title);
         Integer ar = CarTitle.year(title);
@@ -796,6 +844,8 @@ public class CargoSpecService {
                 return new CargoSpecDto(e.liter(), e.max());
         CargoSpecDto gen = generationsvolym(namn, ar);
         if (gen != null) return gen;
+        Generationsrad rad = generationsrad(namn, ar);
+        if (rad != null) return rad.liter() == 0 ? null : new CargoSpecDto(rad.liter(), rad.max());
         CargoSpec match = matchForTitle(title);
         if (match == null || match.getCargoLiters() == null) match = modellradForMotornamn(namn, ar);
         if (match == null || match.getCargoLiters() == null) return null;
