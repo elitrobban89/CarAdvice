@@ -1370,54 +1370,54 @@ public class DataLoader implements CommandLineRunner {
     }
 
     /** Nattsynken har lagt in namnet utan volym. Bara dessa fylls i: andra tomma rader kan vara tömda med flit. */
-    static final java.util.Set<String> FYLL_TOM_BAGAGERAD = java.util.Set.of("Maxus Euniq 6",
-            "SEAT tarraco",
-            "Kia proceed",
-            "Honda ZR-V",
-            "Opel insignia",
-            "Citroen C3 Picasso",
-            "Hyundai i40",
-            "Volkswagen e-Golf",
-            "Volkswagen Golf Alltrack",
-            "Citroen C4 Cactus",
-            "MG S5 EV",
-            "MG S5",
-            "Kia Venga",
-            "Citroen DS3",
-            "Suzuki S-CROSS",
-            "Ford Mondeo",
-            "Ford Mondeo Hybrid",
-            "Volkswagen CC",
-            "Opel Meriva",
-            "Peugeot 407",
-            "Peugeot 107",
-            "Citroen C1",
-            "Citroen C4 Grand Picasso",
-            "Citroen C3 Aircross",
-            "Citroen C4",
-            "Citroen C5",
-            "Kia Optima",
-            "Kia Optima PHEV",
-            "Nissan NOTE",
-            "Subaru Levorg",
-            "Alfa Romeo Giulietta",
-            "Skoda Roomster",
-            "Mercedes GLK",
-            "Mercedes CLA",
-            "Chevrolet Cruze",
-            "Toyota GT86",
-            "Suzuki SX4",
-            "Suzuki Grand Vitara",
-            "Saab 9-3X");
+    static final java.util.Set<String> FYLL_TOM_BAGAGERAD = java.util.Set.of("Maxus Euniq 6");
 
     /** Bagagevolym med sidan talet står på. Max 0 = okänd. */
     record Bagagerad(String namn, int liter, int max, String kalla) {}
 
     /**
-     * Omgång 3, 2027-01-01. Raderna fylls bara när volymen är tom, så en befintlig siffra skrivs aldrig
+     * Ifyllda för hand 2027-01-01 när auto-data stängt. Raderna fylls bara när volymen är tom, så en befintlig siffra skrivs aldrig
      * över. Skiljer sig årgång eller kaross gäller det lägre talet; kommentaren säger vilken bil det är.
      */
     static final java.util.List<Bagagerad> BAGAGE_MED_KALLA = java.util.List.of(
+            new Bagagerad("SEAT tarraco", 760, 1920, "https://cararac.com/trunk_capacity/seat/tarraco.html"), // maxtalet står inte på sidan
+            new Bagagerad("Kia proceed", 594, 1545, "https://www.parkers.co.uk/kia/proceed/review/practicality/"), // maxtalet står inte på sidan
+            new Bagagerad("Honda ZR-V", 380, 1312, "https://www.autoexpress.co.uk/honda/zr-v"),
+            new Bagagerad("Opel insignia", 490, 1450, "https://www.parkers.co.uk/vauxhall/insignia/review/practicality/"),
+            new Bagagerad("Citroen C3 Picasso", 385, 0, "https://www.parkers.co.uk/citroen/c3-picasso/review/practicality/"),
+            new Bagagerad("Hyundai i40", 525, 0, "https://www.parkers.co.uk/hyundai/i40/review/practicality/"),
+            new Bagagerad("Volkswagen e-Golf", 341, 1231, "https://www.autoexpress.co.uk/volkswagen/e-golf"), // maxtalet står inte på sidan
+            new Bagagerad("Volkswagen Golf Alltrack", 605, 1620, "https://www.carsales.com.au/editorial/details/volkswagen-golf-alltrack-2015-review-50884"),
+            new Bagagerad("Citroen C4 Cactus", 348, 1170, "https://autotijd.be/en/dimensions/citroen/c4-cactus/12-puretech-110-hp-1175"),
+            new Bagagerad("MG S5 EV", 453, 1441, "https://www.autoexpress.co.uk/mg/mgs5"),
+            new Bagagerad("MG S5", 453, 1441, "https://www.autoexpress.co.uk/mg/mgs5"),
+            new Bagagerad("Kia Venga", 440, 1253, "https://www.parkers.co.uk/kia/venga/review/practicality/"),
+            new Bagagerad("Citroen DS3", 285, 980, "https://www.carbuyer.co.uk/ds/3/practicality"),
+            new Bagagerad("Suzuki S-CROSS", 430, 0, "https://www.autoexpress.co.uk/suzuki/s-cross"),
+            new Bagagerad("Ford Mondeo", 525, 1437, "https://www.carbuyer.co.uk/ford/mondeo/practicality"), // maxtalet står inte på sidan
+            new Bagagerad("Ford Mondeo Hybrid", 383, 0, "https://www.autoexpress.co.uk/ford/mondeo"),
+            new Bagagerad("Volkswagen CC", 452, 0, "https://www.parkers.co.uk/volkswagen/cc/review/practicality/"),
+            new Bagagerad("Opel Meriva", 350, 1410, "https://cararac.com/trunk_capacity/opel/meriva.html"), // maxtalet står inte på sidan
+            new Bagagerad("Peugeot 407", 407, 0, "https://www.parkers.co.uk/peugeot/407/review/practicality/"),
+            new Bagagerad("Peugeot 107", 139, 751, "https://www.autoexpress.co.uk/peugeot/107"),
+            new Bagagerad("Citroen C1", 139, 712, "https://cararac.com/trunk_capacity/citroen/c1.html"), // maxtalet står inte på sidan
+            new Bagagerad("Citroen C4 Grand Picasso", 576, 0, "https://www.parkers.co.uk/citroen/grand-c4-picasso/estate-2007/20i-16v-vtr-plus-5d-egs/specs/"),
+            new Bagagerad("Citroen C3 Aircross", 410, 1289, "https://www.just-auto.com/features/interior-design-and-technology-citroen-c3-aircross-2/"),
+            new Bagagerad("Citroen C4", 380, 1250, "https://www.carbuyer.co.uk/citroen/c4/practicality"),
+            new Bagagerad("Citroen C5", 439, 0, "https://www.parkers.co.uk/citroen/c5/review/practicality/"),
+            new Bagagerad("Kia Optima", 505, 0, "https://www.autoexpress.co.uk/kia/optima"),
+            new Bagagerad("Kia Optima PHEV", 307, 0, "https://www.carbuyer.co.uk/kia/optima/practicality"),
+            new Bagagerad("Nissan NOTE", 280, 1332, "https://cararac.com/trunk_capacity/nissan/note.html"), // maxtalet står inte på sidan
+            new Bagagerad("Subaru Levorg", 522, 1446, "https://www.parkers.co.uk/subaru/levorg/review/practicality/"),
+            new Bagagerad("Alfa Romeo Giulietta", 350, 1045, "https://www.carbuyer.co.uk/alfa-romeo/giulietta/practicality"),
+            new Bagagerad("Skoda Roomster", 450, 1555, "https://www.parkers.co.uk/skoda/roomster/review/practicality/"), // maxtalet står inte på sidan
+            new Bagagerad("Mercedes GLK", 450, 1550, "https://kofferraum.org/en-gb/boot-dimensions/mercedes-benz/glk/"),
+            new Bagagerad("Mercedes CLA", 460, 0, "https://www.parkers.co.uk/mercedes-benz/cla/coupe-2019/used-review/practicality/"),
+            new Bagagerad("Chevrolet Cruze", 413, 883, "https://www.parkers.co.uk/chevrolet/cruze/review/practicality/"),
+            new Bagagerad("Toyota GT86", 237, 0, "https://www.parkers.co.uk/toyota/gt86/review/practicality/"),
+            new Bagagerad("Suzuki SX4", 270, 625, "https://www.autoexpress.co.uk/suzuki/sx4"),
+            new Bagagerad("Suzuki Grand Vitara", 398, 758, "https://www.autoexpress.co.uk/suzuki/grand-vitara"),
+            new Bagagerad("Saab 9-3X", 419, 1287, "https://parkers.co.uk/saab/9-3/x/review/practicality"),
             new Bagagerad("Volvo 850", 445, 0, "https://cararac.com/trunk_capacity/volvo/850.html"), // sedan
             new Bagagerad("Volvo 855", 455, 0, "https://cararac.com/trunk_capacity/volvo/850.html"), // kombin
             new Bagagerad("Saab 9000", 487, 0, "https://cararac.com/trunk_capacity/saab/9000.html"), // CS; äldre 625
@@ -1467,11 +1467,11 @@ public class DataLoader implements CommandLineRunner {
             new Bagagerad("BYD Han", 410, 0, "https://greencarscompare.com/global/car/byd-han-awd-2023/faq/"),
             new Bagagerad("Ford Explorer EV", 445, 1417, "https://autoexpress.co.uk/ford/explorer/365474/ford-explorer-boot-space-comfort-practicality"), // AWD; RWD 470/1460
             new Bagagerad("Renault 5 E-Tech", 326, 1000, "https://www.renault.ie/electric-vehicles/r5-e-tech-electric/dimensions.html"), // maxtalet från ev-database-raderna
-            new Bagagerad("Mercedes EQA250+", 340, 1320, "https://ev-database.org/imp/car/1985/Mercedes-Benz-EQA-250plus"),
-            new Bagagerad("Mercedes EQA300", 340, 1320, "https://ev-database.org/car/2987/Mercedes-Benz-EQA-300-4MATIC"),
-            new Bagagerad("Mercedes EQE300", 430, 0, "https://ev-database.org/car/3239/Mercedes-Benz-EQE-300"),
-            new Bagagerad("Mercedes EQE350", 430, 0, "https://ev-database.org/car/1899/Mercedes-EQE-350-4MATIC"),
-            new Bagagerad("Mercedes EQE350 SUV", 520, 1675, "https://ev-database.org/car/2046/Mercedes-EQE-SUV-350plus"));
+            new Bagagerad("Mercedes EQA250+", 340, 1320, "https://ev-database.org/imp/car/1985/Mercedes-Benz-EQA-250plus"), // talet ej kontrollerat mot sidan (429)
+            new Bagagerad("Mercedes EQA300", 340, 1320, "https://ev-database.org/car/2987/Mercedes-Benz-EQA-300-4MATIC"), // talet ej kontrollerat mot sidan (429)
+            new Bagagerad("Mercedes EQE300", 430, 0, "https://ev-database.org/car/3239/Mercedes-Benz-EQE-300"), // talet ej kontrollerat mot sidan (429)
+            new Bagagerad("Mercedes EQE350", 430, 0, "https://ev-database.org/car/1899/Mercedes-EQE-350-4MATIC"), // talet ej kontrollerat mot sidan (429)
+            new Bagagerad("Mercedes EQE350 SUV", 520, 1675, "https://ev-database.org/car/2046/Mercedes-EQE-SUV-350plus")); // talet ej kontrollerat mot sidan (429)
 
     void seedCargoSpecs() {
         java.util.List<CargoSpec> rader = cargoRepo.findAll();
@@ -1674,48 +1674,6 @@ public class DataLoader implements CommandLineRunner {
             { "Nissan Qashqai",          504,  1585 },
             { "Ford Fiesta",             292,  1093 },
             { "Ford Puma",               456,  1216 },
-            // Ifyllda för hand 2027-01-01 när auto-data stängt: tillverkarens tal (Seat, Honda) eller
-            // samstämmiga biltester. Skiljer sig karosser eller årgångar åt står det lägre talet, utom
-            // i40 där sedanens 525 l är belagt av flera källor.
-            { "SEAT tarraco",             760,  1920 },
-            { "Kia proceed",              594,  1545 },
-            { "Honda ZR-V",               380,  1312 },
-            { "Opel insignia",            490,  1450 },
-            { "Citroen C3 Picasso",       385,     0 },
-            { "Hyundai i40",              525,     0 },
-            { "Volkswagen e-Golf",        341,  1231 },
-            { "Volkswagen Golf Alltrack", 605,  1620 },
-            { "Citroen C4 Cactus",        348,  1170 },
-            { "MG S5 EV",                 453,  1441 },
-            { "MG S5",                    453,  1441 },
-            { "Kia Venga",                440,  1253 },
-            { "Citroen DS3",              285,   980 },
-            { "Suzuki S-CROSS",           430,     0 },
-            // Omgång 2, 2027-01-01: biltester. Lägsta talet där årgång, kaross eller källa skiljer sig.
-            { "Ford Mondeo",              525,  1437 },
-            { "Ford Mondeo Hybrid",       383,     0 },
-            { "Volkswagen CC",            452,     0 },
-            { "Opel Meriva",              350,  1410 },
-            { "Peugeot 407",              407,     0 },
-            { "Peugeot 107",              139,   751 },
-            { "Citroen C1",               139,   712 },
-            { "Citroen C4 Grand Picasso", 576,     0 },
-            { "Citroen C3 Aircross",      410,  1289 },
-            { "Citroen C4",               380,  1250 },
-            { "Citroen C5",               439,     0 },
-            { "Kia Optima",               505,     0 },
-            { "Kia Optima PHEV",          307,     0 },
-            { "Nissan NOTE",              280,  1332 },
-            { "Subaru Levorg",            522,  1446 },
-            { "Alfa Romeo Giulietta",     350,  1045 },
-            { "Skoda Roomster",           450,  1555 },
-            { "Mercedes GLK",             450,  1550 },
-            { "Mercedes CLA",             460,     0 },
-            { "Chevrolet Cruze",          413,   883 },
-            { "Toyota GT86",              237,     0 },
-            { "Suzuki SX4",               270,   625 },
-            { "Suzuki Grand Vitara",      398,   758 },
-            { "Saab 9-3X",                419,  1287 },
         };
 
         java.util.List<CargoSpec> toSave = new java.util.ArrayList<>();
