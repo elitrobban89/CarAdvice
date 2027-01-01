@@ -4017,12 +4017,13 @@ class GroqServiceTest {
     }
 
     @Test
-    void femOlikaBilarNaraBudgetenOchEnForBilligByts() {
+    void olikaBilarNaraBudgetenOchEnForBilligByts() {
         var bilar = medPrisklasser().narmastBudgeten(List.of(bara("MG5 (2022)"), bara("Renault Zoe (2019)")), elbil225(null));
-        assertThat(bilar).hasSize(5).extracting(CarRecommendation::title).noneMatch(t -> t.startsWith("Renault Zoe") || t.contains("Urban"));
+        assertThat(bilar).hasSize(8).extracting(CarRecommendation::title).noneMatch(t -> t.contains("Urban"));
+        assertThat(bilar.subList(0, 5)).as("bilen långt under budgeten tar aldrig plats från en nära").extracting(CarRecommendation::title).noneMatch(t -> t.startsWith("Renault Zoe"));
         assertThat(bilar.stream().filter(b -> GroqService.sammaModell(b.title(), "MG4"))).hasSize(1);
         assertThat(bilar.stream().filter(b -> GroqService.sammaModell(b.title(), "MG5"))).hasSize(1);
-        assertThat(bilar.get(4).pros()).anyMatch(p -> p.contains("229") && p.contains("Blocket"));
+        assertThat(bilar).anySatisfy(b -> assertThat(b.pros()).anyMatch(p -> p.contains("229") && p.contains("Blocket")));
     }
 
     @Test
@@ -4030,7 +4031,7 @@ class GroqServiceTest {
         var s = medPrisklasser();
         var forsta = s.narmastBudgeten(List.of(), elbil225(null)).stream().map(CarRecommendation::title).toList();
         var andra = s.narmastBudgeten(List.of(), elbil225(forsta)).stream().map(CarRecommendation::title).toList();
-        assertThat(forsta).hasSize(5);
+        assertThat(forsta).hasSize(7);
         assertThat(andra).isNotEmpty().allSatisfy(n -> assertThat(forsta).noneMatch(f -> GroqService.sammaModell(f, n)));
         assertThat(s.buildCacheKey(elbil225(forsta))).isNotEqualTo(s.buildCacheKey(elbil225(null)));
         assertThat(GroqService.redanVisadeLine(elbil225(forsta))).contains("REDAN VISADE", "MG5 Long Range");
@@ -4043,8 +4044,8 @@ class GroqServiceTest {
         var oppet = new CarPreferences(225_000, "familjebil", false, 15_000, "pendling", 4, false, "spelar ingen roll", null, "köp", null, null);
         assertThat(s.kandidater(oppet)).extracting(GroqService.Kandidat::elbil).contains(true, false);
         var bilar = s.narmastBudgeten(List.of(), oppet);
-        assertThat(bilar).hasSize(5);
-        assertThat(bilar.stream().filter(b -> b.title().startsWith("MG") || b.title().startsWith("Tesla"))).hasSizeBetween(1, 2);
+        assertThat(bilar).hasSize(10);
+        assertThat(bilar.stream().filter(b -> b.title().startsWith("MG") || b.title().startsWith("Tesla"))).hasSizeBetween(1, 4);
         var liten = new CarPreferences(225_000, "smaabil", true, 15_000, "pendling", 2, false, "el", null, "köp", null, null);
         assertThat(s.elbilarNaraBudgeten(liten)).extracting(GroqService.Kandidat::modell).containsExactly("Hyundai Kona Electric");
     }
@@ -4231,14 +4232,14 @@ class GroqServiceTest {
     }
 
     @Test
-    void listanFyllsAlltidTillFemAvenNarAlltRedanVisats() {
+    void listanFyllsTillTioAvenNarAlltRedanVisats() {
         var s = medPrisklasser();
         long nu = System.currentTimeMillis();
-        var forsta = s.alltidFem(List.of(), elbil225(null), nu);
+        var forsta = s.fyllListan(List.of(), elbil225(null), nu);
         var titlar = forsta.stream().map(CarRecommendation::title).toList();
-        assertThat(forsta).hasSize(5);
-        var andra = s.alltidFem(List.of(bara("MG4 (2022)")), elbil225(titlar), nu);
-        assertThat(andra).hasSize(5);
+        assertThat(forsta).hasSize(10);
+        var andra = s.fyllListan(List.of(bara("MG4 (2022)")), elbil225(titlar), nu);
+        assertThat(andra).hasSize(10);
         assertThat(andra.stream().filter(b -> GroqService.sammaModell(b.title(), "MG4"))).hasSize(1);
         assertThat(GroqService.harRedanVisade(forsta, elbil225(titlar))).isTrue();
         assertThat(GroqService.harRedanVisade(forsta, elbil225(null))).isFalse();
@@ -4247,7 +4248,7 @@ class GroqServiceTest {
     @Test
     void femTillGerBaraNyaBilarOchTarSlut() {
         var s = medPrisklasser();
-        var visade = new java.util.ArrayList<>(s.alltidFem(List.of(), elbil225(null), System.currentTimeMillis())
+        var visade = new java.util.ArrayList<>(s.fyllListan(List.of(), elbil225(null), System.currentTimeMillis())
                 .stream().map(CarRecommendation::title).toList());
         for (int varv = 0; varv < 20; varv++) {
             var fler = s.femTill(elbil225(List.copyOf(visade)));
@@ -4261,14 +4262,14 @@ class GroqServiceTest {
     }
 
     @Test
-    void billigElbilGerFemForslagBadeSomSmabilOchFamiljebil() {
+    void billigElbilGerNastanTioForslagBadeSomSmabilOchFamiljebil() {
         // Skarpt 2026-12-27: småbil på el för 131 000 kr gav tre förslag, familjebil för 121 000 kr gav fyra
         when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new BlocketPriceService.PriceRange(100_000, 145_000, 12, "", 122_000));
         for (String kategori : List.of("smaabil", "familjebil")) {
             var prefs = new CarPreferences(131_000, kategori, false, 5_000, "pendling", 4, false, "el", "automat", "köp", 5, null);
-            var titlar = service().alltidFem(List.of(), prefs, System.currentTimeMillis()).stream().map(CarRecommendation::title).toList();
-            assertThat(titlar).as(kategori).hasSize(5);
+            var titlar = service().fyllListan(List.of(), prefs, System.currentTimeMillis()).stream().map(CarRecommendation::title).toList();
+            assertThat(titlar).as(kategori).hasSizeBetween(6, 10);
             if (kategori.equals("familjebil")) assertThat(titlar).noneMatch(t -> t.contains("208") || t.contains("Corsa") || t.contains("i3") || t.contains("500e"));
             else assertThat(titlar).noneMatch(t -> t.contains("MG5") || t.contains("e-Golf"));
         }
@@ -4281,7 +4282,7 @@ class GroqServiceTest {
                 .thenAnswer(a -> CarTitle.year(a.getArgument(0)) >= iAr - 2 ? null
                         : new BlocketPriceService.PriceRange(110_000, 150_000, 12, "", 130_000));
         var prefs = new CarPreferences(200_000, "suv", true, 15_000, "pendling", 4, false, "bensin", "spelar ingen roll", "köp", 2, null);
-        var bilar = service().alltidFem(List.of(), prefs, System.currentTimeMillis());
-        assertThat(bilar).hasSize(5).allSatisfy(b -> assertThat(b.pros().get(0)).contains("äldre än du valde"));
+        var bilar = service().fyllListan(List.of(), prefs, System.currentTimeMillis());
+        assertThat(bilar).hasSize(10).allSatisfy(b -> assertThat(b.pros().get(0)).contains("äldre än du valde"));
     }
 }

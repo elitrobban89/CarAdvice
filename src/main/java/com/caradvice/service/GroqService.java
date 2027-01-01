@@ -1464,14 +1464,14 @@ public class GroqService {
         try {
             r = sokMedReserv(prefs);
         } catch (RateLimitedException e) {
-            List<CarRecommendation> fyllda = alltidFem(List.of(), prefs, start);
+            List<CarRecommendation> fyllda = fyllListan(List.of(), prefs, start);
             if (fyllda.isEmpty()) throw e;
             return new Result(fyllda, false, 0, null);
         }
         if (!harGolvvakt(prefs) || r.recommendations().size() >= ANTAL_FORSLAG) return r;
         // Ligger korten över budgeten är bilar inom den ett bättre svar, om det finns några
         boolean over = r.budgetShortfallFromKr() != null;
-        List<CarRecommendation> fyllda = alltidFem(over ? List.of() : r.recommendations(), prefs, start);
+        List<CarRecommendation> fyllda = fyllListan(over ? List.of() : r.recommendations(), prefs, start);
         if (fyllda.isEmpty() || (!over && fyllda.size() == r.recommendations().size())) return r;
         storeFyllda(buildCacheKey(prefs), fyllda);
         return new Result(fyllda, r.fromCache(), r.cacheAgeSeconds(), null);
@@ -1483,11 +1483,11 @@ public class GroqService {
     static final int EXTRA_AR = 3;
 
     /**
-     * Fyller på till fem bilar. Kraven släpps ett steg i taget: först priser längre under budgeten, sedan äldre
+     * Fyller på till tio bilar. Kraven släpps ett steg i taget: först priser längre under budgeten, sedan äldre
      * årsmodeller och sist bilar som redan visats. Budgettaket, drivmedlet och storleken släpps aldrig.
      */
-    List<CarRecommendation> alltidFem(List<CarRecommendation> bilar, CarPreferences prefs, long start) {
-        return fyllTillFem(bilar, prefs, start, true);
+    List<CarRecommendation> fyllListan(List<CarRecommendation> bilar, CarPreferences prefs, long start) {
+        return fyllTill(ANTAL_FORSLAG, bilar, prefs, start, true);
     }
 
     /**
@@ -1495,11 +1495,11 @@ public class GroqService {
      * {@code undvik} kommer aldrig igen här, för de står redan på sidan. Tom för nybil och leasing.
      */
     public List<CarRecommendation> femTill(CarPreferences prefs) {
-        return fyllTillFem(List.of(), prefs, System.currentTimeMillis(), false);
+        return fyllTill(ANTAL_FLER, List.of(), prefs, System.currentTimeMillis(), false);
     }
 
     /** @param visadeIgen ta bilar som redan visats när de nya är slut */
-    private List<CarRecommendation> fyllTillFem(List<CarRecommendation> bilar, CarPreferences prefs, long start, boolean visadeIgen) {
+    private List<CarRecommendation> fyllTill(int antal, List<CarRecommendation> bilar, CarPreferences prefs, long start, boolean visadeIgen) {
         if (!harGolvvakt(prefs)) return bilar;
         List<CarPreferences> varv = new ArrayList<>(List.of(prefs));
         Integer alder = prefs.maxAgeYears();
@@ -1511,9 +1511,9 @@ public class GroqService {
         int aldst = alder == null ? 0 : java.time.Year.now().getValue() - alder;
         List<CarRecommendation> ut = new ArrayList<>(bilar);
         for (CarPreferences p : varv) {
-            if (ut.size() >= ANTAL_FORSLAG || System.currentTimeMillis() - start > SISTA_FYLLNING_MS) break;
-            for (CarRecommendation b : narmastBudgeten(List.of(), p, true)) {
-                if (ut.size() >= ANTAL_FORSLAG) break;
+            if (ut.size() >= antal || System.currentTimeMillis() - start > SISTA_FYLLNING_MS) break;
+            for (CarRecommendation b : narmastBudgeten(List.of(), p, true, antal)) {
+                if (ut.size() >= antal) break;
                 if (ut.stream().anyMatch(u -> sammaModell(u.title(), b.title()))) continue;
                 Integer ar = CarTitle.year(b.title());
                 if (ar == null || ar >= aldst) { ut.add(b); continue; }
@@ -1866,10 +1866,14 @@ public class GroqService {
         return ny.size() == 3 ? ny : bilar;
     }
 
-    // ── Fem förslag nära budgeten ─────────────────────────────────────────────
+    // ── Tio förslag nära budgeten ─────────────────────────────────────────────
 
     /** Så många bilar visas på en begagnatsökning. AI:n skriver tre, resten kommer ur våra prismätningar. */
-    static final int ANTAL_FORSLAG = 5;
+    static final int ANTAL_FORSLAG = 10;
+    /** Så många lägger "Visa fem till" till, och så många räcker när prisuppslagen drar ut på tiden. */
+    static final int ANTAL_FLER = 5;
+    /** Så länge letar en omgång efter fler än {@link #ANTAL_FLER} bilar. Sidan ger upp efter 75 s. */
+    private static final long LETA_FLER_MS = 12_000;
     /** Så långt från budgeten får det vanliga priset ligga, i första och andra hand. */
     static final double NARA_ANDEL = 0.10, GANSKA_NARA_ANDEL = 0.15;
     /**
@@ -1883,12 +1887,12 @@ public class GroqService {
      * som själv är mätt nära budgeten får därför lite större marginal när den prissätts.
      */
     private static final double LANG_RACKVIDD_TAK_BLANDAT = 1.25;
-    /** Längre bort än så fylls ingen bil på, även om det då blir färre än fem. */
+    /** Längre bort än så fylls ingen bil på, även om det då blir färre än tio. */
     static final double LANGST_BORT_ANDEL = 0.20;
     /** Så långt bort får modellens median ligga för att prövas: en äldre eller nyare årsmodell kan ändå passa. */
     private static final double PROVAS_ANDEL = 0.35;
     /** Så många modeller prövas mot Blocket i en sökning, några i taget. */
-    private static final int MAX_KANDIDATER = 24, SAMTIDIGA_UPPSLAG = 6;
+    private static final int MAX_KANDIDATER = 36, SAMTIDIGA_UPPSLAG = 6;
     private static final Pattern ANNAN_MODELL = Pattern.compile("(?i)\\b(Urban|Neo|Combi|Cargo|Gen-E|XPOWER|JCW)\\b");
 
     private PrisklassService prisklasser;
@@ -2108,19 +2112,20 @@ public class GroqService {
     }
 
     /**
-     * Upp till fem bilar vars vanliga pris på Blocket ligger nära budgeten.
+     * Upp till tio bilar vars vanliga pris på Blocket ligger nära budgeten.
      *
      * <p>AI:ns bilar går först när de själva ligger nära. En bil långt under budgeten är ett svar på en annan
      * fråga och byts mot en som kostar det användaren angett, om det finns någon. Finns det för få behålls
-     * den ändå, för fem bilar är bättre än två. Gäller begagnatköp: nybilar och leasing har egna prisvärldar.
+     * den ändå, för en full lista är bättre än två bilar. Gäller begagnatköp: nybilar och leasing har egna prisvärldar.
      */
     List<CarRecommendation> narmastBudgeten(List<CarRecommendation> bilar, CarPreferences prefs) {
-        return narmastBudgeten(bilar, prefs, false);
+        return narmastBudgeten(bilar, prefs, false, ANTAL_FORSLAG);
     }
 
     /** @param bred ta även modeller som kostar klart mindre än budgeten, när listan annars blir för kort */
-    private List<CarRecommendation> narmastBudgeten(List<CarRecommendation> bilar, CarPreferences prefs, boolean bred) {
+    private List<CarRecommendation> narmastBudgeten(List<CarRecommendation> bilar, CarPreferences prefs, boolean bred, int antal) {
         if (!harGolvvakt(prefs)) return bilar;
+        long start = System.currentTimeMillis();
         var filter = adFilterFor(prefs.fuelType(), prefs.carCategory(), prefs.transmission());
         boolean pureEv = fuelIntent(prefs.fuelType(), prefs.carCategory()).pureEv();
         List<CarRecommendation> ut = new ArrayList<>(), langre = new ArrayList<>();
@@ -2131,8 +2136,8 @@ public class GroqService {
                     && b.evSpec().wltpKm() < KORT_RACKVIDD_KM;
             (nara && !kort ? ut : langre).add(b);
         }
-        // Utan laddbox får högst två av fem vara elbilar när drivmedlet är öppet
-        int maxEl = pureEv || bred ? ANTAL_FORSLAG : prefs.hasCharger() ? 3 : 2;
+        // Utan laddbox får högst fyra av tio vara elbilar när drivmedlet är öppet
+        int maxEl = pureEv || bred ? antal : prefs.hasCharger() ? 6 : 4;
         int el = (int) ut.stream().filter(b -> b.evSpec() != null && !"PHEV".equals(b.evSpec().carType())).count();
 
         List<Prissatt> valda = new ArrayList<>(), reserv = new ArrayList<>();
@@ -2141,14 +2146,15 @@ public class GroqService {
                 .filter(k -> k.elbil() || kravtDrivmedel(prefs) == null || !iceConsumptionService.saknarDrivmedel(k.namn(), kravtDrivmedel(prefs), null))
                 .limit(MAX_KANDIDATER).toList();
         try (var pool = java.util.concurrent.Executors.newFixedThreadPool(SAMTIDIGA_UPPSLAG)) {
-            for (int i = 0; i < kandidater.size() && ut.size() + valda.size() < ANTAL_FORSLAG; i += SAMTIDIGA_UPPSLAG) {
+            for (int i = 0; i < kandidater.size() && ut.size() + valda.size() < antal; i += SAMTIDIGA_UPPSLAG) {
+                if (ut.size() + valda.size() + reserv.size() >= ANTAL_FLER && System.currentTimeMillis() - start > LETA_FLER_MS) break;
                 var uppslag = kandidater.subList(i, Math.min(i + SAMTIDIGA_UPPSLAG, kandidater.size())).stream()
                         .map(k -> pool.submit(() -> prissatt(k, prefs, filter))).toList();
                 for (var u : uppslag) {
                     Prissatt p;
                     try { p = u.get(); } catch (Exception e) { continue; }
                     if (p == null) continue;
-                    boolean plats = ut.size() + valda.size() < ANTAL_FORSLAG && (!p.bil().elbil() || el < maxEl);
+                    boolean plats = ut.size() + valda.size() < antal && (!p.bil().elbil() || el < maxEl);
                     if (!plats || p.avvikelse() > NARA_ANDEL) { if (!p.bil().elbil() || pureEv || bred) reserv.add(p); continue; }
                     valda.add(p);
                     if (p.bil().elbil()) el++;
@@ -2157,11 +2163,11 @@ public class GroqService {
         }
         reserv.sort(java.util.Comparator.comparingDouble(Prissatt::avvikelse));
         for (Prissatt p : reserv)
-            if (ut.size() + valda.size() < ANTAL_FORSLAG && p.avvikelse() <= GANSKA_NARA_ANDEL) valda.add(p);
+            if (ut.size() + valda.size() < antal && p.avvikelse() <= GANSKA_NARA_ANDEL) valda.add(p);
         for (CarRecommendation b : langre)
-            if (ut.size() + valda.size() < ANTAL_FORSLAG && valda.stream().noneMatch(v -> sammaModell(v.bil().namn(), b.title()))) ut.add(b);
+            if (ut.size() + valda.size() < antal && valda.stream().noneMatch(v -> sammaModell(v.bil().namn(), b.title()))) ut.add(b);
         for (Prissatt p : reserv)
-            if (ut.size() + valda.size() < ANTAL_FORSLAG && !valda.contains(p) && (bred || p.avvikelse() <= LANGST_BORT_ANDEL)
+            if (ut.size() + valda.size() < antal && !valda.contains(p) && (bred || p.avvikelse() <= LANGST_BORT_ANDEL)
                     && ut.stream().noneMatch(b -> sammaModell(b.title(), p.bil().namn()))) valda.add(p);
         if (valda.isEmpty()) return ut;
 
@@ -2176,8 +2182,12 @@ public class GroqService {
             return new CarRecommendation(r.title(), r.price(), r.whyRecommended(), plus, r.con(), r.fitSummary(), r.expertOpinion(),
                     r.safetyRating(), r.evSpec(), r.cargoSpec(), r.fuelSpec(), r.blocketPrice(), r.horsepower(), r.engineOptions());
         }).toList();
+        // AI:ns bilar långt under budgeten står sist, efter dem som kostar det man angett
+        List<CarRecommendation> sist = ut.stream().filter(langre::contains).toList();
+        ut.removeAll(sist);
         ut.addAll(enrichRecommendations(kort, prefs.kmPerYear(), prefs.fuelType(), false, null, null, false, filter));
-        log.info("Fem nära {} kr: {}", prefs.budget(), ut.stream().map(CarRecommendation::title).toList());
+        ut.addAll(sist);
+        log.info("{} nära {} kr: {}", ut.size(), prefs.budget(), ut.stream().map(CarRecommendation::title).toList());
         return ut;
     }
 
@@ -2744,7 +2754,7 @@ public class GroqService {
     }
 
     /**
-     * Listan sedan {@link #alltidFem} fyllt på den. Bygger den på ett AI-svar behåller den svarets
+     * Listan sedan {@link #fyllListan} fyllt på den. Bygger den på ett AI-svar behåller den svarets
      * ålder, annars hade ett gammalt svar blivit nytt av påfyllningen. Reservlistan som visas när
      * AI-tjänsten är full stannar i minnet med den kortare tiden, så att AI:n snart får försöka igen.
      */
@@ -2772,7 +2782,7 @@ public class GroqService {
 
     /**
      * Ett sparat svar med dagens Blocket-priser, utan nytt AI-anrop. En bil som hunnit bli för dyr
-     * tas bort, och {@link #alltidFem} fyller på. Svarar Blocket inte står de gamla priserna kvar.
+     * tas bort, och {@link #fyllListan} fyller på. Svarar Blocket inte står de gamla priserna kvar.
      *
      * <p>Bara begagnatköp: nypris och leasing kommer ur märkenas kataloger och rör sig långsamt.
      */
