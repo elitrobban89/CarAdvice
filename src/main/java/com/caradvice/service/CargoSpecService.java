@@ -736,6 +736,8 @@ public class CargoSpecService {
      * fick den nya bilens 620 liter i stället för 550. Överlappar två generationer samma år gäller det lägre talet,
      * och det gör det också när sedan och kombi skiljer sig. {@code max} 0 = okänd.
      * Källor, lästa 2027-01-01: autosize.org (BMW och Mercedes per generation) och carbuyer.co.uk (1-serie F20, GLC X253).
+     * CLK, G-klass och 6-serie har olika kaross under samma namn: cabrioleten och Gran Turismo pekas ut av titeln,
+     * annars gäller kupén, och G-klass gäller den långa. SLK-talen är med taket uppe.
      * CLS 2004-2010, GL, GLK, R, SLC och V har modellradens tal: där finns en generation, eller raden är lägst.
      */
     private record Generationsvolym(java.util.regex.Pattern namn, int franAr, int tillAr, int liter, int max) {}
@@ -749,6 +751,10 @@ public class CargoSpecService {
             gen("BMW 5[2-5]\\d", 2004, 2009, 500, 0), gen("BMW M?7[2-6]\\d", 2009, 2015, 500, 0),
             gen("BMW M?7[2-6]\\d", 2016, 2022, 515, 0), gen("BMW M?7[2-6]\\d", 2023, 9999, 500, 0),
             gen("BMW M?8[4-5]0", 2018, 9999, 350, 0),
+            gen("BMW 6[2-5]\\d", 2004, 2010, 450, 0), gen("BMW 6[2-5]\\d", 2011, 2018, 460, 0),
+            gen(MB + "CLK" + TRE, 1997, 2002, 420, 0), gen(MB + "CLK" + TRE, 2003, 2009, 435, 0),
+            gen(MB + "SLK" + TRE, 1996, 2003, 348, 0), gen(MB + "SLK" + TRE, 2004, 2010, 300, 0), gen(MB + "SLK" + TRE, 2011, 2016, 335, 0),
+            gen(MB + "G" + TRE, 1990, 2017, 480, 2250), gen(MB + "G" + TRE, 2018, 9999, 454, 0),
             gen(MB + "A" + TRE, 2005, 2012, 435, 1370), gen(MB + "A" + TRE, 2013, 2018, 341, 1157),
             gen(MB + "B" + TRE, 2005, 2011, 544, 2245), gen(MB + "C" + TRE, 2008, 2013, 475, 0),
             gen(MB + "E" + TRE, 2006, 2015, 540, 0), gen(MB + "S" + TRE, 2006, 2012, 560, 0), gen(MB + "S" + TRE, 2013, 2020, 510, 0),
@@ -762,9 +768,21 @@ public class CargoSpecService {
             gen(MB + "EQA" + TRE, 0, 9999, 340, 1320), gen(MB + "EQB" + TRE, 0, 9999, 495, 1710), gen(MB + "EQC" + TRE, 0, 9999, 500, 1460),
             gen(MB + "EQE(?!.*SUV)[ -]?\\d{2,3}", 0, 9999, 430, 0), gen(MB + "EQS(?!.*SUV)[ -]?\\d{2,3}", 0, 9999, 610, 1770));
 
+    /** Karosser som {@link #ANNAT_BAGAGE} annars stoppar, men som har ett eget belagt tal. */
+    private static final String OPPEN = "\\b.*\\b(cab\\w*|convertible)\\b.*", GT = "\\b.*(gran turismo|\\bGT\\b).*";
+    private static final List<Generationsvolym> KAROSSVOLYM = List.of(
+            gen("BMW 6[2-5]\\d\\w*" + OPPEN, 2004, 2018, 300, 0), gen("BMW 6[2-4]\\d\\w*" + GT, 2017, 2023, 600, 1800),
+            gen("BMW 6[2-5]\\d\\w*\\b.*\\b(gran )?coup\\S*.*", 2011, 2018, 460, 0), gen("BMW 6[2-5]\\d\\w*\\b.*\\bcoup\\S*.*", 2004, 2010, 450, 0),
+            gen(MB + "CLK" + TRE + OPPEN, 1998, 2002, 237, 0), gen(MB + "CLK" + TRE + OPPEN, 2003, 2010, 276, 0),
+            gen(MB + "CLK" + TRE + "\\b.*\\bcoup\\S*.*", 1997, 2002, 420, 0), gen(MB + "CLK" + TRE + "\\b.*\\bcoup\\S*.*", 2003, 2009, 435, 0));
+
     private static CargoSpecDto generationsvolym(String namn, Integer ar) {
-        if (ANNAT_BAGAGE.matcher(namn).find()) return null;
-        for (Generationsvolym g : GENERATIONSVOLYM)
+        CargoSpecDto kaross = volymUr(KAROSSVOLYM, namn, ar);
+        return kaross != null || ANNAT_BAGAGE.matcher(namn).find() ? kaross : volymUr(GENERATIONSVOLYM, namn, ar);
+    }
+
+    private static CargoSpecDto volymUr(List<Generationsvolym> lista, String namn, Integer ar) {
+        for (Generationsvolym g : lista)
             if ((ar == null ? g.franAr() == 0 : ar >= g.franAr() && ar <= g.tillAr()) && g.namn().matcher(namn).find())
                 return new CargoSpecDto(g.liter(), g.max());
         return null;

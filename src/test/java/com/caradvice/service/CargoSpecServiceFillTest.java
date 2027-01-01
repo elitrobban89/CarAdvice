@@ -145,6 +145,23 @@ class CargoSpecServiceFillTest {
     }
 
     @Test
+    void clkSlkGklassOch6serieFarVolymEfterGenerationOchKaross() {
+        when(repo.findAll()).thenReturn(List.of());
+        java.util.Map.ofEntries(
+                java.util.Map.entry("Mercedes CLK 200 (2000)", 420), java.util.Map.entry("Mercedes CLK 320 Coupé (2005)", 435),
+                java.util.Map.entry("Mercedes CLK200 Cabriolet (2001)", 237), java.util.Map.entry("Mercedes-Benz CLK 280 Cab (2007)", 276),
+                java.util.Map.entry("Mercedes SLK 200 (1999)", 348), java.util.Map.entry("Mercedes SLK350 (2006)", 300), java.util.Map.entry("Mercedes SLK 250 (2013)", 335),
+                java.util.Map.entry("Mercedes G 350 d (2015)", 480), java.util.Map.entry("Mercedes G500 (2021)", 454),
+                java.util.Map.entry("BMW 645Ci (2005)", 450), java.util.Map.entry("BMW 640i Cabriolet (2013)", 300), java.util.Map.entry("BMW 650i Coupé (2012)", 460),
+                java.util.Map.entry("BMW 640d Gran Coupé (2014)", 460), java.util.Map.entry("BMW 630d Gran Turismo (2019)", 600), java.util.Map.entry("BMW 630i GT xDrive (2018)", 600)
+        ).forEach((titel, liter) -> assertThat(service.formatForTitle(titel)).as(titel).isNotNull()
+                .extracting(com.caradvice.model.CargoSpecDto::cargoLiters).isEqualTo(liter));
+
+        for (String utan : List.of("Mercedes CLK200", "Mercedes G 580 with EQ Technology (2025)", "BMW 420i Cabriolet (2016)", "BMW 633 CSi (1980)"))
+            assertThat(service.formatForTitle(utan)).as(utan).isNull();
+    }
+
+    @Test
     void zafiraFarSinGenerationsVolymOchInteSkapbilens() {
         when(repo.findAll()).thenReturn(List.of(
                 new CargoSpec("Opel Zafira", 603, 3968), new CargoSpec("Opel Zafira Life", null, null)));
