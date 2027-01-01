@@ -1477,6 +1477,18 @@ public class GroqService {
         });
     }
 
+    /**
+     * Sista spärren före kortet: årsmodellen ska ha funnits, och en begagnad bil ska ha ett pris från riktiga
+     * annonser. Bilen stryks utan att AI:n frågas igen, för påfyllningen ersätter den.
+     */
+    static List<CarRecommendation> bekraftade(List<CarRecommendation> bilar, CarPreferences prefs) {
+        List<CarRecommendation> ut = bilar.stream().filter(b -> Slutar.finns(b.title())
+                && (!harGolvvakt(prefs) || (b.blocketPrice() != null && !b.blocketPrice().isBlank()))).toList();
+        if (ut.size() < bilar.size()) log.info("Visas inte, årsmodell eller Blocketpris saknas: {}",
+                bilar.stream().filter(b -> !ut.contains(b)).map(CarRecommendation::title).toList());
+        return ut;
+    }
+
     private Result sokOchFyll(CarPreferences prefs) throws Exception {
         long start = System.currentTimeMillis();
         varmPriserna(prefs, start);
@@ -1488,10 +1500,15 @@ public class GroqService {
             if (fyllda.isEmpty()) throw e;
             return new Result(fyllda, false, 0, null);
         }
+        int fore = r.recommendations().size();
+        r = new Result(bekraftade(r.recommendations(), prefs), r.fromCache(), r.cacheAgeSeconds(), r.budgetShortfallFromKr());
         if (!harGolvvakt(prefs) || r.recommendations().size() >= ANTAL_FORSLAG) return r;
         // Ligger korten över budgeten är bilar inom den ett bättre svar, om det finns några
         boolean over = r.budgetShortfallFromKr() != null;
         List<CarRecommendation> fyllda = fyllListan(over ? List.of() : r.recommendations(), prefs, start);
+        // Kraven är inte felet när bilarna fanns men saknade pris, så svaret får inte be användaren lätta på dem
+        if (fyllda.isEmpty() && r.recommendations().isEmpty() && fore > 0)
+            throw new RuntimeException("Vi hittade inga annonser på Blocket för bilarna just nu. Försök igen om en stund.");
         if (fyllda.isEmpty() || (!over && fyllda.size() == r.recommendations().size())) return r;
         storeFyllda(buildCacheKey(prefs), fyllda);
         return new Result(fyllda, r.fromCache(), r.cacheAgeSeconds(), null);
@@ -1536,7 +1553,7 @@ public class GroqService {
             // för priserna är redan hämtade (varmPriserna) och då går det fort.
             long nu = System.currentTimeMillis();
             long stopp = Math.max(nu + MINST_PER_VARV_MS, Math.min(nu + LETA_FLER_MS, start + FLER_AN_FEM_MS));
-            for (CarRecommendation b : narmastBudgeten(List.of(), p, true, antal, ut.size(), stopp)) {
+            for (CarRecommendation b : bekraftade(narmastBudgeten(List.of(), p, true, antal, ut.size(), stopp), prefs)) {
                 if (ut.size() >= antal) break;
                 if (ut.stream().anyMatch(u -> sammaModell(u.title(), b.title()))) continue;
                 Integer ar = CarTitle.year(b.title());
@@ -2110,7 +2127,9 @@ public class GroqService {
     /** Årsmodellen vars vanliga pris på Blocket ligger närmast budgeten, eller null när ingen håller. */
     private Prissatt prissatt(Kandidat k, CarPreferences prefs, BlocketPriceService.AdFilter filter) {
         Prissatt bast = null;
-        int ar = k.ar();
+        Integer slut = Slutar.ar(k.namn());
+        int nyast = slut == null ? k.nyast() : Math.min(k.nyast(), slut), ar = Math.min(k.ar(), nyast);
+        if (nyast < k.aldst()) return null;   // modellen är äldre än det användaren valt
         Set<Integer> provade = new java.util.HashSet<>();
         for (int steg : k.elbil() ? new int[]{1, 1, 1, 0} : new int[]{3, 2, 1, 0}) {
             if (!provade.add(ar)) break;
@@ -2132,7 +2151,7 @@ public class GroqService {
                 bast = new Prissatt(k, ar, pris, avvik, namn);
             // Hellre den långa räckvidden än en äldre årsmodell med litet batteri
             if (avvik <= 0.04 || steg == 0 || (k.lang() && avvik <= NARA_ANDEL)) break;
-            ar = Math.max(k.aldst(), Math.min(k.nyast(), pris.typisktKr() > prefs.budget() ? ar - steg : ar + steg));
+            ar = Math.max(k.aldst(), Math.min(nyast, pris.typisktKr() > prefs.budget() ? ar - steg : ar + steg));
         }
         return bast;
     }
@@ -2649,7 +2668,7 @@ public class GroqService {
         List<BudgetAlternative> out = new ArrayList<>();
         for (CarRecommendation r : recs) {
             BlocketPriceService.PriceRange pr = ranges.get(r.title());
-            if (pr == null || pr.minKr() <= 0) continue;
+            if (pr == null || pr.minKr() <= 0 || !Slutar.finns(r.title())) continue;
             out.add(new BudgetAlternative(r.title(), pr.minKr()));
             if (out.size() == 3) break;
         }

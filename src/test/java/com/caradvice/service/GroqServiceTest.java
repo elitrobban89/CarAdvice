@@ -4007,13 +4007,27 @@ class GroqServiceTest {
         s.setPrisklasser(p);
         when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
                 .thenAnswer(a -> a.getArgument(0, String.class).startsWith("Renault Zoe")
-                        ? new BlocketPriceService.PriceRange(79_000, 150_000, 20, "", 110_000)
-                        : new BlocketPriceService.PriceRange(199_000, 260_000, 20, "", 229_000));
+                        ? new BlocketPriceService.PriceRange(79_000, 150_000, 20, "pris från annonser", 110_000)
+                        : new BlocketPriceService.PriceRange(199_000, 260_000, 20, "pris från annonser", 229_000));
         return s;
     }
 
     private static CarPreferences elbil225(List<String> undvik) {
         return new CarPreferences(225_000, "elbil", true, 15_000, "pendling", 2, false, "el", "spelar ingen roll", "köp", null, null, undvik);
+    }
+
+    @Test
+    void begagnadBilUtanBlocketprisEllerMedPahittadArsmodellVisasInte() {
+        var s = medPrisklasser();
+        var bra = s.narmastBudgeten(List.of(), elbil225(List.of())).getFirst();
+        assertThat(bra.blocketPrice()).isNotBlank();
+        java.util.function.BiFunction<String, String, CarRecommendation> bil = (titel, pris) -> new CarRecommendation(titel, "200 000 kr", "", List.of(), "",
+                null, null, null, null, null, null, pris, null, null);
+        var in = List.of(bra, bil.apply("Volkswagen e-Golf (2023)", "164 900–399 900 kr"), bil.apply("Volvo V60 (2019)", null), bil.apply("Kia Ceed (2019)", "120 000–150 000 kr"));
+        assertThat(GroqService.bekraftade(in, elbil225(List.of()))).extracting(CarRecommendation::title).containsExactly(bra.title(), "Kia Ceed (2019)");
+        // En ny bil har listpris och inga annonser, så där gäller bara årsmodellen
+        var ny = new CarPreferences(400_000, "elbil", true, 15_000, "pendling", 2, true, "el", "spelar ingen roll", "köp", null, null, List.of());
+        assertThat(GroqService.bekraftade(in, ny)).extracting(CarRecommendation::title).contains("Volvo V60 (2019)").doesNotContain("Volkswagen e-Golf (2023)");
     }
 
     @Test
@@ -4274,7 +4288,7 @@ class GroqServiceTest {
     void billigElbilGerNastanTioForslagBadeSomSmabilOchFamiljebil() {
         // Skarpt 2026-12-27: småbil på el för 131 000 kr gav tre förslag, familjebil för 121 000 kr gav fyra
         when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
-                .thenReturn(new BlocketPriceService.PriceRange(100_000, 145_000, 12, "", 122_000));
+                .thenReturn(new BlocketPriceService.PriceRange(100_000, 145_000, 12, "pris från annonser", 122_000));
         for (String kategori : List.of("smaabil", "familjebil")) {
             var prefs = new CarPreferences(131_000, kategori, false, 5_000, "pendling", 4, false, "el", "automat", "köp", 5, null);
             var titlar = service().fyllListan(List.of(), prefs, System.currentTimeMillis()).stream().map(CarRecommendation::title).toList();
@@ -4289,7 +4303,7 @@ class GroqServiceTest {
         int iAr = java.time.Year.now().getValue();
         when(blocketPriceService.fetchPriceRange(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
                 .thenAnswer(a -> CarTitle.year(a.getArgument(0)) >= iAr - 2 ? null
-                        : new BlocketPriceService.PriceRange(110_000, 150_000, 12, "", 130_000));
+                        : new BlocketPriceService.PriceRange(110_000, 150_000, 12, "pris från annonser", 130_000));
         var prefs = new CarPreferences(200_000, "suv", true, 15_000, "pendling", 4, false, "bensin", "spelar ingen roll", "köp", 2, null);
         var bilar = service().fyllListan(List.of(), prefs, System.currentTimeMillis());
         assertThat(bilar).hasSize(10).allSatisfy(b -> assertThat(b.pros().get(0)).contains("äldre än du valde"));
