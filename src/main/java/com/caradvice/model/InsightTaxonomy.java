@@ -363,6 +363,7 @@ public final class InsightTaxonomy {
             Map.entry("volvo 164", 1975),     Map.entry("volvo 260", 1985),
             Map.entry("volvo 760", 1990),     Map.entry("volvo 780", 1990),
             Map.entry("volvo 740", 1992),     Map.entry("volvo 240", 1993),
+            Map.entry("volvo 245", 1993),
             Map.entry("volvo 960", 1997),     Map.entry("volvo 940", 1998),
             Map.entry("saab sonett", 1974),   Map.entry("saab 96", 1980),
             Map.entry("saab 99", 1984),       Map.entry("saab 9000", 1998),

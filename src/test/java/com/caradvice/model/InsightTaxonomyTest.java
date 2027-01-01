@@ -448,6 +448,24 @@ class InsightTaxonomyTest {
         assertThat(InsightTaxonomy.UTGANGNA_MODELLER).doesNotContainKey("volvo 140");
     }
 
+    /**
+     * Id 2726 (CarUp, natten mot 2027-01-01): "Bromsarna på den 1984 Volvo 245 Turbo var
+     * helt rostade och bilen gick varken att köra eller rulla." Inget samlarord, och "den
+     * 1984" är ingen modellårsposition MODELLAR känner igen ("från 1984"/"1984 års") —
+     * bara modellregeln kan fälla den. Volvo 245 är kombivarianten av 240-serien och
+     * försvann samma år, 1993, som resten av serien (se UTGANGNA_MODELLER "volvo 240").
+     * Ingen levande "245" säljs i dag.
+     */
+    @Test
+    void volvo245TurboArUtgangenSomVolvo240() {
+        String volvo245 = "Bromsarna på den 1984 Volvo 245 Turbo var helt rostade och"
+                + " bilen gick varken att köra eller rulla, vilket visar på allvarliga"
+                + " korrosionsproblem.";
+        assertThat(InsightTaxonomy.veteranInnehall(volvo245)).isNull();
+        assertThat(InsightTaxonomy.veteranInnehall(volvo245, "Volvo", "245 Turbo"))
+                .contains("1993");
+    }
+
     @Test
     void fordOrionArUtgangenSomFordSierra() {
         // Natten mot 2026-09-25: en CarUp-artikel om en övergiven bilhandlare gav fyra
