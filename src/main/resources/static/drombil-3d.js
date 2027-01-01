@@ -1296,7 +1296,7 @@
       s.puffar.push({ x: t.x + (t.trasig.tung ? t.l / 2 - 1 : slump(0, 1.6)), y: slump(.7, 1.1), z: t.z + slump(-.5, .5), vx: t.v, vy: slump(.9, 1.9), vz: slump(-.3, .3), r: slump(.25, .45), v: slump(.6, 1.1), liv: 0, max: slump(1, 2), typ: Math.random(), fro: Math.random() });
     });
     k.acc = (k.acc || 0) + (((g.v - fore) / dt) - (k.acc || 0)) * Math.min(1, dt * 8);
-    var skak = g.spinn * .012 + g.skak * .07 + Math.max(0, g.v - 25) * .0006, smal = bh < 1.5;
+    var skak = stilla() ? 0 : g.spinn * .012 + g.skak * .07 + Math.max(0, g.v - 25) * .0006, smal = bh < 1.5;
     // Rakt bakom bilen, i den egna filen, så att lastbilarna bredvid aldrig hamnar mellan kameran och bilen. Den följer mjukt i sidled.
     if (k.kz === undefined || dt > .3) k.kz = g.z;
     k.kz += (g.z - k.kz) * (1 - Math.exp(-dt * 7));
@@ -1335,8 +1335,8 @@
     var b = SPELBILAR[i], k = modell(b[0]), m = BILAR[k]; tecknad(m);
     return { kat: k, namn: b[0], hk: b[1], el: b[2], kg: vikt(m, b[2]), rgb: lin(m.egenLack || b[3]) };
   }
+  /** Knappen visas även vid minskad rörelse: spelet rör sig bara för den som själv startar det, och mobilens batterisparläge slår ofta på inställningen. */
   function vantespel(s, ram) {
-    if (stilla()) return;
     var bil = slumpbil();
     var b = document.createElement('button'); b.type = 'button'; b.className = 'ca-kor-start';
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M3.400 10.500l6-.3M20.600 10.500l-6-.3M12 14.600V21"/></svg>Kör medan du väntar';
@@ -1344,7 +1344,7 @@
       s.puffar = []; s.spar = null;
       s.kor = korRam(s, bil); bil = slumpbil();
       var r = ram.getBoundingClientRect();
-      if (r.top < 0 || r.bottom > window.innerHeight) ram.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (r.top < 0 || r.bottom > window.innerHeight) ram.scrollIntoView({ block: 'center', behavior: stilla() ? 'auto' : 'smooth' });
       vack();
     });
     ram.removeAttribute('aria-hidden');
@@ -1411,7 +1411,7 @@
   function kortRita(k, dt) {
     var vald = k.b.classList.contains('ca-chip-aktiv'), byte = vald !== k.vald; k.vald = vald;
     if (byte && vald && !stilla() && k.ritad) k.vrid -= Math.PI * 2;
-    if (stilla()) k.vrid = .6;
+    if (stilla()) { if (k.ritad && !byte && spelar()) return false; k.vrid = .6; }
     else if (k.over || vald) { k.tid = (k.tid || 0) + dt; var mal = .62 + Math.sin(k.tid * .7) * .5; k.vrid += (mal - k.vrid) * (1 - Math.exp(-dt * 3.4)); }
     else if (Math.abs(k.vrid - .6) > .004) k.vrid += (.6 - k.vrid) * (1 - Math.exp(-dt * 4));
     else if (k.ritad && !byte) return false;
@@ -1448,7 +1448,7 @@
     sista = nu;
     var rullar = document.documentElement.classList.contains('ca-scrollar'), kvar = false;
     // Långsam maskin: sänk upplösningen först och takten sedan
-    if (!rullar && dt < 400 && !stilla()) { prov.push(dt); if (prov.length >= 50) { prov.sort(function (a, b) { return a - b; }); if (prov[30] > 26 && !halv) { if (skarpa > .55) skarpa *= .72; else halv = true; } prov = []; } }
+    if (!rullar && dt < 400 && (!stilla() || spelar())) { prov.push(dt); if (prov.length >= 50) { prov.sort(function (a, b) { return a - b; }); if (prov[30] > 26 && !halv) { if (skarpa > .55) skarpa *= .72; else halv = true; } prov = []; } }
     dt = Math.min(.05, dt / 1000);
     scener = scener.filter(function (s) { return !s.slut; });
     if (!rullar || stilla()) {
@@ -1456,8 +1456,9 @@
       kort.forEach(function (k) { if (k.syns && kortRita(k, dt)) kvar = true; });
       scener.forEach(function (s) { if (s.syns && !s.slut) { s.rita(dt, tid); kvar = true; } });
     } else kvar = true;
-    if (kvar && !stilla()) gang = requestAnimationFrame(steg);
+    if (kvar && (!stilla() || spelar())) gang = requestAnimationFrame(steg);
   }
+  function spelar() { return scener.some(function (s) { return s.kor && !s.slut; }); }
   function enGang() { vack(); }
 
   function css() {

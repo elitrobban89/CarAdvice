@@ -206,4 +206,17 @@ prov('filbytet lyssnar på pointerdown, så att det går att gasa och svänga sa
   assert.ok(/function ratta\(k, fil\) \{[^}]*addEventListener\('pointerdown'[^}]*byt\(fil\)/.test(kod));
 });
 
+prov('väntespelet når mobilen: 3D som blir klart under sökningen tar över, och minskad rörelse döljer inte knappen', () => {
+  const a = huvud.indexOf('function caSokScenTill3d'), bit = huvud.slice(a, huvud.indexOf('\n}', a) + 2), anrop = [];
+  const till = ram => new Function('document', 'caSokScen', bit + ';caSokScenTill3d();')({ getElementById: () => ram }, v => anrop.push(v));
+  till(null); till({ classList: { contains: () => true } });
+  assert.deepStrictEqual(anrop, [], 'ingen sökning, eller redan 3D');
+  till({ classList: { contains: () => false } });
+  assert.deepStrictEqual(anrop, [false, true]);
+  assert.ok(huvud.includes("document.addEventListener('ca-3d-klar', caSokScenTill3d)"));
+  const v = kod.indexOf('function vantespel');
+  assert.ok(!/stilla\(\)\) return/.test(kod.slice(v, v + 300)));
+  assert.ok(/kvar && \(!stilla\(\) \|\| spelar\(\)\)/.test(kod), 'klockan går medan man kör');
+});
+
 if (fel) process.exit(1);

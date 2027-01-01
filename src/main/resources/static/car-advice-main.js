@@ -7341,6 +7341,17 @@ function caSokScen(visa) {
   loader.insertBefore(ram, loader.firstChild);
   caBurnStopp = caBurnout(ram);
 }
+/**
+ * Blir 3D klart medan sökningen redan pågår byts SVG-scenen mot 3D-scenen, för spelet finns bara där.
+ * På en mobil hinner man ofta trycka på Sök innan grafiken är byggd, och då kom "Kör medan du väntar" aldrig.
+ */
+function caSokScenTill3d() {
+  var ram = document.getElementById('ca-sok-scen');
+  if (!ram || ram.classList.contains('ca-3d')) return;
+  caSokScen(false);
+  caSokScen(true);
+}
+document.addEventListener('ca-3d-klar', caSokScenTill3d);
 
 /** Scenen och bilrutorna lutar sig efter muspekaren. Bara med riktig pekare, och aldrig vid reducerad rörelse. */
 function caLutaEfterPekaren() {
