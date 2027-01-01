@@ -233,4 +233,17 @@ class DataLoaderDedupeTest {
         loader().seedCargoSpecs();
         assertThat(annan.getCargoLiters()).isEqualTo(550);
     }
+
+    @Test
+    void uteslutnaBilarRaderasOchStarInteIBagagefilen() {
+        var urus = new com.caradvice.model.CargoSpec("Lamborghini Urus", 574, 1596);
+        var volvo = new com.caradvice.model.CargoSpec("Volvo 945", 992, 0);
+        org.mockito.Mockito.when(cargoRepo.findAll()).thenReturn(java.util.List.of(urus, volvo));
+
+        loader().seedCargoSpecs();
+
+        verify(cargoRepo).deleteAll(java.util.List.of(urus));
+        assertThat(DataLoader.bagageUrFil()).extracting(DataLoader.Bagagerad::namn)
+                .doesNotContainAnyElementsOf(com.caradvice.scraper.CargoSpecSyncService.UTESLUTNA_BILAR);
+    }
 }

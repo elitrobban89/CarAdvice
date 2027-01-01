@@ -72,6 +72,9 @@ public class CargoSpecSyncService {
      */
     static final int MAX_NYA_PER_KORNING = 400;
 
+    /** Bilar användaren inte vill ha i appen. DataLoader raderar raden, och synken lägger inte tillbaka namnet. */
+    public static final Set<String> UTESLUTNA_BILAR = Set.of("Lamborghini Urus", "Hummer H3", "Aston Martin DBX");
+
     private final CargoSpecRepository repo;
 
     public CargoSpecSyncService(CargoSpecRepository repo) {
@@ -117,7 +120,7 @@ public class CargoSpecSyncService {
                 }
                 for (String model : models) {
                     String carName = displayName + " " + model;
-                    if (!existing.contains(normalize(carName))) {
+                    if (!UTESLUTNA_BILAR.contains(carName) && !existing.contains(normalize(carName))) {
                         toSave.add(new CargoSpec(carName, null, null));
                         existing.add(normalize(carName));
                         log.info("CargoSpec: adding '{}'", carName);

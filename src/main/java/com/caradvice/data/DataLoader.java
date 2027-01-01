@@ -1474,6 +1474,9 @@ public class DataLoader implements CommandLineRunner {
             new Bagagerad("Mercedes EQE350 SUV", 520, 1675, "https://ev-database.org/car/2046/Mercedes-EQE-SUV-350plus")); // talet ej kontrollerat mot sidan (429)
 
     void seedCargoSpecs() {
+        java.util.List<CargoSpec> uteslutna = cargoRepo.findAll().stream()
+                .filter(r -> com.caradvice.scraper.CargoSpecSyncService.UTESLUTNA_BILAR.contains(r.getCarName())).toList();
+        if (!uteslutna.isEmpty()) cargoRepo.deleteAll(uteslutna);
         java.util.List<CargoSpec> rader = cargoRepo.findAll();
         java.util.Set<String> existing = rader.stream()
                 .map(CargoSpec::getCarName).collect(java.util.stream.Collectors.toSet());
