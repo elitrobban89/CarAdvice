@@ -1616,13 +1616,51 @@
       var ned = h.type === 'keydown', vad = TANG[h.key];
       // Efter målgång ska mellanslag och pilar fungera som vanligt på sidan
       if (h.key === 'Escape' && ned) { sluta(); return; }
+      // Ett nytt tryck på gasen kör vidare. Den som redan håller tangenten nere (repeat) har inte svarat än.
+      if (spel.paus) { if (vad === 'gas' && ned && !h.repeat && !(h.key === ' ' && h.target.closest && h.target.closest('button'))) { h.preventDefault(); vidare(); styr.gas = true; } return; }
       if (g.slut) return;
       if (vad) { styr[vad] = ned; q(vad === 'gas' ? '.ca-kor-g' : '.ca-kor-b').classList.toggle('ca-kor-ned', ned); h.preventDefault(); }
       else if (/^(ArrowLeft|a|A)$/.test(h.key)) { if (ned) byt(1); h.preventDefault(); }
       else if (/^(ArrowRight|d|D)$/.test(h.key)) { if (ned) byt(0); h.preventDefault(); }
     }
     pa(document, 'keydown', tangent); pa(document, 'keyup', tangent); pa(window, 'blur', function () { styr.gas = styr.broms = false; });
-    var klar = false, sluten = false;
+    var klar = false, sluten = false, vantar = null, rakna = 0;
+    /** Räknar ner i rutan och kör sedan f. Talet läses inte upp, annars pratar skärmläsaren varje sekund. */
+    function nedrakning(ruta, sek, f) {
+      var tal = ruta.querySelector('.ca-kor-sek'); clearInterval(rakna); tal.textContent = sek;
+      rakna = setInterval(function () { if (--sek > 0) tal.textContent = sek; else { clearInterval(rakna); f(); } }, 1000);
+    }
+    function omstart() { g = korStart(val.hk, val.kg, val.el); spel.g = g; nolla(spel); klar = false; s.puffar = []; s.spar = null; sagt = null; }
+    /**
+     * Bilarna är klara medan man kör. Spelet pausas och en gaspedal visas: trycker man på den kör man vidare,
+     * annars visas bilarna. Löftet infrias när man är färdig.
+     */
+    function fraga() {
+      return new Promise(function (ok) {
+        if (sluten) { ok(); return; }
+        vantar = ok; spel.paus = true; styr.gas = styr.broms = false;
+        var gammal = q('.ca-kor-mal'), ruta = document.createElement('div'); if (gammal) gammal.remove();
+        [].forEach.call(hud.querySelectorAll('.ca-kor-ned'), function (e) { e.classList.remove('ca-kor-ned'); });
+        ruta.className = 'ca-kor-mal ca-kor-fraga'; ruta.setAttribute('role', 'status');
+        ruta.innerHTML = '<strong>Dina bilar är klara!</strong><p>Tryck på gasen om du vill köra vidare. Annars visas bilarna<span aria-hidden="true"> om <b class="ca-kor-sek"></b> s</span>.</p><div>' +
+          '<button type="button" class="ca-kor-gaspedal"><svg viewBox="0 0 40 56" aria-hidden="true"><rect x="6" y="2" width="28" height="46" rx="8"/><path d="M13 13h14M13 21h14M13 29h14M13 37h14M12 54h16"/></svg>Kör vidare</button>' +
+          '<button type="button" class="ca-kor-nu">Visa bilarna</button></div>';
+        var pedal = ruta.querySelector('.ca-kor-gaspedal');
+        pedal.addEventListener('pointerdown', function (h) {
+          if (h.button) return; h.preventDefault(); vidare(); styr.gas = true;
+          function slapp() { styr.gas = false; window.removeEventListener('pointerup', slapp); window.removeEventListener('pointercancel', slapp); }
+          window.addEventListener('pointerup', slapp); window.addEventListener('pointercancel', slapp);
+        });
+        pedal.addEventListener('click', function (h) { if (h.detail === 0) vidare(); });
+        ruta.querySelector('.ca-kor-nu').addEventListener('click', sluta);
+        hud.classList.add('ca-kor-over'); hud.appendChild(ruta); nedrakning(ruta, 8, sluta);
+      });
+    }
+    function vidare() {
+      if (!spel.paus) return;
+      clearInterval(rakna); spel.paus = false; q('.ca-kor-mal').remove(); hud.classList.remove('ca-kor-over'); if (klar) omstart();
+      var x = q('.ca-kor-x'); x.textContent = 'Visa bilarna'; x.removeAttribute('aria-label'); x.classList.add('ca-kor-x-klar'); vack();
+    }
     function sparaRekord() {
       if (g.omkorda <= rekord) return false;
       rekord = g.omkorda; try { localStorage.setItem('ca-kor-rekord', rekord); } catch (e) {}
@@ -1632,19 +1670,21 @@
       klar = true; styr.gas = styr.broms = false;
       var nytt = sparaRekord();
       var ruta = document.createElement('div'); ruta.className = 'ca-kor-mal'; ruta.setAttribute('role', 'status');
-      ruta.innerHTML = '<strong></strong><p></p><div><button type="button" class="ca-kor-igen">Kör igen</button><button type="button" class="ca-kor-klar">Klar</button></div>';
+      ruta.innerHTML = '<strong></strong><p></p><div><button type="button" class="ca-kor-igen">Kör igen</button><button type="button" class="ca-kor-klar">' + (vantar ? 'Visa bilarna<span aria-hidden="true"> (<b class="ca-kor-sek"></b>)</span>' : 'Klar') + '</button></div>';
       ruta.querySelector('strong').textContent = g.omkorda + (g.omkorda === 1 ? ' omkörd bil' : ' omkörda bilar');
       ruta.querySelector('p').textContent = (g.stracka / 1000).toFixed(1).replace('.', ',') + ' km på en minut. ' + (nytt ? 'Nytt rekord!' : 'Ditt rekord är ' + rekord + '.') + (g.krossade ? ' Du krossade ' + g.krossade + (g.krossade === 1 ? ' bil.' : ' bilar.') : g.krockar ? '' : ' Inte en enda smäll.') + ['', ' Din bil fick några repor.', ' Din bil är rejält tilltufsad.', ' Din bil ryker betänkligt.', ' Din bil är en rullande rishög.'][skadeniva(g.skada)];
-      ruta.querySelector('.ca-kor-igen').addEventListener('click', function () { ruta.remove(); hud.classList.remove('ca-kor-over'); g = korStart(val.hk, val.kg, val.el); spel.g = g; nolla(spel); klar = false; s.puffar = []; s.spar = null; sagt = null; vack(); });
+      ruta.querySelector('.ca-kor-igen').addEventListener('click', function () { clearInterval(rakna); ruta.remove(); hud.classList.remove('ca-kor-over'); omstart(); vack(); });
       ruta.querySelector('.ca-kor-klar').addEventListener('click', sluta);
       hud.classList.add('ca-kor-over'); hud.appendChild(ruta); ord.textContent = '';
+      if (vantar) nedrakning(ruta, 12, sluta);   // bilarna väntar: visa dem om ingen vill köra igen
     }
     function sluta() {
-      if (sluten) return; sluten = true; sparaRekord();
+      if (sluten) return; sluten = true; clearInterval(rakna); sparaRekord();
       nodslapp.forEach(function (f) { f(); }); hud.remove(); ram.parentNode.classList.remove('ca-korlage');
       s.kor = null; s.puffar = []; s.spar = null; stadaSpel(); vack();
+      if (vantar) vantar();
     }
-    var spel = { g: g, styr: styr, sluta: sluta, val: val, bak: 0, fram: 0,
+    var spel = { g: g, styr: styr, sluta: sluta, fraga: fraga, paus: false, val: val, bak: 0, fram: 0,
       visa: function () {
         var kmh = Math.round(g.v * 3.6), vaxel = g.v / 13, varv = g.spinn > .3 ? .8 + .12 * g.spinn : g.v < 1 ? .14 : .4 + .5 * (vaxel % 1);
         if (visare) { visare.setAttribute('transform', 'rotate(' + (-120 + 240 * varv).toFixed(1) + ' 40 40)'); visare.parentNode.style.setProperty('--v', varv.toFixed(3)); }
@@ -1873,7 +1913,7 @@
     s.rita = function (dt, tid) {
       if (!c.isConnected) { s.slut = true; return; }
       var m = matt(c); if (!m) return;
-      if (s.kor) { ritaKor(s, m, dt, tid); return; }
+      if (s.kor) { if (!s.kor.paus) ritaKor(s, m, dt, tid); return; }
       s.t += dt;
       var l = window.caBurnLage(stilla() ? 2 : s.t), dx = l.fart * 13 * dt;
       s.gatt += dx; s.fram -= 0; s.fram += dx / m0.hjul[2]; s.bak += dx / m0.hjul[2] + l.spinn * 34 * dt;
@@ -1987,6 +2027,7 @@
       '.ca-kor-k svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}.ca-kor-h svg{transform:scaleX(-1);}#ca-wrap .ca-kor-x{position:absolute;right:14px;top:114px;width:96px;min-height:34px;margin:0;padding:0;border:0;border-radius:10px;font-size:.82rem;font-weight:700;color:#fff;background:rgba(18,11,42,.78);cursor:pointer;}#ca-wrap .ca-kor-hud button:focus-visible,#ca-wrap .ca-kor-start:focus-visible{outline:3px solid #fff;outline-offset:3px;}',
       '.ca-kor-over .ca-kor-ratt,.ca-kor-over .ca-kor-pedal,.ca-kor-over .ca-kor-x{display:none;}.ca-kor-mal{position:absolute;left:50%;top:50%;width:min(88%,380px);box-sizing:border-box;padding:20px 22px 24px;border-radius:20px;text-align:center;transform:translate(-50%,-46%);background:linear-gradient(165deg,#3a2c78,#1b1342 75%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 9px 0 #0b0722,0 30px 50px -10px rgba(0,0,0,.8);pointer-events:auto;animation:ca-kor-pop .45s cubic-bezier(.2,1.3,.4,1);animation-name:ca-kor-ruta;}@keyframes ca-kor-ruta{from{opacity:0;transform:translate(-50%,-30%) scale(.9)}}',
       '.ca-kor-mal strong{display:block;font-size:1.6rem;font-weight:900;letter-spacing:-.02em;line-height:1.15;}#ca-wrap .ca-kor-mal p{margin:7px 0 17px;font-size:.98rem;line-height:1.5;color:#ddd6fe;}.ca-kor-mal>div{display:flex;flex-wrap:wrap;gap:12px;}#ca-wrap .ca-kor-mal button{flex:1 1 130px;min-height:50px;margin:0;padding:0 14px;border:0;border-radius:13px;font-size:.98rem;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#5a4596,#33256f);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 0 #130b33;}#ca-wrap .ca-kor-mal .ca-kor-igen{color:#06281d;background:linear-gradient(180deg,#7dffc6,#1fb985);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 5px 0 #0b5a40;}',
+      '#ca-wrap .ca-kor-mal .ca-kor-gaspedal{flex:1 1 100%;display:flex;align-items:center;justify-content:center;gap:14px;min-height:86px;font-size:1.3rem;font-weight:900;color:#06281d;background:linear-gradient(180deg,#8dffcf,#1fb985);box-shadow:inset 0 2px 0 rgba(255,255,255,.65),0 7px 0 #0b5a40;touch-action:none;}#ca-wrap .ca-kor-gaspedal:active{transform:translateY(5px);box-shadow:inset 0 2px 0 rgba(255,255,255,.65),0 2px 0 #0b5a40;}.ca-kor-gaspedal svg{width:42px;height:58px;fill:#123a2d;stroke:#7dffc6;stroke-width:3;stroke-linecap:round;}.ca-kor-sek{font-variant-numeric:tabular-nums;}#ca-wrap .ca-kor-x-klar{min-height:44px;color:#06281d;background:linear-gradient(180deg,#8dffcf,#1fb985);}',
       '@media(max-width:640px){.ca-3d.ca-korlage .ca-vag{height:min(400px,82vh);}.ca-kor-topp{left:9px;top:9px;right:86px;gap:5px;}.ca-kor-topp>*{padding:6px 9px;font-size:.8rem;}#ca-wrap .ca-kor-x{right:9px;top:84px;width:70px;}.ca-kor-ratt{left:9px;gap:8px;bottom:13px;}.ca-kor-pedal{right:9px;gap:8px;bottom:13px;}#ca-wrap .ca-kor-k{width:54px;height:58px;}#ca-wrap .ca-kor-b{width:62px;}#ca-wrap .ca-kor-g{width:76px;height:80px;}#ca-wrap .ca-kor-start{left:9px;bottom:9px;min-height:44px;padding:0 14px 0 10px;font-size:.92rem;}.ca-kor-ord{font-size:3.2rem;}.ca-kor-lang{font-size:2.1rem;}.ca-kor-skick em{width:32px;}}',
       '@media(min-width:641px){.ca-kor-mal{left:calc(100% - 206px);}}@media(max-width:640px){.ca-kor-mal{top:auto;bottom:0;padding:13px 16px 15px;transform:translate(-50%,-15px);}#ca-wrap .ca-kor-mal button{flex-basis:90px;}}',
       '@media(max-height:480px){.ca-3d.ca-korlage .ca-vag{height:calc(100vh - 24px);min-height:270px;}}',
@@ -2059,7 +2100,9 @@
       kopiera(c, bredd, hojd); return c.toDataURL();
     },
     byt: function (kat) { if (!this.klar || !BILAR[kat]) return; sidbild(kat); vack(); },
-    sok: function (ram) { if (!this.klar) return null; ram.classList.add('ca-3d'); return sokscen(ram); }
+    sok: function (ram) { if (!this.klar) return null; ram.classList.add('ca-3d'); return sokscen(ram); },
+    /** Sökningen är klar. Kör någon just nu frågar spelet om man vill köra vidare, och löftet infrias när bilarna ska visas. Annars null. */
+    klarMedSok: function () { var s = scener.filter(function (s) { return s.kor && !s.slut; })[0]; return s ? s.kor.fraga() : null; }
   };
 
   // Ytan skapas när sidan har laddat klart och har en lucka. Mitt i laddningen är grafikprocessen

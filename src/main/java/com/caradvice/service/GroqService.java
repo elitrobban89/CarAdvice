@@ -1512,7 +1512,10 @@ public class GroqService {
         List<CarRecommendation> ut = new ArrayList<>(bilar);
         for (CarPreferences p : varv) {
             if (ut.size() >= antal || System.currentTimeMillis() - start > SISTA_FYLLNING_MS) break;
-            for (CarRecommendation b : narmastBudgeten(List.of(), p, true, antal)) {
+            // Finns det redan fem bilar får alla varv tillsammans bara den tid som är kvar
+            long stopp = Math.min(System.currentTimeMillis() + LETA_FLER_MS, start + FLER_AN_FEM_MS);
+            if (ut.size() >= ANTAL_FLER && System.currentTimeMillis() > stopp) break;
+            for (CarRecommendation b : narmastBudgeten(List.of(), p, true, antal, ut.size(), stopp)) {
                 if (ut.size() >= antal) break;
                 if (ut.stream().anyMatch(u -> sammaModell(u.title(), b.title()))) continue;
                 Integer ar = CarTitle.year(b.title());
@@ -1874,6 +1877,8 @@ public class GroqService {
     static final int ANTAL_FLER = 5;
     /** Så länge letar en omgång efter fler än {@link #ANTAL_FLER} bilar. Sidan ger upp efter 75 s. */
     private static final long LETA_FLER_MS = 12_000;
+    /** Så länge får hela sökningen ha pågått när det redan finns {@link #ANTAL_FLER} bilar men inte tio. */
+    private static final long FLER_AN_FEM_MS = 28_000;
     /** Så långt från budgeten får det vanliga priset ligga, i första och andra hand. */
     static final double NARA_ANDEL = 0.10, GANSKA_NARA_ANDEL = 0.15;
     /**
@@ -2119,13 +2124,16 @@ public class GroqService {
      * den ändå, för en full lista är bättre än två bilar. Gäller begagnatköp: nybilar och leasing har egna prisvärldar.
      */
     List<CarRecommendation> narmastBudgeten(List<CarRecommendation> bilar, CarPreferences prefs) {
-        return narmastBudgeten(bilar, prefs, false, ANTAL_FORSLAG);
+        return narmastBudgeten(bilar, prefs, false, ANTAL_FORSLAG, 0, System.currentTimeMillis() + LETA_FLER_MS);
     }
 
-    /** @param bred ta även modeller som kostar klart mindre än budgeten, när listan annars blir för kort */
-    private List<CarRecommendation> narmastBudgeten(List<CarRecommendation> bilar, CarPreferences prefs, boolean bred, int antal) {
+    /**
+     * @param bred  ta även modeller som kostar klart mindre än budgeten, när listan annars blir för kort
+     * @param har   så många bilar som redan hittats i tidigare varv
+     * @param stopp efter den tiden slutar letandet, om det finns minst {@link #ANTAL_FLER} bilar
+     */
+    private List<CarRecommendation> narmastBudgeten(List<CarRecommendation> bilar, CarPreferences prefs, boolean bred, int antal, int har, long stopp) {
         if (!harGolvvakt(prefs)) return bilar;
-        long start = System.currentTimeMillis();
         var filter = adFilterFor(prefs.fuelType(), prefs.carCategory(), prefs.transmission());
         boolean pureEv = fuelIntent(prefs.fuelType(), prefs.carCategory()).pureEv();
         List<CarRecommendation> ut = new ArrayList<>(), langre = new ArrayList<>();
@@ -2147,7 +2155,7 @@ public class GroqService {
                 .limit(MAX_KANDIDATER).toList();
         try (var pool = java.util.concurrent.Executors.newFixedThreadPool(SAMTIDIGA_UPPSLAG)) {
             for (int i = 0; i < kandidater.size() && ut.size() + valda.size() < antal; i += SAMTIDIGA_UPPSLAG) {
-                if (ut.size() + valda.size() + reserv.size() >= ANTAL_FLER && System.currentTimeMillis() - start > LETA_FLER_MS) break;
+                if (har + ut.size() + valda.size() + reserv.size() >= ANTAL_FLER && System.currentTimeMillis() > stopp) break;
                 var uppslag = kandidater.subList(i, Math.min(i + SAMTIDIGA_UPPSLAG, kandidater.size())).stream()
                         .map(k -> pool.submit(() -> prissatt(k, prefs, filter))).toList();
                 for (var u : uppslag) {

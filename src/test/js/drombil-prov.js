@@ -297,4 +297,20 @@ prov('när körningen avslutas släpps allt på grafikkortet, och minskad rörel
   assert.ok(/kast = lugnt \? 0/.test(kod) && /runt = lugnt \? 0/.test(kod) && /skak = lugnt \? 0/.test(kod) && /if \(stilla\(\) \|\| fart/.test(kod) && /!lugnt && v\.tid % \.8/.test(kod));
 });
 
+prov('bilarna är klara medan man kör: ett tryck på gasen kör vidare, annars visas de', () => {
+  const fraga = kod.slice(kod.indexOf('function fraga()'), kod.indexOf('function mal()'));
+  assert.ok(/nedrakning\(ruta, 8, sluta\)/.test(fraga), 'utan tryck visas bilarna');
+  assert.ok(/pedal\.addEventListener\('pointerdown'[^}]*vidare\(\); styr\.gas = true/.test(fraga));
+  assert.ok(/vad === 'gas' && ned && !h\.repeat/.test(kod), 'den som redan håller gasen har inte svarat');
+  assert.ok(/if \(!s\.kor\.paus\) ritaKor/.test(kod), 'spelet står stilla under frågan');
+  assert.ok(/if \(vantar\) vantar\(\);/.test(kod), 'bilarna visas när körningen avslutas');
+  assert.strictEqual(fonster.caDrom3d.klarMedSok(), null, 'ingen kör: bilarna visas direkt');
+});
+
+prov('sökresultatet väntar på spelet bara när det finns bilar att visa', () => {
+  const a = huvud.indexOf('async function caVantaPaSpelet'), bit = huvud.slice(a, huvud.indexOf('\n}', a) + 2);
+  assert.ok(/if \(!r\.ok \|\| !spel\) return r;/.test(bit) && /d\.recommendations\.length \? window\.caDrom3d\.klarMedSok\(\) : null/.test(bit));
+  assert.ok(huvud.indexOf('r = await caVantaPaSpelet(r);') < huvud.indexOf('caStopLoadingText();', huvud.indexOf('r = await caVantaPaSpelet(r);')));
+});
+
 if (fel) process.exit(1);

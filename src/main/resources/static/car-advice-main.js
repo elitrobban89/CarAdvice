@@ -5932,6 +5932,21 @@ async function caVisaFemTill(sokt, recs, rad) {
   }
 }
 
+/** Spelar man medan bilarna blir klara får man välja att köra vidare. Svaret läses först, så att inget går förlorat under tiden. */
+async function caVantaPaSpelet(r) {
+  var spel = window.caDrom3d && window.caDrom3d.klarMedSok;
+  if (!r.ok || !spel) return r;
+  var text = await r.text(), d = null;
+  try { d = JSON.parse(text); } catch (e) { /* felet visas som vanligt */ }
+  var korning = d && d.success && d.recommendations && d.recommendations.length ? window.caDrom3d.klarMedSok() : null;
+  if (korning) {
+    clearInterval(caLoadingInterval);
+    document.getElementById('ca-loader-text').textContent = 'Dina bilar är klara. De visas när du har kört färdigt.';
+    await korning;
+  }
+  return new Response(text, { status: r.status, headers: { 'Content-Type': 'application/json' } });
+}
+
 async function caGetRecommendation() {
   var btn = document.getElementById('ca-btn');
   var loader = document.getElementById('ca-loader');
@@ -5998,6 +6013,7 @@ async function caGetRecommendation() {
       signal: controller.signal
     });
     clearTimeout(timeoutId);
+    r = await caVantaPaSpelet(r);
     caStopLoadingText();
     loader.style.display = 'none';
 
