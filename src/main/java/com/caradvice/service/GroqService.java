@@ -5071,8 +5071,9 @@ public class GroqService {
             String consumption = null;
             com.caradvice.model.CargoSpecDto bagage = null;
             // Bagagevolymen fanns i tabellen men aldrig i chattens prompt — bara benutrymmet
-            // gick in här. Chatten svarade därför på bagagefrågor ur modellens eget minne.
-            try { bagage = cargoSpecService.formatForTitle(name); } catch (Exception ignored) {}
+            // gick in här. Chatten svarade därför på bagagefrågor ur modellens eget minne. Årtalet följer
+            // med (raw): volymen skiljer sig mellan generationer, t.ex. Opel Zafira.
+            try { bagage = cargoSpecService.formatForTitle(raw); } catch (Exception ignored) {}
             try { legroom = cargoSpecService.getLegroom(name); } catch (Exception ignored) {}
             try { chem = evSpecService.getBatteryChemistry(name); } catch (Exception ignored) {}
             try { safety = safetyRatingService.formatForTitle(name); } catch (Exception ignored) {}
