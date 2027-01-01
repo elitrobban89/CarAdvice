@@ -1532,9 +1532,10 @@ public class GroqService {
         List<CarRecommendation> ut = new ArrayList<>(bilar);
         for (CarPreferences p : varv) {
             if (ut.size() >= antal || System.currentTimeMillis() - start > SISTA_FYLLNING_MS) break;
-            // Finns det redan fem bilar får alla varv tillsammans bara den tid som är kvar
-            long stopp = Math.min(System.currentTimeMillis() + LETA_FLER_MS, start + FLER_AN_FEM_MS);
-            if (ut.size() >= ANTAL_FLER && System.currentTimeMillis() > stopp) break;
+            // Finns det redan fem bilar delar varven på tiden. Var AI:n långsam får varvet ändå några sekunder,
+            // för priserna är redan hämtade (varmPriserna) och då går det fort.
+            long nu = System.currentTimeMillis();
+            long stopp = Math.max(nu + MINST_PER_VARV_MS, Math.min(nu + LETA_FLER_MS, start + FLER_AN_FEM_MS));
             for (CarRecommendation b : narmastBudgeten(List.of(), p, true, antal, ut.size(), stopp)) {
                 if (ut.size() >= antal) break;
                 if (ut.stream().anyMatch(u -> sammaModell(u.title(), b.title()))) continue;
@@ -1898,7 +1899,7 @@ public class GroqService {
     /** Så länge letar en omgång efter fler än {@link #ANTAL_FLER} bilar. Sidan ger upp efter 75 s. */
     private static final long LETA_FLER_MS = 12_000;
     /** Så länge får hela sökningen ha pågått när det redan finns {@link #ANTAL_FLER} bilar men inte tio. */
-    private static final long FLER_AN_FEM_MS = 28_000;
+    private static final long FLER_AN_FEM_MS = 28_000, MINST_PER_VARV_MS = 6_000;
     /** Så långt från budgeten får det vanliga priset ligga, i första och andra hand. */
     static final double NARA_ANDEL = 0.10, GANSKA_NARA_ANDEL = 0.15;
     /**
