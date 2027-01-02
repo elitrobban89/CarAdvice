@@ -1,5 +1,76 @@
 # Morgonfix-logg
 
+## 2027-01-02
+
+**DOM: LARM** — nattkedjan gick inte i natt. `ev-specs` har stått som
+`RUNNING` sedan 00:00:00 (startedAt) utan `finishedAt`, och `uptimeSeconds`
+(4537 s vid grundkollen) visar att appen startade om kl 00:26:37 CET —
+**mitt i kedjans första led**, innan det hann bli klart (jämför gårdagens
+`ev-specs`→`cargo-specs`-växling 00:12:19). `lastScrapeFinishedAt` stod
+kvar på gårdagens datum (2027-01-01) även efter 5 minuters väntan (regel
+i avsnitt 0a). Ingen ERROR-rad i `/api/admin/logg` (tom, iBufferten 22)
+— omstarten själv lämnade inget spår, bara den avbrutna jobbstatusen.
+Deployad commit `15d9a30` matchar `origin/main` HEAD, så det är inte en
+ny, trasig deploy — mest sannolikt en vanlig Render-omstart (kallstart/
+gratisnivå) som råkade träffa mitt i kedjans körningsfönster. Ingen
+kodfix möjlig härifrån (drift, inte kod) — **baslinjen skrivs INTE om i
+natt** (ramar rad 15).
+
+**Cargo total (1897→1842, -55) är FÖRKLARAD, inte en ny avvikelse:**
+loggboken för 2027-01-01 dokumenterar redan att borttagningen av Ferrari,
+Lamborghini, Hummer, Aston Martin, Bentley, Lotus och Chevrolet Corvette
+(`CargoSpecSyncService.UTESLUTNA_MARKEN`, commits `21d090f`/`2fb32e0`/
+`fc026be` på användarens begäran) skulle sänka cargo total, medVolym/
+utanVolym-balansen, evSpecs och ice_consumption första gången appen
+startade om efter merge — och det är precis vad som hände vid omstarten
+kl 00:26 i natt (evSpecs 701→695, stämmer). Ingen ny kodfix.
+
+**Övrigt i drift:** scrape-status (gårdagens körning, 2027-01-01): OK,
+9 nya rader (2725-2733). Drivmedelsräknaren, vPIC-vakten (0 AVVIKER) och
+kommandevakten (0 LARM/12 GRANSKA/33 INGA_ANNONSER, ingen förändring mot
+baslinjens 81 rader/45 bilar) exakt som väntat — inga nya kö-beslut i
+natt. Kategorivakten tom sedan omstarten (väntat, ingen ny insikt har
+kategoriserats efter 00:26). Splashvakten: skriptets egen dom LARM, men
+Databaser/Dokumentläsaren/Fångdjupet/Java-labbar är ett känt Allowed
+domains-gap i den här sessionen (samma slutsats som 12-30/12-31,
+verifierat med `curl`: `connect_rejected, HTTP 403`), inte ett
+apphaveri. ~25 nya "okänd extern värd"-varningar är bagagevolym-
+funktionens egna källor (automobiledimension.com, rac.co.uk, wikipedia.org
+m.fl., tillkomna sedan 2026-12-19/2027-01-01) — en gemensam splashrad
+"Bagagekällor" föreslås i stället för 25 enskilda, se rapporten.
+
+**Elbilsnyheter:** dolde CarUp:s "Otroliga fyndet: 61 år gammal
+muskelbil i ladan" (2027-01-01) — samma sorts icke-elbilsrubrik som
+redan dolts 2026-12-28 ("muskelbilen orörd i 56 år").
+
+**Bilvideor:** lyfte fram Alriks Bilars "7 smarta elbilsköp från 170 000
+– och ett som kan kosta dig 120 000" (QJUcayct740, 2027-01-01) och BilTV
+med Perstads "USA stoppar Kinabilar - Något för Europa?" (Ve8WhbE2So4,
+2027-01-01, Kinas elbilar mot Europas tillverkare) — tog bort de två
+äldsta raderna (b51i5GudFsE 12-23, XA2QS2ZfiiE 12-27) för att hålla
+taket på 8.
+
+**Laddtips:** ingen ny rad — `ev-fact-candidates?efterId=2724` gav 0
+kandidater, alla 9 nya insikter avvisades som "ingen-laddkoppling".
+
+**Manadssiffrorna (dag 02, inom fönstret 01-10):** Studio Esse har inte
+publicerat december 2026 än (nyaste försäljningsvideo fortfarande
+"Mest sålda elbilarna i november 2026", 2026-12-03) — appen visar
+fortsatt november, korrekt.
+
+**Bagagevolymerna:** 618 bilar kvar utan volym. Ingen ny rad i natt —
+WebSearch kunde inte pålitligt begränsas till blocket.se (site:-filtret
+ignorerades, gav bara Bilweb/Autoscout-träffar för kandidaterna Kia
+ProCeed och Kia Opirus), så Blocket-kravet i avsnitt 26 gick inte att
+verifiera tillräckligt säkert i natt. Ingen rad skrevs utan det beviset.
+
+**Leasingpriser / Bästa elbilarna:** kia.com, leasabil.com och m3.se är
+fortsatt oåtkomliga från den här sessionen (Allowed domains) — filerna
+orörda, som tidigare nätter.
+
+**Över taket — kvar till i morgon:** inget, allt som gick att göra
+rymdes.
+
 ## 2027-01-01
 
 **DOM: LARM** — annonskollen gav LARM på Renault Clio (2725): bilen säljs
